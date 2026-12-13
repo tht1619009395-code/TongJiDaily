@@ -10,6 +10,7 @@ import canvasHistoryStore, {
 } from '../../utils/canvas/CanvasHistoryStore';
 import {
   BatchSignTarget,
+  CanvasHistoryAccountItem,
   CanvasHistoryRun,
   CanvasSignInParams,
   CanvasSignOutcome,
@@ -189,7 +190,7 @@ struct CanvasBatchSignPage {
       return;
     }
     const options: scanBarcode.ScanOptions = {
-      scanTypes: [scanCore.ScanType.QR_CODE, scanCore.ScanType.AZTEC_CODE, scanCore.ScanType.DATA_MATRIX_CODE],
+      scanTypes: [scanCore.ScanType.QR_CODE, scanCore.ScanType.AZTEC_CODE, scanCore.ScanType.DATAMATRIX_CODE],
       enableMultiMode: false,
       enableAlbum: true
     };
@@ -216,7 +217,7 @@ struct CanvasBatchSignPage {
       time: Date.now(),
       course: this.courseCode,
       courseName: this.courseName,
-      accounts: this.outcomes.map((o: CanvasSignOutcome) => ({
+      accounts: this.outcomes.map((o: CanvasSignOutcome): CanvasHistoryAccountItem => ({
         name: o.displayName,
         status: o.status,
         message: o.message,

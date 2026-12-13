@@ -248,7 +248,7 @@ struct Index {
       return;
     }
     const options: scanBarcode.ScanOptions = {
-      scanTypes: [scanCore.ScanType.QR_CODE, scanCore.ScanType.AZTEC_CODE, scanCore.ScanType.DATA_MATRIX_CODE],
+      scanTypes: [scanCore.ScanType.QR_CODE, scanCore.ScanType.AZTEC_CODE, scanCore.ScanType.DATAMATRIX_CODE],
       enableMultiMode: false,
       enableAlbum: true
     };

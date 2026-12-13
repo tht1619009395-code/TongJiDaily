@@ -98,7 +98,7 @@ struct CanvasHomePage {
       scanTypes: [
         scanCore.ScanType.QR_CODE,
         scanCore.ScanType.AZTEC_CODE,
-        scanCore.ScanType.DATA_MATRIX_CODE
+        scanCore.ScanType.DATAMATRIX_CODE
       ],
       enableMultiMode: false,
       enableAlbum: true
