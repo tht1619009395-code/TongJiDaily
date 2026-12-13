@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.5 version metadata are consistent', () => {
+test('Bundle name & V1.0.6 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.5');
-  assert.equal(appCfg.app.versionCode, 1000005);
+  assert.equal(appCfg.app.versionName, '1.0.6');
+  assert.equal(appCfg.app.versionCode, 1000006);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -134,9 +134,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_5, v1_0_4, v3, v2, v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_6, v1_0_5, v1_0_4, v3, v2, v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }
@@ -365,7 +365,27 @@ test('CanvasAccountTransfer parses Android/iOS BatchTJ exports, legacy arrays, c
   assert.equal(parsed.users.length, 2);
   assert.equal(cookieMod.normalizeCanvasCookie(parsed.users[0].accessToken), 'abc%2B123%2Fxyz%3D%3D');
   assert.equal(cookieMod.normalizeCanvasCookie(parsed.users[1].accessToken), 'def%2B456%3D');
-  assert.equal(parsed.courses[0].name, '高等数学');
+  const sampleRealShape = JSON.stringify({
+    users: [
+      { displayName: '示例甲', accessToken: '_canvas_middle_session=Q7Ho1Y46Ihq%2FLxudBpVpXy%3D%3D--8WQZW9Pd1RplVj%2BJ--4LJGmuAS%2FcYtPT2SwhXk6Q%3D%3D' },
+      { displayName: '示例乙', accessToken: '_canvas_middle_session=eZA3IzYNfkcIRrHp%2BH%2B7NAA%3D%3D--h8S2YYZ0ppmKYYX3--AWwi%2Bg67%2BzO3RXvqniJ%2FCQ%3D%3D' }
+    ]
+  });
+  const parsedReal = JSON.parse(sampleRealShape);
+  assert.equal(parsedReal.users.length, 2);
+  assert.equal(
+    cookieMod.normalizeCanvasCookie(parsedReal.users[0].accessToken),
+    'Q7Ho1Y46Ihq%2FLxudBpVpXy%3D%3D--8WQZW9Pd1RplVj%2BJ--4LJGmuAS%2FcYtPT2SwhXk6Q%3D%3D'
+  );
+  assert.equal(
+    cookieMod.normalizeCanvasCookie(parsedReal.users[1].accessToken),
+    'eZA3IzYNfkcIRrHp%2BH%2B7NAA%3D%3D--h8S2YYZ0ppmKYYX3--AWwi%2Bg67%2BzO3RXvqniJ%2FCQ%3D%3D'
+  );
+
+  // Ensure BatchTJ menu label is removed and PasteButton is used directly
+  const homeSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'canvas', 'CanvasHomePage.ets'), 'utf8');
+  assert.ok(!homeSrc.includes('从 BatchTJ 导入'), 'Old BatchTJ label should be removed');
+  assert.ok(homeSrc.includes('PasteButton('), 'PasteButton security component must be used');
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed.`);

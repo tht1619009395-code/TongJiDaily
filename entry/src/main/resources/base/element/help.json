@@ -415,6 +415,22 @@
     {
       "name": "version_v1_0_5_fix",
       "value": "\u2460 优化导出备份逻辑，自动跳过空 Cookie 账号，精确汇报新增/更新/合并数量。"
+    },
+    {
+      "name": "version_v1_0_6_date",
+      "value": "\uDB81\uDEC4 V1.0.6 (1.0.6)  |  一级直达剪贴板导入（鸿蒙 PasteButton 安全控件）"
+    },
+    {
+      "name": "version_v1_0_6_extra",
+      "value": "移除二级菜单与「从 BatchTJ 导入」入口，改为页面一级直达「剪贴板导入」安全粘贴按钮。"
+    },
+    {
+      "name": "version_v1_0_6_feat",
+      "value": "\u2460 在 Canvas 签到主页直接提供一级「剪贴板导入」粘贴按钮（采用 HarmonyOS 原生 PasteButton 安全控件），点击一步直接导入 {\"users\":[{\"displayName\":\"...\",\"accessToken\":\"_canvas_middle_session=...\"}]} 全部账号，无需二级菜单与弹窗。\n\u2461 移除「从 BatchTJ 导入」按钮及冗余二级菜单，底部恢复清爽的「登录添加 + 一键扫码签到」双按钮。"
+    },
+    {
+      "name": "version_v1_0_6_fix",
+      "value": "\u2460 修复 HarmonyOS NEXT 真机普通按钮直接读剪贴板触发 201 权限拒绝的问题（改用系统 PasteButton 临时授权读取）。\n\u2461 验证含 -- 分段与 %2F/%2B/%3D 编码的完整 _canvas_middle_session 导出格式 100% 原样解析。"
     }
   ]
 }

@@ -79,3 +79,12 @@
 - **醒目易用的导入界面** (`entry/src/main/ets/pages/canvas/CanvasHomePage.ets`):
   - 在 Canvas 签到页顶部快捷栏、空状态卡片、顶栏图标及底部「添加 / 导入」菜单均提供直达「从 BatchTJ 导入」的入口。
   - 新增专用 BatchTJ 导入面板：支持一键读取剪贴板、选择 `.json/.txt` 文件、直接粘贴文本框，实时展示待导入账号和课程分组预览，一键确认导入。
+
+---
+
+## V1.0.6 — 一级直达「剪贴板导入」（HarmonyOS `PasteButton` 安全控件）
+
+- **精简交互、消除二级菜单** (`entry/src/main/ets/pages/canvas/CanvasHomePage.ets`):
+  - 删除「从 BatchTJ 导入」入口及对应的二级导入弹窗与嵌套操作菜单。
+  - 在 Canvas 签到主页顶部直接放置一级 **「剪贴板导入」** 栏，采用 HarmonyOS NEXT 官方安全控件 **`PasteButton`**，彻底解决真机直接调用 `getSystemPasteboard().getData()` 报 201 权限错误的问题；点击一次即可直接解析并导入 `{"users":[{"displayName":"...","accessToken":"_canvas_middle_session=..."}]}` 格式的全部账号并立即刷新列表。
+  - 手动输入签到链接弹窗的粘贴按钮同样升级为 `PasteButton`。
