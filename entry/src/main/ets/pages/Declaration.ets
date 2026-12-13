@@ -1,0 +1,152 @@
+import { webview } from '@kit.ArkWeb';
+import { currentAppVersion } from '../constants/BasicConstants';
+import UnifiedPreferences from '../utils/UnifyPreference';
+import UpdateInfo from '../view/UpdateInfo';
+
+@Entry
+@Component
+struct Declaration {
+  @State agreePolitic: boolean = false;
+  @State showSheet: boolean = false;
+  @State knowIndependence: boolean = false;
+  private webController: webview.WebviewController | undefined = undefined;
+  private swiperController: SwiperController = new SwiperController();
+  @State index: number = 0;
+  @State allowSwipe: boolean = true;
+
+  onBackPress(): boolean {
+    return true;
+  }
+
+  build() {
+    Column() {
+      Swiper(this.swiperController) {
+        // 同意用户协议和隐私政策
+        Column() {
+          Column() {
+            Column({ space: 7 }) {
+              Image($r('app.media.icon_round'))
+                .height(80)
+                .width(80)
+              Text($r('app.string.welcome_to_app'))
+                .fontSize(22)
+                .fontWeight(FontWeight.Bold)
+                .margin({ top: 10 })
+            }
+
+            Column() {
+              Row() {
+                Toggle({ isOn: $$this.agreePolitic, type: ToggleType.Checkbox })
+                Text() {
+                  Span($r('app.string.read_privacy_policy'))
+                    .onClick(() => this.agreePolitic = !this.agreePolitic)
+                  Span($r('app.string.terms_of_use_and_privacy_policy'))
+                    .fontColor($r('app.color.active_text'))
+                    .onClick(() => {
+                      if (this.webController === undefined) {
+                        this.webController = new webview.WebviewController();
+                      }
+                      this.showSheet = true;
+                    })
+                    .decoration({
+                      type: TextDecorationType.Underline,
+                      color: $r('app.color.active_text')
+                    })
+                }
+                .bindSheet($$this.showSheet, this.agreementSheet(), {
+                  detents: [SheetSize.LARGE],
+                  preferType: SheetType.CENTER,
+                  title: { title: $r('app.string.terms_of_use_and_privacy_policy'), subtitle: $r('app.string.version', currentAppVersion) }
+                })
+              }
+            }
+          }
+          .justifyContent(FlexAlign.SpaceAround)
+          .padding(15)
+          .height('100%')
+          .width('100%')
+        }
+
+        Column({ space: 7 }) {
+          Text($r('app.string.no_association1'))
+            .fontSize(24)
+            .fontWeight(FontWeight.Bolder)
+          Scroll() {
+            Text($r('app.string.no_association2'))
+              .fontColor($r('app.color.red'))
+          }
+
+          Row() {
+            Toggle({ isOn: $$this.knowIndependence, type: ToggleType.Checkbox })
+            Text($r('app.string.no_association3'))
+              .constraintSize({ maxWidth: '90%' })
+              .onClick(() => this.knowIndependence = !this.knowIndependence)
+          }
+        }
+        .justifyContent(FlexAlign.SpaceAround)
+        .padding(15)
+        .height('100%')
+        .width('100%')
+
+        Column() {
+          Text($r('app.string.update_log'))
+            .fontSize(18)
+            .fontWeight(FontWeight.Bold)
+            .margin({ bottom: 10 })
+          UpdateInfo()
+            .layoutWeight(1)
+        }
+        .margin(10)
+        .padding({ top: 10, bottom: 20 })
+        .borderRadius(20)
+        .backgroundColor($r('app.color.normal_background'))
+        .height('100%')
+        .width('100%')
+      }
+      .layoutWeight(1)
+      .disableSwipe(true)
+      .loop(false)
+      // .onAnimationStart(() => this.allowSwipe = false)
+      .onAnimationEnd(() => this.allowSwipe = true)
+      .onChange((index) => {
+        this.index = index;
+      })
+
+      Row() {
+        Button($r('app.string.last_step'))
+          .buttonStyle(ButtonStyleMode.TEXTUAL)
+          .enabled(this.allowSwipe)
+          .visibility(this.index === 0 ? Visibility.Hidden : Visibility.Visible)
+          .onClick(() => {
+            this.allowSwipe = false;
+            this.swiperController.showPrevious();
+          })
+        Blank()
+        Button(this.index === 2 ? $r('app.string.nic_launch') : $r('app.string.next_step'))
+          .buttonStyle(ButtonStyleMode.TEXTUAL)
+          .enabled((this.index !== 0 || this.agreePolitic) && (this.index !== 1 || this.knowIndependence) && this.allowSwipe)
+          .onClick(() => {
+            if (this.index === 2) {
+              UnifiedPreferences.putSync('InitialLaunch', false);
+              UnifiedPreferences.putSync('AppVersion', currentAppVersion);
+              this.getUIContext().getRouter().back();
+            } else {
+              this.allowSwipe = false;
+              this.swiperController.showNext();
+            }
+          })
+      }
+      .width('100%')
+    }
+    .height('100%')
+  }
+
+  @Builder
+  agreementSheet() {
+    Web({ src: $rawfile('TermsOfUse.html'), controller: this.webController })
+      .height('100%')
+      .width('100%')
+      .darkMode(WebDarkMode.Auto)
+      .backgroundColor($r('app.color.normal_background'))
+  }
+}

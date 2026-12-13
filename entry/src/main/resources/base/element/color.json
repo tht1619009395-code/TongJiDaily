@@ -1,0 +1,80 @@
+{
+  "color": [
+    {
+      "name": "transparent",
+      "value": "#00FFFFFF"
+    },
+    {
+      "name": "pure_white_or_black",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "help_context",
+      "value": "#ddd"
+    },
+    {
+      "name": "normal_background",
+      "value": "#F3F3F3"
+    },
+    {
+      "name": "normal_background_transparent",
+      "value": "#AAF3F3F3"
+    },
+    {
+      "name": "grid_background",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "normal_text",
+      "value": "#000000"
+    },
+    {
+      "name": "transparent_text",
+      "value": "#99000000"
+    },
+    {
+      "name": "active_text",
+      "value": "#0040C0"
+    },
+    {
+      "name": "list_item_count_background",
+      "value": "#290A59F7"
+    },
+    {
+      "name": "grid_border",
+      "value": "#E7E7E7"
+    },
+    {
+      "name": "invert",
+      "value": "#fff"
+    },
+    {
+      "name": "pink",
+      "value": "#E2ADC3"
+    },
+    {
+      "name": "red",
+      "value": "#FF0000"
+    },
+    {
+      "name": "green",
+      "value": "#549159"
+    },
+    {
+      "name": "bright_blue",
+      "value": "#65CCE1"
+    },
+    {
+      "name": "hour",
+      "value": "#7A73C9"
+    },
+    {
+      "name": "minute",
+      "value": "#D674C1"
+    },
+    {
+      "name": "press_background",
+      "value": "#1000"
+    }
+  ]
+}

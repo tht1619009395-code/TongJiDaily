@@ -1,0 +1,21 @@
+.vscode/
+/node_modules
+/oh_modules
+/local.properties
+/.idea
+**/build
+**/.hvigor
+.codegenie/
+.cxx
+/.clangd
+/.clang-format
+/.clang-tidy
+**/.test
+/.appanalyzer
+/build-profile.json5
+/GitHub Page - Forked.url
+github
+github.pub
+/private
+desktop.ini
+/docs

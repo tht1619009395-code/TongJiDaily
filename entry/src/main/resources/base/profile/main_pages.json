@@ -1,0 +1,8 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/FaultOccurred",
+    "pages/Declaration",
+    "pages/UpdateLog"
+  ]
+}

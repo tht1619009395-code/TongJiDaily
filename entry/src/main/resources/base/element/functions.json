@@ -1,0 +1,296 @@
+{
+  "string": [
+    {
+      "name": "empty",
+      "value": "空"
+    },
+    {
+      "name": "GeRenZhongXin",
+      "value": "个人中心"
+    },
+    {
+      "name": "ZuiChangFangWen",
+      "value": "\udb80\udfdc 最常访问"
+    },
+    {
+      "name": "JiaoWuXiTong",
+      "value": "教务系统"
+    },
+    {
+      "name": "KeChengBiao",
+      "value": "课程表"
+    },
+    {
+      "name": "KaoShiXinXi",
+      "value": "考试信息"
+    },
+    {
+      "name": "NiDeChengJi",
+      "value": "你的成绩"
+    },
+    {
+      "name": "bbJiaoXuePingTai",
+      "value": "Bb 教学平台"
+    },
+    {
+      "name": "HanHaiJiaoXueWang",
+      "value": "瀚海教学网"
+    },
+    {
+      "name": "MuKe",
+      "value": "慕课"
+    },
+    {
+      "name": "GongGongChaXun",
+      "value": "公共查询"
+    },
+    {
+      "name": "TuShuGuan",
+      "value": "图书馆"
+    },
+    {
+      "name": "XueXiKongJian",
+      "value": "学习空间"
+    },
+    {
+      "name": "GuoJiJiaoLiu",
+      "value": "国际交流"
+    },
+    {
+      "name": "DaWuShiYan",
+      "value": "大物实验"
+    },
+    {
+      "name": "ZhuJiaoXiTong",
+      "value": "助教系统"
+    },
+    {
+      "name": "PingKeSheQu",
+      "value": "评课社区"
+    },
+    {
+      "name": "KeChengZiLiao",
+      "value": "课程资料"
+    },
+    {
+      "name": "QingChunKeDa",
+      "value": "第二课堂"
+    },
+    {
+      "name": "BenKeKeYanShiJian",
+      "value": "本科科研实践"
+    },
+    {
+      "name": "YingXinWang",
+      "value": "迎新网"
+    },
+    {
+      "name": "QQYanZheng",
+      "value": "QQ 身份验证"
+    },
+    {
+      "name": "KeDaYouXiang",
+      "value": "邮箱"
+    },
+    {
+      "name": "LiFanXiaoDengJi",
+      "value": "离返校登记"
+    },
+    {
+      "name": "ZiZhuDaYin",
+      "value": "自助打印"
+    },
+    {
+      "name": "Nan7JiShi",
+      "value": "南七集市"
+    },
+    {
+      "name": "Nan7LunTan",
+      "value": "南七茶馆"
+    },
+    {
+      "name": "YiKaTong",
+      "value": "一卡通"
+    },
+    {
+      "name": "CiYuanJiHua",
+      "value": "词元计划"
+    },
+    {
+      "name": "107",
+      "value": "算力平台"
+    },
+    {
+      "name": "LUG",
+      "value": "Linux用户协会"
+    },
+    {
+      "name": "WangLuoTong",
+      "value": "网络通"
+    },
+    {
+      "name": "XiaoYiYuan",
+      "value": "校医院"
+    },
+    {
+      "name": "XueShengYiBao",
+      "value": "学生医保"
+    },
+    {
+      "name": "BaoXiuDaTing",
+      "value": "报修大厅"
+    },
+    {
+      "name": "KeDaYunPan",
+      "value": "云盘"
+    },
+    {
+      "name": "ZhiHuiMenHu",
+      "value": "智慧门户"
+    },
+    {
+      "name": "KeChengPingTai",
+      "value": "课程平台"
+    },
+    {
+      "name": "JiKaoZiCe",
+      "value": "机考自测"
+    },
+    {
+      "name": "JiSuanGongJu",
+      "value": "计算工具"
+    },
+    {
+      "name": "HuaZhuShangLv",
+      "value": "华住商旅"
+    },
+    {
+      "name": "WangLuoZhuCeZhongXin",
+      "value": "网络注册中心"
+    },
+    {
+      "name": "ZhengBanRuanJian",
+      "value": "正版软件"
+    },
+    {
+      "name": "KaiYuanJingXiang",
+      "value": "开源镜像"
+    },
+    {
+      "name": "KeDaVPN",
+      "value": "Web VPN"
+    },
+    {
+      "name": "Gitlab",
+      "value": "GitLab"
+    },
+    {
+      "name": "Vlab",
+      "value": "Vlab实验平台"
+    },
+    {
+      "name": "KeDaOJ",
+      "value": "Online Judge"
+    },
+    {
+      "name": "JiYuanKeYanPingTai",
+      "value": "计院科研平台"
+    },
+    {
+      "name": "WenDangXieZuo",
+      "value": "文档协作"
+    },
+    {
+      "name": "TongYiShenFenRenZheng",
+      "value": "统一身份认证"
+    },
+    {
+      "name": "JiaoWuChu",
+      "value": "教务处"
+    },
+    {
+      "name": "BenKeZhaoShengWang",
+      "value": "本科招生网"
+    },
+    {
+      "name": "WoKeXueShe",
+      "value": "蜗壳学社"
+    },
+    {
+      "name": "JiaoXueRiLi",
+      "value": "教学日历"
+    },
+    {
+      "name": "LianXiFangShi",
+      "value": "联系方式"
+    },
+    {
+      "name": "QinYouRuXiao",
+      "value": "亲友入校"
+    },
+    {
+      "name": "XiaoYuanDiTu",
+      "value": "校园地图"
+    },
+    {
+      "name": "XiaoYuanBanChe",
+      "value": "校园班车"
+    },
+    {
+      "name": "QunLiaoHuiZong",
+      "value": "群聊汇总"
+    },
+    {
+      "name": "YuanXiZhuanYe",
+      "value": "院系专业"
+    },
+    {
+      "name": "DianZiQianShu",
+      "value": "电子签署"
+    },
+    {
+      "name": "XueGongYiTiHua",
+      "value": "学工一体化"
+    },
+    {
+      "name": "YingJuGouPiao",
+      "value": "影剧购票"
+    },
+    {
+      "name": "JiaoShiChaXun",
+      "value": "教室查询"
+    },
+    {
+      "name": "OneTongji",
+      "value": "1 系统教务"
+    },
+    {
+      "name": "CanvasPlatform",
+      "value": "Canvas 平台"
+    },
+    {
+      "name": "CanvasSignIn",
+      "value": "Canvas 签到"
+    },
+    {
+      "name": "Xuanke",
+      "value": "选课系统"
+    },
+    {
+      "name": "TongJiMail",
+      "value": "同济邮箱"
+    },
+    {
+      "name": "TongJiCloud",
+      "value": "同济云盘"
+    },
+    {
+      "name": "TongJiVPN",
+      "value": "同济 VPN"
+    },
+    {
+      "name": "TongJiEhall",
+      "value": "一网通办"
+    }
+  ]
+}

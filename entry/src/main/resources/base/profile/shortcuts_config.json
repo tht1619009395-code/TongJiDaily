@@ -1,0 +1,34 @@
+{
+  "shortcuts": [
+    {
+      "shortcutId": "menu_schedule",
+      "label": "$string:local_schedule",
+      "icon": "$media:shortcut_schedule",
+      "wants": [
+        {
+          "bundleName": "com.tongji.daily",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "router": "Schedule"
+          }
+        }
+      ]
+    },
+    {
+      "shortcutId": "menu_exam_detail",
+      "label": "$string:exam_detail",
+      "icon": "$media:shortcut_exam",
+      "wants": [
+        {
+          "bundleName": "com.tongji.daily",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "router": "ExamDetail"
+          }
+        }
+      ]
+    }
+  ]
+}
