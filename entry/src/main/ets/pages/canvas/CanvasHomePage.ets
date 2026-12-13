@@ -61,6 +61,29 @@ struct CanvasHomePage {
 
   private storeListener: (() => void) | null = null;
 
+  /** 深色模式下提亮同济蓝用于文字与链接，确保高对比度清晰可读 */
+  private readableAccent(): string {
+    if (BackgroundImage.darkMode && BackgroundImage.themeColor === 0) {
+      return '#5CA4FF';
+    }
+    return presetColor[BackgroundImage.themeColor].accentColor;
+  }
+
+  private primaryButtonBg(): string {
+    if (BackgroundImage.darkMode && BackgroundImage.themeColor === 0) {
+      return '#1C6CE0';
+    }
+    return presetColor[BackgroundImage.themeColor].accentColor;
+  }
+
+  private avatarInitial(name: string): string {
+    const trimmed = name.trim();
+    if (trimmed === '') {
+      return '?';
+    }
+    return trimmed.substring(0, 1).toUpperCase();
+  }
+
   private refreshData(): void {
     this.accounts = canvasAccountStore.listAccounts();
     this.courses = canvasAccountStore.listCourses();
@@ -235,6 +258,29 @@ struct CanvasHomePage {
   }
 
   @Builder
+  QuickToolButton(label: string, icon: Resource, onTap: () => void) {
+    Row({ space: 6 }) {
+      Image(icon)
+        .width(16)
+        .height(16)
+        .fillColor(this.readableAccent())
+        .draggable(false)
+      Text(label)
+        .fontSize(13)
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.normal_text'))
+        .maxLines(1)
+    }
+    .justifyContent(FlexAlign.Center)
+    .alignItems(VerticalAlign.Center)
+    .height(40)
+    .layoutWeight(1)
+    .borderRadius(12)
+    .backgroundColor($r('app.color.normal_background'))
+    .onClick(() => onTap())
+  }
+
+  @Builder
   ManualAddSheetBuilder() {
     Column({ space: 12 }) {
       Text('支持直接粘贴 _canvas_middle_session 值、Cookie 请求头，或 handsome.eu.org 分享链接。')
@@ -268,7 +314,8 @@ struct CanvasHomePage {
           .onClick(() => this.handleManualAddForceSave())
 
         Button(this.manualVerifying ? '验证中...' : '验证并添加')
-          .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
+          .fontColor(Color.White)
+          .backgroundColor(this.primaryButtonBg())
           .layoutWeight(2)
           .enabled(!this.manualVerifying)
           .onClick(() => {
@@ -306,7 +353,7 @@ struct CanvasHomePage {
           .iconSize(16)
           .fontColor(Color.White)
           .iconColor(Color.White)
-          .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
+          .backgroundColor(this.primaryButtonBg())
           .padding({ left: 16, right: 16 })
           .onClick(async (_event: ClickEvent, result: PasteButtonOnClickResult) => {
             if (result === PasteButtonOnClickResult.SUCCESS) {
@@ -321,7 +368,8 @@ struct CanvasHomePage {
 
         Button(`开始签到 (${this.selectedIds.length})`)
           .height(38)
-          .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
+          .fontColor(Color.White)
+          .backgroundColor(this.primaryButtonBg())
           .layoutWeight(1)
           .onClick(() => {
             const url = this.manualUrlInput;
@@ -354,7 +402,7 @@ struct CanvasHomePage {
             Row() {
               Checkbox()
                 .select(this.courseMemberSelection.includes(acc.id))
-                .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+                .selectedColor(this.primaryButtonBg())
                 .onChange((checked: boolean) => {
                   if (checked) {
                     if (!this.courseMemberSelection.includes(acc.id)) {
@@ -391,7 +439,8 @@ struct CanvasHomePage {
             })
         }
         Button('保存分组')
-          .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
+          .fontColor(Color.White)
+          .backgroundColor(this.primaryButtonBg())
           .layoutWeight(2)
           .onClick(() => {
             canvasAccountStore.createOrUpdateCourse(this.courseNameInput, this.courseMemberSelection, this.editingCourseId);
@@ -428,6 +477,7 @@ struct CanvasHomePage {
           Button(this.revealCookie ? '隐藏' : '明文查看')
             .buttonStyle(ButtonStyleMode.TEXTUAL)
             .fontSize(13)
+            .fontColor(this.readableAccent())
             .onClick(() => {
               this.revealCookie = !this.revealCookie;
             })
@@ -503,7 +553,8 @@ struct CanvasHomePage {
               }
             })
           Button('保存修改')
-            .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
+            .fontColor(Color.White)
+            .backgroundColor(this.primaryButtonBg())
             .layoutWeight(1)
             .onClick(() => {
               if (this.editingAccount !== null) {
@@ -551,29 +602,41 @@ struct CanvasHomePage {
     NavDestination() {
       Column() {
         Scroll() {
-          Column({ space: 12 }) {
-            // 顶部：一级直达剪贴板导入（无二级菜单）与快捷工具
-            Column({ space: 10 }) {
+          Column({ space: 14 }) {
+            // 顶部主卡片：概览 + 剪贴板一键导入 + 2x2 清晰快捷工具
+            Column({ space: 12 }) {
               Row() {
-                Text('同济 Canvas 课堂批量签到')
-                  .fontSize(17)
-                  .fontWeight(FontWeight.Bold)
-                  .layoutWeight(1)
-                Text(`${this.selectedIds.length} / ${this.accounts.length} 已选`)
-                  .fontSize(13)
-                  .fontColor(presetColor[BackgroundImage.themeColor].accentColor)
+                Column({ space: 2 }) {
+                  Text('同济 Canvas 批量签到')
+                    .fontSize(18)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor($r('app.color.normal_text'))
+                  Text('独立无状态并发直连，多账号互不干扰')
+                    .fontSize(12)
+                    .fontColor($r('app.color.transparent_text'))
+                }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+
+                Text(`已选 ${this.selectedIds.length} / ${this.accounts.length}`)
+                  .fontSize(12)
                   .fontWeight(FontWeight.Medium)
+                  .fontColor(this.readableAccent())
+                  .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+                  .borderRadius(12)
+                  .backgroundColor('#1F1C6CE0')
               }
               .width('100%')
 
-              // 剪贴板一键导入行（使用 HarmonyOS 安全控件 PasteButton，免 201 权限拦截、点击即导入）
-              Row({ space: 10 }) {
-                Column({ space: 2 }) {
+              // 剪贴板一级直达导入行（无二级菜单）
+              Row({ space: 12 }) {
+                Column({ space: 3 }) {
                   Text('剪贴板导入')
-                    .fontSize(14)
+                    .fontSize(15)
                     .fontWeight(FontWeight.Bold)
-                  Text('复制导出的 {"users":[...]} JSON 后点右侧直接导入')
-                    .fontSize(11)
+                    .fontColor($r('app.color.normal_text'))
+                  Text('复制导出的 JSON 后，点击右侧直接导入')
+                    .fontSize(12)
                     .fontColor($r('app.color.transparent_text'))
                 }
                 .alignItems(HorizontalAlign.Start)
@@ -589,127 +652,120 @@ struct CanvasHomePage {
                   .iconSize(16)
                   .fontColor(Color.White)
                   .iconColor(Color.White)
-                  .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
+                  .backgroundColor(this.primaryButtonBg())
                   .padding({ left: 16, right: 16 })
                   .onClick((_event: ClickEvent, result: PasteButtonOnClickResult) => {
                     this.handleDirectClipboardImport(result);
                   })
               }
               .width('100%')
-              .padding({ left: 12, right: 10, top: 10, bottom: 10 })
-              .borderRadius(12)
+              .padding({ left: 14, right: 12, top: 12, bottom: 12 })
+              .borderRadius(14)
               .backgroundColor($r('app.color.normal_background'))
 
-              Row({ space: 8 }) {
-                Button('剪贴板导出')
-                  .buttonStyle(ButtonStyleMode.NORMAL)
-                  .height(34)
-                  .fontSize(12)
-                  .layoutWeight(1)
-                  .onClick(() => this.exportToClipboard())
+              // 2×2 快捷操作格：文字完整展示，绝不截断
+              Column({ space: 8 }) {
+                Row({ space: 8 }) {
+                  this.QuickToolButton('剪贴板导出', $r('app.media.share'), () => this.exportToClipboard())
+                  this.QuickToolButton('新建课程分组', $r('app.media.sort'), () => this.openCreateCourseSheet())
+                }
+                .width('100%')
 
-                Button('新建分组')
-                  .buttonStyle(ButtonStyleMode.NORMAL)
-                  .height(34)
-                  .fontSize(12)
-                  .layoutWeight(1)
-                  .onClick(() => this.openCreateCourseSheet())
-
-                Button('手动填Cookie')
-                  .buttonStyle(ButtonStyleMode.NORMAL)
-                  .height(34)
-                  .fontSize(12)
-                  .layoutWeight(1)
-                  .onClick(() => {
+                Row({ space: 8 }) {
+                  this.QuickToolButton('手动填 Cookie', $r('app.media.doc_plaintext_and_pencil'), () => {
                     this.manualHint = '';
                     this.showManualAddSheet = true;
                   })
-
-                Button('输入链接')
-                  .buttonStyle(ButtonStyleMode.NORMAL)
-                  .height(34)
-                  .fontSize(12)
-                  .layoutWeight(1)
-                  .onClick(() => {
+                  this.QuickToolButton('输入签到链接', $r('app.media.browser'), () => {
                     this.manualUrlInput = '';
                     this.showManualUrlSheet = true;
                   })
+                }
+                .width('100%')
               }
               .width('100%')
             }
-            .padding(14)
+            .padding(16)
             .width('100%')
-            .borderRadius(16)
+            .borderRadius(18)
             .backgroundColor($r('app.color.grid_background'))
 
-            // 课程分组区
+            // 课程分组卡片
             if (this.courses.length > 0) {
-              Column({ space: 8 }) {
+              Column({ space: 4 }) {
                 Row() {
-                  Text('课程分组')
+                  Text(`课程分组 (${this.courses.length})`)
                     .fontSize(14)
                     .fontColor($r('app.color.transparent_text'))
                     .fontWeight(FontWeight.Medium)
                     .layoutWeight(1)
-                  Button('新建分组')
-                    .buttonStyle(ButtonStyleMode.TEXTUAL)
+                  Text('新建')
                     .fontSize(13)
-                    .fontColor(presetColor[BackgroundImage.themeColor].accentColor)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(this.readableAccent())
+                    .padding({ left: 8, right: 4, top: 4, bottom: 4 })
                     .onClick(() => this.openCreateCourseSheet())
                 }
                 .width('100%')
+                .padding({ bottom: 6 })
 
-                ForEach(this.courses, (course: CanvasCourseGroup) => {
-                  Row() {
-                    Checkbox()
-                      .select(canvasAccountStore.isCourseFullySelected(course))
-                      .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
-                      .onClick(() => {
-                        canvasAccountStore.toggleSelectCourse(course.id);
-                        this.refreshData();
-                      })
-                    Column({ space: 2 }) {
-                      Row({ space: 6 }) {
-                        if (course.pinned) {
-                          Text('置顶')
-                            .fontSize(10)
-                            .fontColor(Color.White)
-                            .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
-                            .padding({ left: 5, right: 5, top: 1, bottom: 1 })
-                            .borderRadius(6)
-                        }
-                        Text(course.name)
-                          .fontSize(15)
-                          .fontWeight(FontWeight.Medium)
-                      }
-                      Text(`${course.memberIds.length} 名成员`)
-                        .fontSize(12)
-                        .fontColor($r('app.color.transparent_text'))
+                ForEach(this.courses, (course: CanvasCourseGroup, idx: number) => {
+                  Column() {
+                    if (idx > 0) {
+                      Divider()
+                        .color($r('app.color.grid_border'))
+                        .opacity(0.6)
                     }
-                    .alignItems(HorizontalAlign.Start)
-                    .layoutWeight(1)
-                    .margin({ left: 8 })
-                    .onClick(() => this.openEditCourseSheet(course))
-
-                    Button('编辑')
-                      .buttonStyle(ButtonStyleMode.TEXTUAL)
-                      .fontSize(13)
+                    Row({ space: 10 }) {
+                      Checkbox()
+                        .select(canvasAccountStore.isCourseFullySelected(course))
+                        .selectedColor(this.primaryButtonBg())
+                        .onClick(() => {
+                          canvasAccountStore.toggleSelectCourse(course.id);
+                          this.refreshData();
+                        })
+                      Column({ space: 2 }) {
+                        Row({ space: 6 }) {
+                          if (course.pinned) {
+                            Text('置顶')
+                              .fontSize(10)
+                              .fontColor(Color.White)
+                              .backgroundColor(this.primaryButtonBg())
+                              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                              .borderRadius(6)
+                          }
+                          Text(course.name)
+                            .fontSize(15)
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor($r('app.color.normal_text'))
+                        }
+                        Text(`${course.memberIds.length} 名成员`)
+                          .fontSize(12)
+                          .fontColor($r('app.color.transparent_text'))
+                      }
+                      .alignItems(HorizontalAlign.Start)
+                      .layoutWeight(1)
                       .onClick(() => this.openEditCourseSheet(course))
+
+                      Text('编辑')
+                        .fontSize(13)
+                        .fontColor(this.readableAccent())
+                        .padding({ left: 8, right: 4, top: 6, bottom: 6 })
+                        .onClick(() => this.openEditCourseSheet(course))
+                    }
+                    .width('100%')
+                    .padding({ top: 10, bottom: 10 })
                   }
-                  .width('100%')
-                  .padding({ left: 10, right: 10, top: 8, bottom: 8 })
-                  .borderRadius(12)
-                  .backgroundColor($r('app.color.normal_background'))
                 }, (course: CanvasCourseGroup) => `${course.id}_${course.memberIds.length}_${this.selectedIds.length}`)
               }
-              .padding(14)
+              .padding({ left: 16, right: 16, top: 14, bottom: 8 })
               .width('100%')
-              .borderRadius(16)
+              .borderRadius(18)
               .backgroundColor($r('app.color.grid_background'))
             }
 
-            // 全部账号区
-            Column({ space: 8 }) {
+            // 全部账号卡片（现代化分组列表 + 首字头像 + 状态点）
+            Column({ space: 4 }) {
               Row() {
                 Text(`全部人员 (${this.accounts.length})`)
                   .fontSize(14)
@@ -721,10 +777,11 @@ struct CanvasHomePage {
                   })
 
                 if (this.accounts.length > 0) {
-                  Button(this.selectedIds.length === this.accounts.length ? '全不选' : '全选')
-                    .buttonStyle(ButtonStyleMode.TEXTUAL)
+                  Text(this.selectedIds.length === this.accounts.length ? '全不选' : '全选')
                     .fontSize(13)
-                    .fontColor(presetColor[BackgroundImage.themeColor].accentColor)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(this.readableAccent())
+                    .padding({ left: 8, right: 4, top: 4, bottom: 4 })
                     .onClick(() => {
                       if (this.selectedIds.length === this.accounts.length) {
                         canvasAccountStore.deselectAll();
@@ -736,99 +793,140 @@ struct CanvasHomePage {
                 }
               }
               .width('100%')
+              .padding({ bottom: 6 })
 
               if (this.accounts.length === 0) {
                 Column({ space: 8 }) {
                   Text('尚未添加 Canvas 账号')
                     .fontSize(15)
                     .fontWeight(FontWeight.Medium)
-                  Text('复制导出的账号 JSON 后直接点击上方「剪贴板导入」的粘贴按钮，或点击下方「登录添加」。')
+                    .fontColor($r('app.color.normal_text'))
+                  Text('复制导出的账号 JSON 后直接点击上方「粘贴」按钮，或点击左下角「登录添加」。')
                     .fontSize(13)
                     .fontColor($r('app.color.transparent_text'))
                     .textAlign(TextAlign.Center)
                 }
-                .padding({ top: 18, bottom: 18, left: 10, right: 10 })
+                .padding({ top: 20, bottom: 20, left: 10, right: 10 })
                 .width('100%')
               } else if (this.allExpanded) {
-                ForEach(this.accounts, (acc: CanvasAccount) => {
-                  Row() {
-                    Checkbox()
-                      .select(this.selectedIds.includes(acc.id))
-                      .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
-                      .onClick(() => {
-                        canvasAccountStore.toggleSelectAccount(acc.id);
-                        this.refreshData();
-                      })
-
-                    Column({ space: 2 }) {
-                      Row({ space: 6 }) {
-                        if (acc.pinned) {
-                          Text('置顶')
-                            .fontSize(10)
-                            .fontColor(Color.White)
-                            .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
-                            .padding({ left: 5, right: 5, top: 1, bottom: 1 })
-                            .borderRadius(6)
-                        }
-                        Text(acc.displayName)
-                          .fontSize(15)
-                          .fontWeight(FontWeight.Medium)
-                          .maxLines(1)
-                          .textOverflow({ overflow: TextOverflow.Ellipsis })
-                      }
-
-                      Text(canvasAccountStore.getCookie(acc.id) !== '' ? '凭证已安全存储' : '缺少 Cookie')
-                        .fontSize(12)
-                        .fontColor(canvasAccountStore.getCookie(acc.id) !== '' ? $r('app.color.green') : $r('app.color.red'))
+                ForEach(this.accounts, (acc: CanvasAccount, idx: number) => {
+                  Column() {
+                    if (idx > 0) {
+                      Divider()
+                        .color($r('app.color.grid_border'))
+                        .opacity(0.6)
                     }
-                    .alignItems(HorizontalAlign.Start)
-                    .layoutWeight(1)
-                    .margin({ left: 8 })
-                    .onClick(() => this.openAccountDetail(acc))
+                    Row({ space: 10 }) {
+                      Checkbox()
+                        .select(this.selectedIds.includes(acc.id))
+                        .selectedColor(this.primaryButtonBg())
+                        .onClick(() => {
+                          canvasAccountStore.toggleSelectAccount(acc.id);
+                          this.refreshData();
+                        })
 
-                    Button('详情')
-                      .buttonStyle(ButtonStyleMode.TEXTUAL)
-                      .fontSize(13)
+                      // 首字头像徽章
+                      Stack() {
+                        Text(this.avatarInitial(acc.displayName))
+                          .fontSize(15)
+                          .fontWeight(FontWeight.Bold)
+                          .fontColor(this.readableAccent())
+                      }
+                      .width(36)
+                      .height(36)
+                      .borderRadius(18)
+                      .backgroundColor('#1F1C6CE0')
+
+                      Column({ space: 3 }) {
+                        Row({ space: 6 }) {
+                          if (acc.pinned) {
+                            Text('置顶')
+                              .fontSize(10)
+                              .fontColor(Color.White)
+                              .backgroundColor(this.primaryButtonBg())
+                              .padding({ left: 6, right: 6, top: 1, bottom: 1 })
+                              .borderRadius(6)
+                          }
+                          Text(acc.displayName)
+                            .fontSize(16)
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor($r('app.color.normal_text'))
+                            .maxLines(1)
+                            .textOverflow({ overflow: TextOverflow.Ellipsis })
+                        }
+
+                        Row({ space: 5 }) {
+                          Circle({ width: 6, height: 6 })
+                            .fill(canvasAccountStore.getCookie(acc.id) !== '' ? $r('app.color.green') : $r('app.color.red'))
+                          Text(canvasAccountStore.getCookie(acc.id) !== '' ? '凭证已安全存储' : '缺少 Cookie')
+                            .fontSize(12)
+                            .fontColor(canvasAccountStore.getCookie(acc.id) !== '' ? $r('app.color.green') : $r('app.color.red'))
+                        }
+                        .alignItems(VerticalAlign.Center)
+                      }
+                      .alignItems(HorizontalAlign.Start)
+                      .layoutWeight(1)
                       .onClick(() => this.openAccountDetail(acc))
+
+                      Text('管理')
+                        .fontSize(13)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(this.readableAccent())
+                        .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+                        .borderRadius(10)
+                        .backgroundColor('#141C6CE0')
+                        .onClick(() => this.openAccountDetail(acc))
+                    }
+                    .width('100%')
+                    .padding({ top: 11, bottom: 11 })
                   }
-                  .width('100%')
-                  .padding({ left: 10, right: 10, top: 8, bottom: 8 })
-                  .borderRadius(12)
-                  .backgroundColor($r('app.color.normal_background'))
                 }, (acc: CanvasAccount) => `${acc.id}_${acc.displayName}_${acc.pinned}_${this.selectedIds.includes(acc.id)}`)
               }
             }
-            .padding(14)
+            .padding({ left: 16, right: 16, top: 14, bottom: 8 })
             .width('100%')
-            .borderRadius(16)
+            .borderRadius(18)
             .backgroundColor($r('app.color.grid_background'))
           }
-          .padding({ left: 12, right: 12, top: 8, bottom: 16 })
+          .padding({ left: 14, right: 14, top: 12, bottom: 20 })
           .width('100%')
         }
+        .align(Alignment.Top)
+        .scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring)
         .layoutWeight(1)
         .width('100%')
 
-        // 底部悬浮操作栏（直接一级按钮，无二级菜单）
-        Row({ space: 10 }) {
+        // 底部悬浮操作栏
+        Row({ space: 12 }) {
           Button('登录添加')
             .buttonStyle(ButtonStyleMode.NORMAL)
-            .height(44)
+            .fontColor(this.readableAccent())
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .height(46)
             .layoutWeight(1)
             .onClick(() => {
               this.pathStack.pushPath({ name: 'CanvasLogin' });
             })
 
           Button(`一键扫码签到 (${this.selectedIds.length})`)
-            .height(44)
+            .height(46)
             .layoutWeight(1.8)
+            .fontSize(15)
+            .fontWeight(FontWeight.Bold)
             .fontColor(Color.White)
-            .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
+            .backgroundColor(Color.Transparent)
+            .linearGradient({
+              angle: 90,
+              colors: [['#2078F0', 0.0], ['#0B4EA2', 1.0]]
+            })
+            .borderRadius(23)
             .onClick(() => {
               this.startQrScanAndSign();
             })
         }
-        .padding({ left: 14, right: 14, top: 10, bottom: 14 })
+        .padding({ left: 14, right: 14, top: 10, bottom: 16 })
         .width('100%')
         .backgroundBlurStyle(BackgroundImage.blurLevel)
         .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.normal_background') : undefined)
