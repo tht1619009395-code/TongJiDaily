@@ -1,0 +1,349 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const ENTRY_MAIN = path.join(ROOT, 'entry', 'src', 'main');
+
+let passed = 0;
+let failed = 0;
+
+function test(name, fn) {
+  try {
+    fn();
+    console.log(`  [PASS] ${name}`);
+    passed++;
+  } catch (err) {
+    console.error(`  [FAIL] ${name}: ${err.message}`);
+    failed++;
+  }
+}
+
+function stripJson5(raw) {
+  return raw
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+    .replace(/,(\s*[}\]])/g, '$1');
+}
+
+function readJson(relPath) {
+  const full = path.join(ROOT, relPath);
+  const raw = fs.readFileSync(full, 'utf8');
+  return JSON.parse(stripJson5(raw));
+}
+
+console.log('=== 1. Config & Resource Integrity Checks ===');
+
+test('All core JSON/JSON5 configs parse cleanly', () => {
+  const files = [
+    'AppScope/app.json5',
+    'AppScope/resources/base/element/string.json',
+    'build-profile.json5',
+    'entry/oh-package.json5',
+    'entry/src/main/module.json5',
+    'entry/src/main/resources/base/profile/router_map.json',
+    'entry/src/main/resources/base/profile/shortcuts_config.json',
+    'entry/src/main/resources/base/element/string.json',
+    'entry/src/main/resources/base/element/functions.json',
+    'entry/src/main/resources/base/element/help.json',
+    'entry/src/main/resources/base/element/color.json',
+    'entry/src/main/resources/dark/element/color.json'
+  ];
+  for (const f of files) {
+    const data = readJson(f);
+    assert.ok(data && typeof data === 'object', `Empty JSON in ${f}`);
+  }
+});
+
+test('Bundle name & V3 version metadata are consistent', () => {
+  const appCfg = readJson('AppScope/app.json5');
+  assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
+  assert.equal(appCfg.app.versionName, '3.0.0');
+  assert.equal(appCfg.app.versionCode, 3000000);
+
+  const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
+  assert.ok(shortcuts.shortcuts.length >= 3);
+  for (const sc of shortcuts.shortcuts) {
+    assert.equal(sc.wants[0].bundleName, 'com.tongji.daily');
+  }
+  assert.ok(shortcuts.shortcuts.some(s => s.shortcutId === 'menu_canvas_signin'));
+
+  const modCfg = readJson('entry/src/main/module.json5');
+  assert.ok(modCfg.module.requestPermissions.some(p => p.name === 'ohos.permission.CAMERA'));
+});
+
+test('All router_map.json targets exist and export their buildFunction', () => {
+  const routerMap = readJson('entry/src/main/resources/base/profile/router_map.json');
+  const required = ['CanvasSignIn', 'CanvasLogin', 'CanvasBatchSign', 'CanvasHistory', 'GetSchedule', 'GetHomework'];
+  const names = new Set(routerMap.routerMap.map(r => r.name));
+  for (const req of required) {
+    assert.ok(names.has(req), `Missing required route ${req}`);
+  }
+  for (const entry of routerMap.routerMap) {
+    const filePath = path.join(ROOT, 'entry', entry.pageSourceFile);
+    assert.ok(fs.existsSync(filePath), `Route file not found: ${entry.pageSourceFile}`);
+    const content = fs.readFileSync(filePath, 'utf8');
+    const re = new RegExp(`export\\s+function\\s+${entry.buildFunction}\\s*\\(`);
+    assert.ok(re.test(content), `Missing buildFunction ${entry.buildFunction} in ${entry.pageSourceFile}`);
+  }
+});
+
+test('All $r(app.string/color/media) references in new & modified files resolve', () => {
+  const stringKeys = new Set([
+    ...readJson('AppScope/resources/base/element/string.json').string.map(x => x.name),
+    ...readJson('entry/src/main/resources/base/element/string.json').string.map(x => x.name),
+    ...readJson('entry/src/main/resources/base/element/functions.json').string.map(x => x.name),
+    ...readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name)
+  ]);
+  const colorKeys = new Set(readJson('entry/src/main/resources/base/element/color.json').color.map(x => x.name));
+  const mediaFiles = [
+    ...fs.readdirSync(path.join(ROOT, 'AppScope/resources/base/media')),
+    ...fs.readdirSync(path.join(ENTRY_MAIN, 'resources/base/media'))
+  ];
+  const mediaKeys = new Set(mediaFiles.map(f => path.parse(f).name));
+
+  const filesToCheck = [
+    'entry/src/main/ets/constants/Links.ets',
+    'entry/src/main/ets/constants/SettingsSources.ets',
+    'entry/src/main/ets/pages/Index.ets',
+    'entry/src/main/ets/pages/About.ets',
+    'entry/src/main/ets/pages/Webview.ets',
+    'entry/src/main/ets/pages/Schedule.ets',
+    'entry/src/main/ets/pages/ExamDetail.ets',
+    'entry/src/main/ets/pages/GetSchedule.ets',
+    'entry/src/main/ets/pages/GetHomework.ets',
+    'entry/src/main/ets/pages/canvas/CanvasHomePage.ets',
+    'entry/src/main/ets/pages/canvas/CanvasLoginPage.ets',
+    'entry/src/main/ets/pages/canvas/CanvasBatchSignPage.ets',
+    'entry/src/main/ets/pages/canvas/CanvasHistoryPage.ets',
+    'entry/src/main/ets/view/UpdateInfo.ets'
+  ];
+
+  const missing = [];
+  const resRe = /\$r\(\s*['"]app\.(string|color|media)\.([A-Za-z0-9_]+)['"]\s*(?:,|\))/g;
+  for (const rel of filesToCheck) {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    let m;
+    while ((m = resRe.exec(src)) !== null) {
+      const [, kind, key] = m;
+      if (kind === 'string' && !stringKeys.has(key)) missing.push(`${rel}: app.string.${key}`);
+      if (kind === 'color' && !colorKeys.has(key)) missing.push(`${rel}: app.color.${key}`);
+      if (kind === 'media' && !mediaKeys.has(key)) missing.push(`${rel}: app.media.${key}`);
+    }
+  }
+  assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
+});
+
+test('UpdateInfo.ets version keys exist in help.json (v3, v2, v1)', () => {
+  const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
+  for (const v of ['v1', 'v2', 'v3']) {
+    for (const suffix of ['date', 'extra', 'feat', 'fix']) {
+      assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
+    }
+  }
+});
+
+test('Zero stale com.nic.dailynic references in codebase', () => {
+  const dirs = [
+    path.join(ROOT, 'AppScope'),
+    path.join(ROOT, 'entry', 'src', 'main')
+  ];
+  const hits = [];
+  function walk(dir) {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(full);
+      else if (/\.(ets|json|json5|html)$/.test(ent.name)) {
+        const text = fs.readFileSync(full, 'utf8');
+        if (text.includes('com.nic.dailynic')) hits.push(path.relative(ROOT, full));
+      }
+    }
+  }
+  dirs.forEach(walk);
+  assert.deepEqual(hits, [], `Stale bundleName found in: ${hits.join(', ')}`);
+});
+
+test('Encryption.ets exists and contains no hardcoded RSA placeholders', () => {
+  const encPath = path.join(ENTRY_MAIN, 'ets', 'utils', 'Encryption.ets');
+  assert.ok(fs.existsSync(encPath), 'Encryption.ets missing');
+  const content = fs.readFileSync(encPath, 'utf8');
+  assert.ok(!content.includes('请自行生成512位'), 'Placeholder text still in Encryption.ets');
+  assert.ok(content.includes('encryptText(') && content.includes('decryptText('));
+});
+
+test('ScheduleSources.ets defines Tongji 12 periods cleanly', () => {
+  const src = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'constants', 'ScheduleSources.ets'), 'utf8');
+  assert.ok(src.includes('export const PERIOD_COUNT: number = 12;'));
+  assert.ok(src.includes("['08:00', '08:45']"));
+  assert.ok(src.includes("['20:50', '21:35']"));
+});
+
+console.log('\n=== 2. Core Protocol & Parser Behavioral Unit Tests ===');
+
+// Load pure functions from ArkTS source by stripping TS type annotations cleanly for Node execution
+function evalPureFunctions(tsRelPath, exportedNames) {
+  const full = path.join(ROOT, tsRelPath);
+  let code = fs.readFileSync(full, 'utf8');
+  // Convert enum CanvasSignStatus
+  code = code.replace(/export\s+enum\s+CanvasSignStatus\s*\{([\s\S]*?)\}/g, (_, body) => {
+    const entries = body.split(',').map(s => s.trim()).filter(Boolean).map(line => {
+      const [k, v] = line.split('=').map(x => x.trim());
+      return `${k}: ${v}`;
+    });
+    return `const CanvasSignStatus = { ${entries.join(', ')} };`;
+  });
+  // Remove imports, interfaces, type annotations
+  code = code
+    .replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
+    .replace(/export\s+interface\s+\w+\s*\{[\s\S]*?\}/g, '')
+    .replace(/export\s+const\s+(\w+)\s*:\s*[^=]+=/g, 'const $1 =')
+    .replace(/export\s+function\s+/g, 'function ')
+    .replace(/function\s+(\w+)\s*\(([^)]*)\)\s*:\s*[^{]+(\{)/g, (_, name, args, brace) => {
+      const cleanArgs = args.split(',').filter(Boolean).map(a => a.split(':')[0].trim()).join(', ');
+      return `function ${name}(${cleanArgs}) ${brace}`;
+    })
+    .replace(/const\s+(\w+)\s*:\s*(?:string\[\]|number\[\]|Set<number>|CanvasSignStatus|classAttribute\[\]|classAttribute|examAttribute\[\]|examAttribute|TodoItem\[\]|TodoItem|string|number|boolean)\s*=/g, 'const $1 =')
+    .replace(/let\s+(\w+)\s*:\s*(?:string|number|boolean|number\[\])\s*=/g, 'let $1 =')
+    .replace(/\((\w+)\s*:\s*(?:number|string)\)\s*=>/g, '($1) =>')
+    .replace(/\((\w+)\s*:\s*number,\s*(\w+)\s*:\s*number\)\s*:\s*number\s*=>/g, '($1, $2) =>');
+
+  const preamble = `
+    const CanvasSignStatus = {
+      PENDING: 'PENDING', SIGNING: 'SIGNING', SUCCESS: 'SUCCESS', ALREADY_SIGNED: 'ALREADY_SIGNED',
+      QR_EXPIRED: 'QR_EXPIRED', CREDENTIAL_EXPIRED: 'CREDENTIAL_EXPIRED', NOT_ENROLLED: 'NOT_ENROLLED',
+      FAILED: 'FAILED', NETWORK_ERROR: 'NETWORK_ERROR'
+    };
+    const SubmitChannel = { Blackboard: 0, QQ: 1, Email: 2, Online: 3, Offline: 4 };
+    const TodoType = { Todo: 0, Assignment: 1 };
+    const DEFAULT_PRIORITY = 5;
+    const clampPeriodIndex = (p) => (p < 1 ? 1 : (p > 12 ? 12 : p));
+  `;
+  const factory = new Function(`${preamble}\n${code}\nreturn { CanvasSignStatus, ${exportedNames.join(', ')} };`);
+  return factory();
+}
+
+const cookieMod = evalPureFunctions('entry/src/main/ets/utils/canvas/CanvasSessionCookie.ets', [
+  'normalizeCanvasCookie', 'buildCookieHeader', 'buildWebShareUrl', 'validateCanvasQrUrl',
+  'parseSignInHtml', 'parseIdentityHtml'
+]);
+
+const tongjiMod = evalPureFunctions('entry/src/main/ets/utils/tongji/TongjiScheduleParser.ets', [
+  'parseWeekExpression', 'normalizeTongjiWeekday', 'toSundayWeekStart',
+  'parseTongjiTimetableItems', 'parseTongjiExamItems', 'parseCanvasTodoItems'
+]);
+
+test('normalizeCanvasCookie handles raw, header, share URL, and double-encoding', () => {
+  assert.equal(cookieMod.normalizeCanvasCookie('abc+def/ghi=='), 'abc%2Bdef%2Fghi%3D%3D');
+  assert.equal(
+    cookieMod.normalizeCanvasCookie('Cookie: foo=bar; _canvas_middle_session=abc%252Bdef%252Fghi%253D; path=/'),
+    'abc%2Bdef%2Fghi%3D'
+  );
+  assert.equal(
+    cookieMod.normalizeCanvasCookie('https://handsome.eu.org/canvas/index.html?_canvas_middle_session=xyz%2b123%3d'),
+    'xyz%2B123%3D'
+  );
+  assert.equal(cookieMod.normalizeCanvasCookie('short'), '');
+  assert.equal(cookieMod.normalizeCanvasCookie(''), '');
+});
+
+test('validateCanvasQrUrl accepts valid Tongji forscan URLs and rejects invalid ones', () => {
+  const ok = cookieMod.validateCanvasQrUrl('https://canvas.tongji.edu.cn/lms/mobile/forscan/?courseCode=12345&rollCallToken=tok_99');
+  assert.equal(ok.valid, true);
+  assert.equal(ok.courseCode, '12345');
+  assert.equal(ok.rollCallToken, 'tok_99');
+  assert.equal(ok.normalizedUrl, 'https://canvas.tongji.edu.cn/lms/mobile/forscan?courseCode=12345&rollCallToken=tok_99');
+
+  assert.equal(cookieMod.validateCanvasQrUrl('http://canvas.tongji.edu.cn/lms/mobile/forscan?courseCode=1&rollCallToken=2').valid, false);
+  assert.equal(cookieMod.validateCanvasQrUrl('https://evil.com/lms/mobile/forscan?courseCode=1&rollCallToken=2').valid, false);
+  assert.equal(cookieMod.validateCanvasQrUrl('https://canvas.tongji.edu.cn/lms/mobile/forscan?courseCode=1').valid, false);
+});
+
+test('parseSignInHtml classifies all Canvas roll-call responses accurately', () => {
+  const S = cookieMod.CanvasSignStatus;
+  assert.equal(cookieMod.parseSignInHtml(302, '').status, S.CREDENTIAL_EXPIRED);
+  assert.equal(cookieMod.parseSignInHtml(401, '').status, S.CREDENTIAL_EXPIRED);
+  assert.equal(cookieMod.parseSignInHtml(500, '').status, S.FAILED);
+
+  const ok = cookieMod.parseSignInHtml(200, '<div>签到课程：高等数学(上)</div><p>签到成功</p>');
+  assert.equal(ok.status, S.SUCCESS);
+  assert.equal(ok.courseName, '高等数学(上)');
+
+  assert.equal(cookieMod.parseSignInHtml(200, '<p>您已签过，请勿重复签到</p>').status, S.ALREADY_SIGNED);
+  assert.equal(cookieMod.parseSignInHtml(200, '<p>二维码已过期</p>').status, S.QR_EXPIRED);
+  assert.equal(cookieMod.parseSignInHtml(200, '<p>未加入此课程</p>').status, S.NOT_ENROLLED);
+  const fail = cookieMod.parseSignInHtml(200, '<p>签到失败：距离过远</p>');
+  assert.equal(fail.status, S.FAILED);
+  assert.ok(fail.message.includes('距离过远'));
+});
+
+test('parseIdentityHtml extracts student name and ID cleanly', () => {
+  const res = cookieMod.parseIdentityHtml(200, '<div>签到人员：张三</div><div>学号/工号：2351234</div>');
+  assert.equal(res.valid, true);
+  assert.equal(res.name, '张三');
+  assert.equal(res.studentId, '2351234');
+  assert.equal(res.displayName, '张三(2351234)');
+
+  assert.equal(cookieMod.parseIdentityHtml(302, '').valid, false);
+});
+
+test('TongjiScheduleParser handles weeks, weekdays, Sunday alignment, 12-period clamp, exams, and Canvas todos', () => {
+  assert.deepEqual(tongjiMod.parseWeekExpression('1-5周'), [1, 2, 3, 4, 5]);
+  assert.deepEqual(tongjiMod.parseWeekExpression('1-7单周'), [1, 3, 5, 7]);
+  assert.deepEqual(tongjiMod.parseWeekExpression('2-6双周,9周'), [2, 4, 6, 9]);
+
+  assert.equal(tongjiMod.normalizeTongjiWeekday(1), 1);
+  assert.equal(tongjiMod.normalizeTongjiWeekday(7), 0);
+
+  // 2026-09-07 is Monday -> Sunday week start must be 2026-09-06 00:00:00
+  const mondayMs = new Date(2026, 8, 7, 10, 30, 0).getTime();
+  const sundayStart = new Date(tongjiMod.toSundayWeekStart(mondayMs));
+  assert.equal(sundayStart.getDay(), 0);
+  assert.equal(sundayStart.getDate(), 6);
+
+  const courses = tongjiMod.parseTongjiTimetableItems([{
+    courseName: '软件工程',
+    courseCode: '10023401',
+    teacherName: '李老师',
+    campusName: '嘉定校区',
+    roomName: '济事楼417',
+    dayOfWeek: 7,
+    timeStart: 10,
+    timeEnd: 15, // exceeds 12, must clamp to 12
+    weeksText: '1-4双周',
+    credits: 3
+  }]);
+  assert.equal(courses.length, 1);
+  assert.equal(courses[0].dayOfWeek, 0);
+  assert.deepEqual(courses[0].timeSpan, [10, 11, 12]);
+  assert.deepEqual(courses[0].weekOfTerm, [2, 4]);
+  assert.equal(courses[0].location, '嘉定校区 济事楼417');
+
+  const exams = tongjiMod.parseTongjiExamItems([{
+    courseCode: '10023401',
+    courseName: '软件工程',
+    examDate: '2027-01-12',
+    startTime: '9:00',
+    endTime: '11:00',
+    roomName: '博楼201',
+    seatNo: '18'
+  }]);
+  assert.equal(exams.length, 1);
+  assert.equal(exams[0].date, '2027-01-12 09:00~11:00');
+  assert.equal(exams[0].date.length, 22);
+  assert.ok(exams[0].beginTimeStamp > 0 && exams[0].endTimeStamp > exams[0].beginTimeStamp);
+
+  const todos = tongjiMod.parseCanvasTodoItems([{
+    title: 'Lab 1 提交',
+    courseName: '操作系统',
+    dueAt: '2026-12-20T15:59:00Z'
+  }]);
+  assert.equal(todos.length, 1);
+  assert.equal(todos[0].text, 'Lab 1 提交');
+  assert.equal(todos[0].course, '操作系统');
+  assert.ok(todos[0].ddl > 0);
+});
+
+console.log(`\nSummary: ${passed} passed, ${failed} failed.`);
+if (failed > 0) {
+  process.exit(1);
+}

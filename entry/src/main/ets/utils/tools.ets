@@ -369,25 +369,52 @@ export const fillInformationJS = `
 (() => {
     const inputUID = infoProvider.getUID();
     const inputPwd = infoProvider.getPassword();
+    if (!inputUID && !inputPwd) { return; }
+    const setNativeValue = (el, value) => {
+        const proto = window.HTMLInputElement.prototype;
+        const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+        if (setter) {
+            setter.call(el, value);
+        } else {
+            el.value = value;
+        }
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    };
     const main = () => {
-        const nodeUID = document.getElementById('nameInput');
-        const nodePassword = document.querySelector('input[type="password"][maxlength="200"]');
+        const nodeUID =
+            document.getElementById('username') ||
+            document.querySelector('input[name="username"]') ||
+            document.querySelector('input[placeholder*="学号"], input[placeholder*="账号"], input[placeholder*="工号"]') ||
+            document.getElementById('nameInput');
+        const nodePassword =
+            document.getElementById('password') ||
+            document.querySelector('input[name="password"]') ||
+            document.querySelector('input[type="password"]');
         if (nodeUID && nodePassword) {
-            if (inputPwd) {
-              document.querySelector('div.eyes-icon.ng-star-inserted').style.pointerEvents = 'none';
+            if (inputUID) {
+                nodeUID.focus();
+                setNativeValue(nodeUID, inputUID);
             }
-            nodeUID.focus();
-            nodeUID.value = infoProvider.getUID();
-            nodeUID.dispatchEvent(new Event('input', { bubbles: true }));
-            nodePassword.focus();
-            nodePassword.value = infoProvider.getPassword();
-            nodePassword.dispatchEvent(new Event('input', { bubbles: true }));
-            document.getElementById('submitBtn').dispatchEvent(
-                new MouseEvent('click', { bubbles: true, cancelable: true })
+            if (inputPwd) {
+                nodePassword.focus();
+                setNativeValue(nodePassword, inputPwd);
+            }
+            // 若页面存在图形/滑块验证码，仅自动填充不盲点提交；否则尝试点击登录按钮
+            const hasCaptcha = Boolean(
+                document.querySelector('input[name*="captcha" i], input[placeholder*="验证码"], .captcha, #captcha')
             );
+            if (!hasCaptcha && inputUID && inputPwd) {
+                const submitBtn =
+                    document.querySelector('button[type="submit"], input[type="submit"], #submitBtn, .login-btn, .el-button--primary');
+                if (submitBtn) {
+                    submitBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+                }
+            }
             return true;
-        } else { return false; }
-    }
+        }
+        return false;
+    };
     if (main()) { return; }
     const observer = new MutationObserver(() => {
         if (main()) { observer.disconnect(); }

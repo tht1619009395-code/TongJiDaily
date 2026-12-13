@@ -16,9 +16,9 @@ export enum TodoType {
   Assignment = 1
 }
 
-/** 作业提交渠道，可多选 */
+/** 作业提交渠道，可多选（兼容旧版枚举序号 0 = Canvas 平台） */
 export enum SubmitChannel {
-  /** BB 平台 */
+  /** 同济 Canvas 平台（保留原枚举名以向后兼容） */
   Blackboard = 0,
   /** QQ */
   QQ = 1,

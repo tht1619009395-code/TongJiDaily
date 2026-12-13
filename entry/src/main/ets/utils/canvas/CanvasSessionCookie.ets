@@ -68,15 +68,16 @@ function extractCookieTokenFromHeader(input: string): string {
       }
     }
   }
-  if (text.indexOf(';') < 0 && text.indexOf('=') < 0) {
-    return text;
-  }
   const prefix = `${CANVAS_COOKIE_NAME}=`;
   const idx = text.indexOf(prefix);
   if (idx >= 0) {
     const after = text.substring(idx + prefix.length);
     const semi = after.indexOf(';');
     return (semi >= 0 ? after.substring(0, semi) : after).trim();
+  }
+  // 裸值（含 Base64 末尾 = / == 填充）：不含分号且等号仅出现在末尾填充位
+  if (text.indexOf(';') < 0 && /^[^=\s]+={0,2}$/.test(text)) {
+    return text;
   }
   return '';
 }

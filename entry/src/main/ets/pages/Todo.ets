@@ -20,7 +20,7 @@ import {
 import { ImagePreview } from 'module_imagepreview';
 
 /** 提交渠道显示名，下标与 SubmitChannel 枚举值对应 */
-const CHANNEL_NAMES: string[] = ['BB系统', 'QQ', '邮箱', '线上', '线下'];
+const CHANNEL_NAMES: string[] = ['Canvas', 'QQ', '邮箱', '线上', '线下'];
 
 /**
  * 编辑弹窗草稿中的一张附图。

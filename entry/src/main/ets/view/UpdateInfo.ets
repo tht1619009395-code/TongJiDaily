@@ -3,7 +3,7 @@
 export default struct UpdateInfo {
   build() {
     List({ space: 8 }) {
-      Repeat<string>(['v2', 'v1'])
+      Repeat<string>(['v3', 'v2', 'v1'])
         .each((ver: RepeatItem<string>) => {
           ListItem() {
             Column() {

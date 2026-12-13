@@ -40,3 +40,19 @@
 - **主壳层与系统能力集成**：
   - 声明 `ohos.permission.CAMERA` 权限，注册 4 条 `router_map.json` 路由与桌面长按快捷方式 `menu_canvas_signin`。
   - 在「功能」页首位与「首页」新增 Canvas 课堂签到快捷卡片（含一键直接扫码）及设置开关。
+
+---
+
+## V3（3.0.0）— 同济 1 系统课表/考试导入、Canvas 作业同步与统一认证适配
+
+- **同济课表/考试与 Canvas 作业纯函数解析器** (`entry/src/main/ets/utils/tongji/TongjiScheduleParser.ets`):
+  - `parseWeekExpression`：支持 `"1-16周"`、`"1-15单周"`、`"2-16双周"`、`"1,3,5-8周"` 等同济常见周次格式。
+  - `normalizeTongjiWeekday` & `toSundayWeekStart`：将同济 `1..7`（周一至周日）与周一开学日期精确对齐至本地课表 `0..6` 网格，彻底杜绝 1 天偏移。
+  - `parseTongjiTimetableItems`、`parseTongjiExamItems`、`parseCanvasTodoItems`：统一格式化为 `classAttribute[]`、`examAttribute[]`（`YYYY-MM-DD HH:mm~HH:mm`）与 `TodoItem[]`。
+- **同济 1 系统在线导入** (`entry/src/main/ets/pages/GetSchedule.ets`、`Schedule.ets`、`ExamDetail.ets`):
+  - 入口地址全面切换为 `https://1.tongji.edu.cn/myCourses` 与 `https://1.tongji.edu.cn/myExams`。
+  - 采用同源接口优先 + DOM 表格兜底的双路径提取策略，支持新建学期与覆盖/追加已有学期。
+- **同济 Canvas 作业 DDL 导入** (`entry/src/main/ets/pages/GetHomework.ets`、`Todo.ets`、`TodoStorage.ets`):
+  - 将原中科大 Blackboard 导入改造为同济 `https://canvas.tongji.edu.cn` 作业导入，支持单作业详情页提取以及通过 `/api/v1/users/self/todo`、`/api/v1/users/self/upcoming_events` 批量去重导入待办作业；待办渠道名称由「BB系统」更新为「Canvas」。
+- **同济统一身份认证自动填充** (`entry/src/main/ets/utils/tools.ets`):
+  - 升级 `fillInformationJS`，兼容同济 `iam.tongji.edu.cn` / `ids.tongji.edu.cn` 表单（通过原生 `HTMLInputElement.prototype.value` setter 触发 Vue/React 响应式更新），检测到验证码时仅填充不盲点提交。

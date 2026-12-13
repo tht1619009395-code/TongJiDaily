@@ -381,7 +381,7 @@ struct ExamDetail {
       action: () => {
         this.pathStack.pushPath({
           name: "GetSchedule",
-          param: [$r('app.string.online_exam_info'), 'https://jw.ustc.edu.cn/for-std/exam-arrange'],
+          param: [$r('app.string.online_exam_info'), 'https://1.tongji.edu.cn/myExams'],
           onPop: (popInfo: PopInfo) => {
             if (typeof popInfo.result === "string") {
               const routerParams: string = popInfo.result;

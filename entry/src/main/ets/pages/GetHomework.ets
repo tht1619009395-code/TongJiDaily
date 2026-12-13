@@ -1,83 +1,114 @@
 import { webview } from '@kit.ArkWeb';
 import { picker, fileUri } from '@kit.CoreFileKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-import BackgroundImage from '../utils/BgImageManager';
+import { ExceptionPrompt, MarginType } from '@kit.ArkUI';
+import { HdsSnackBar, SnackBarOperationType } from '@kit.UIDesignKit';
+import BackgroundImage, { presetColor } from '../utils/BgImageManager';
 import PasswordDialog from '../view/PasswordDialog';
 import accountInfoProvider from '../utils/Encryption';
 import { fillInformationJS } from '../utils/tools';
 import UnifiedPreferences, { PASSWORD_KEY, REMIND_KEY, UID_KEY } from '../utils/UnifyPreference';
-import { ExceptionPrompt, MarginType } from '@kit.ArkUI';
-import { addItem, TodoItem, TodoType, SubmitChannel, DEFAULT_PRIORITY } from '../utils/TodoStorage';
+import { addItem, getItems, TodoItem } from '../utils/TodoStorage';
 import { hostContext } from '../constants/BasicConstants';
-import { HdsSnackBar, SnackBarOperationType } from '@kit.UIDesignKit';
+import { CanvasRawTodoItem, parseCanvasTodoItems } from '../utils/tongji/TongjiScheduleParser';
 
 let eachDownloadPercent = new Map<string, number>();
 
 /**
- * BB 作业上传页面提取出的作业信息，导入时由本页直接组装为待办写入 TodoStorage。
+ * 同济 Canvas（canvas.tongji.edu.cn）作业抓取脚本：
+ * 1. 若当前位于某个作业详情页，直接提取该作业标题、课程名、截止时间与说明；
+ * 2. 否则调用同源 Canvas REST API `/api/v1/users/self/todo` 与 `/api/v1/users/self/upcoming_events`
+ *    批量拉取当前登录账号的全部未完成作业 DDL。
  */
-export interface BBHomeworkInfo {
-  /** 作业标题（已去掉“上载作业：”前缀） */
-  title: string,
-  /** 课程名（取自面包屑），未取到时为空串 */
-  course: string,
-  /** 作业说明文本，未取到时为空串 */
-  description: string,
-  /** 截止时间（毫秒时间戳），页面未提供时为 null */
-  ddl: number | null
+const CANVAS_HOMEWORK_EXTRACT_JS: string = `
+(async () => {
+  const collected = [];
+  const seen = new Set();
+  const pushItem = (title, courseName, description, dueAt, htmlUrl) => {
+    const cleanTitle = (title || '').trim();
+    if (!cleanTitle) return;
+    const key = cleanTitle + '|' + (dueAt || '');
+    if (seen.has(key)) return;
+    seen.add(key);
+    collected.push({
+      title: cleanTitle,
+      courseName: (courseName || '').trim(),
+      description: (description || '').trim(),
+      dueAt: dueAt || '',
+      htmlUrl: htmlUrl || ''
+    });
+  };
+
+  // 模式 1：当前页面是 Canvas 作业详情页 (/courses/<id>/assignments/<id>)
+  const assignMatch = window.location.pathname.match(/^\\/courses\\/(\\d+)\\/assignments\\/(\\d+)/);
+  if (assignMatch) {
+    try {
+      const resp = await fetch('/api/v1/courses/' + assignMatch[1] + '/assignments/' + assignMatch[2], { credentials: 'include' });
+      if (resp.ok) {
+        const a = await resp.json();
+        const crumb = document.querySelector('#breadcrumbs li:nth-child(2) a, .ic-app-crumbs a');
+        const plainDesc = (a.description || '').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();
+        pushItem(a.name, crumb ? crumb.textContent : '', plainDesc, a.due_at || '', a.html_url || window.location.href);
+        if (collected.length > 0) return JSON.stringify(collected);
+      }
+    } catch (e) {}
+    const h1 = document.querySelector('h1.title, .assignment-title h1, h1');
+    const crumb = document.querySelector('#breadcrumbs li:nth-child(2) a');
+    if (h1) {
+      pushItem(h1.textContent, crumb ? crumb.textContent : '', '', '', window.location.href);
+      if (collected.length > 0) return JSON.stringify(collected);
+    }
+  }
+
+  // 模式 2：批量拉取 Canvas 待办与近期截止作业
+  try {
+    const todoResp = await fetch('/api/v1/users/self/todo?per_page=50', { credentials: 'include' });
+    if (todoResp.ok) {
+      const todos = await todoResp.json();
+      if (Array.isArray(todos)) {
+        for (let i = 0; i < todos.length; i++) {
+          const t = todos[i] || {};
+          const a = t.assignment || {};
+          const plainDesc = (a.description || '').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();
+          pushItem(a.name || t.title || '', t.context_name || '', plainDesc, a.due_at || '', a.html_url || t.html_url || '');
+        }
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const upResp = await fetch('/api/v1/users/self/upcoming_events?per_page=50', { credentials: 'include' });
+    if (upResp.ok) {
+      const events = await upResp.json();
+      if (Array.isArray(events)) {
+        for (let i = 0; i < events.length; i++) {
+          const ev = events[i] || {};
+          const a = ev.assignment || {};
+          if (!a.name && !ev.title) continue;
+          pushItem(a.name || ev.title || '', ev.context_name || '', '', a.due_at || ev.end_at || ev.start_at || '', a.html_url || ev.html_url || '');
+        }
+      }
+    }
+  } catch (e) {}
+
+  return JSON.stringify(collected);
+})()
+`;
+
+function unwrapJsJson(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try {
+      return String(JSON.parse(trimmed));
+    } catch (_e) {
+      return trimmed;
+    }
+  }
+  return trimmed;
 }
 
-/**
- * 在 BB 作业上传页提取作业信息：该页以 id 为 uploadAssignmentFormId 的上传表单
- * 为标志，标题、课程与说明均来自服务端渲染的固定结构（参考 homework.html）。
- * 非上传页面返回 null。
- */
-const homeworkQueryJS = `
-(() => {
-    const form = document.getElementById('uploadAssignmentFormId');
-    if (!form) { return null; }
-    let title = '';
-    const titleEl = document.getElementById('pageTitleText');
-    if (titleEl) {
-        title = titleEl.innerText.replace(/^\\s*上载作业\\s*[：:]\\s*/, '').trim();
-    }
-    let course = '';
-    const courseEl = document.querySelector('#breadcrumbs li.coursePath a');
-    if (courseEl) { course = courseEl.innerText.trim(); }
-    let description = '';
-    const descEl = document.querySelector('#instructions .vtbegenerated');
-    if (descEl) { description = descEl.innerText.trim(); }
-    let ddl = null;
-    const sections = document.querySelectorAll('.metaSection');
-    for (let i = 0; i < sections.length; i++) {
-        const label = sections[i].querySelector('.metaLabel');
-        const field = sections[i].querySelector('.metaField');
-        if (label === null || field === null || label.innerText.indexOf('截止') < 0) { continue; }
-        const text = field.innerText;
-        const dm = text.match(/(\\d{4})[年\\-\\/.](\\d{1,2})[月\\-\\/.](\\d{1,2})/);
-        if (dm) {
-            let hour = 23;
-            let minute = 59;
-            const tm = text.match(/(\\d{1,2}):(\\d{2})/);
-            if (tm) {
-                hour = Number(tm[1]);
-                minute = Number(tm[2]);
-                // 十二小时制标记：中文“下午5:00”在时间前，英文“5:00 PM”在时间后
-                const isPm = /[下晚][\\s\\u00a0]*午|[Pp]\\s*\\.?\\s*[Mm]/.test(text);
-                const isAm = /[上早凌][\\s\\u00a0]*[午晨]|[Aa]\\s*\\.?\\s*[Mm]/.test(text);
-                if (isPm && hour < 12) { hour += 12; }
-                else if (isAm && hour === 12) { hour = 0; }
-            }
-            ddl = new Date(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]), hour, minute).getTime();
-        }
-        break;
-    }
-    return JSON.stringify({ title: title, course: course, description: description, ddl: ddl });
-})()
-`
-
 @Builder
-export function GHWBuilder(name: string) {
+export function GHWBuilder(_name: string) {
   HomeworkImportPage();
 }
 
@@ -98,7 +129,7 @@ struct HomeworkImportPage {
       }
     }),
     autoCancel: false
-  })
+  });
   @State loadingProgress: number = 0;
   @State loadError: string = '';
   @State showGetHint: boolean = true;
@@ -106,56 +137,59 @@ struct HomeworkImportPage {
   @State downloadItemNum: number = 0;
   @State downloadItemTotal: number = 0;
 
-  /** 执行页面脚本提取作业信息，直接写入待办存储；页面停留以便连续导入多个作业 */
-  importHomework(): void {
-    this.webviewController.runJavaScript(homeworkQueryJS, (error, result) => {
-      if (error) {
-        this.getUIContext().getPromptAction().showToast({ message: $r('app.string.import_failed'), duration: 2000 });
-        return;
-      }
-      let info: BBHomeworkInfo | null = null;
-      try {
-        info = JSON.parse(result) as BBHomeworkInfo;
-      } catch (e) {
-        console.error('GetHomework: parse failed:', JSON.stringify(e));
-        info = null;
-      }
-      if (info === null || info.title === undefined) {
-        // runJavaScript 对字符串结果可能再包一层 JSON 引号，尝试二次解析
-        try {
-          info = JSON.parse((JSON.parse(result) as object).toString()) as BBHomeworkInfo;
-        } catch (e) {
-          info = null;
-        }
-      }
-      if (info === null || info.title === undefined || info.title.trim() === '') {
-        this.getUIContext().getPromptAction().showToast(
-          { message: '请先进入作业的「上载作业」页面再导入', duration: 2500 });
-        return;
-      }
-      const item: TodoItem = {
-        type: TodoType.Assignment,
-        text: info.title,
-        done: false,
-        submitted: false,
-        channels: [SubmitChannel.Blackboard],
-        priority: DEFAULT_PRIORITY
-      };
-      if (info.course !== undefined && info.course !== '') {
-        item.course = info.course;
-      }
-      if (info.description !== undefined && info.description !== '') {
-        item.description = info.description;
-      }
-      if (info.ddl !== null && info.ddl !== undefined) {
-        item.ddl = info.ddl;
-      }
-      addItem(item);
-      this.getUIContext().getPromptAction().showToast({ message: $r('app.string.import_success') });
-    })
+  private toast(msg: ResourceStr): void {
+    try {
+      this.getUIContext().getPromptAction().showToast({ message: msg, duration: 2400 });
+    } catch (_e) {
+      // ignore
+    }
   }
 
-  @Builder customTitle() {
+  /** 导入同济 Canvas 当前作业或一键批量同步 Canvas 待办作业到 TodoStorage（自动按标题+DDL去重） */
+  importHomework(): void {
+    const currentUrl = this.webviewController.getUrl();
+    if (!currentUrl.includes('canvas.tongji.edu.cn')) {
+      this.toast('请先完成同济统一身份认证登录，进入 Canvas 平台后再点击导入');
+      return;
+    }
+
+    this.webviewController.runJavaScript(CANVAS_HOMEWORK_EXTRACT_JS, (error, result) => {
+      if (error || !result) {
+        this.toast($r('app.string.import_failed'));
+        return;
+      }
+      try {
+        const rawList = JSON.parse(unwrapJsJson(result)) as CanvasRawTodoItem[];
+        const parsed = parseCanvasTodoItems(rawList);
+        if (parsed.length === 0) {
+          this.toast('未检测到未提交的 Canvas 作业，也可进入具体作业详情页后再点导入');
+          return;
+        }
+        const existing = getItems();
+        let addedCount = 0;
+        for (let i = 0; i < parsed.length; i++) {
+          const candidate: TodoItem = parsed[i];
+          const duplicated = existing.some((ex: TodoItem): boolean =>
+            ex.text === candidate.text && (ex.ddl ?? 0) === (candidate.ddl ?? 0)
+          );
+          if (!duplicated) {
+            addItem(candidate);
+            addedCount++;
+          }
+        }
+        if (addedCount === 0) {
+          this.toast(`检测到 ${parsed.length} 项 Canvas 作业，均已存在于待办列表中`);
+        } else {
+          this.toast(`成功从 Canvas 导入 ${addedCount} 项作业到待办`);
+        }
+      } catch (_e) {
+        this.toast($r('app.string.import_failed'));
+      }
+    });
+  }
+
+  @Builder
+  customTitle() {
     Row({ space: 6 }) {
       Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
         Image($r('app.media.close'))
@@ -169,7 +203,7 @@ struct HomeworkImportPage {
         this.pathStack.pop();
       })
 
-      Text('导入作业')
+      Text('导入 Canvas 作业')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
         .layoutWeight(1)
@@ -187,8 +221,7 @@ struct HomeworkImportPage {
         if (this.webviewController.accessBackward()) {
           this.webviewController.backward();
         } else {
-          this.getUIContext().getPromptAction().showToast(
-            { message: $r('app.string.already_first_page'), duration: 500 });
+          this.toast($r('app.string.already_first_page'));
         }
       })
 
@@ -219,11 +252,11 @@ struct HomeworkImportPage {
   build() {
     NavDestination() {
       Stack({ alignContent: Alignment.TopStart }) {
-        Web({ src: 'https://www.bb.ustc.edu.cn', controller: this.webviewController })
+        Web({ src: 'https://canvas.tongji.edu.cn', controller: this.webviewController })
           .javaScriptProxy({
             object: accountInfoProvider,
-            name: "infoProvider",
-            methodList: ["getUID", "getPassword"],
+            name: 'infoProvider',
+            methodList: ['getUID', 'getPassword'],
             controller: this.webviewController,
             asyncMethodList: []
           })
@@ -236,11 +269,14 @@ struct HomeworkImportPage {
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
           .backgroundColor(BackgroundImage.blurLevel === undefined ? undefined : Color.Transparent)
           .onErrorReceive((event) => {
-            // Only handle loading errors of the main framework to avoid duplicate processing of errors in sub-resources
-            this.loadError = event.error.getErrorInfo();
+            if (event && event.request.isMainFrame()) {
+              this.loadError = event.error.getErrorInfo();
+            }
           })
           .onProgressChange((event) => {
-            this.loadingProgress = event.newProgress;
+            if (event) {
+              this.loadingProgress = event.newProgress;
+            }
           })
           .onControllerAttached(() => {
             try {
@@ -248,19 +284,23 @@ struct HomeworkImportPage {
                 this.downloadItemNum++;
                 this.downloadItemTotal++;
                 getDownloadPathFromPicker().then((downloadPath) => {
-                  webDownloadItem.start(downloadPath + '/' + webDownloadItem.getSuggestedFileName());
+                  if (downloadPath !== '') {
+                    webDownloadItem.start(downloadPath + '/' + webDownloadItem.getSuggestedFileName());
+                  }
                 });
-              })
+              });
               this.downloadDelegate.onDownloadUpdated((webDownloadItem: webview.WebDownloadItem) => {
                 eachDownloadPercent.set(webDownloadItem.getGuid(), webDownloadItem.getPercentComplete());
                 this.downloadPercent = 0;
-                if (this.downloadItemTotal !== 0)
-                  for (const value of eachDownloadPercent.values())
+                if (this.downloadItemTotal !== 0) {
+                  for (const value of eachDownloadPercent.values()) {
                     this.downloadPercent += value / this.downloadItemTotal;
-              })
+                  }
+                }
+              });
               this.downloadDelegate.onDownloadFailed((webDownloadItem: webview.WebDownloadItem) => {
-                this.getUIContext().getPromptAction().showToast({ message: $r('app.string.download_failed_s', webDownloadItem.getLastErrorCode()) })
-              })
+                this.toast($r('app.string.download_failed_s', webDownloadItem.getLastErrorCode()));
+              });
               this.downloadDelegate.onDownloadFinish((webDownloadItem: webview.WebDownloadItem) => {
                 this.downloadItemNum--;
                 if (this.downloadItemNum === 0) {
@@ -277,35 +317,35 @@ struct HomeworkImportPage {
                       content: $r('app.string.yes'),
                       onContentClick: () => {
                         try {
-                          hostContext().openLink('filemanager://openDirectory', { parameters: { 'fileUri': 'file://docs' + webDownloadItem.getFullPath() } });
+                          hostContext().openLink('filemanager://openDirectory', {
+                            parameters: { 'fileUri': 'file://docs' + webDownloadItem.getFullPath() }
+                          });
                         } catch (paramError) {
-                          console.error(`Failed to start link. Code is ${paramError.code}, message is ${paramError.message}`);
+                          console.error(`Failed to start link: ${JSON.stringify(paramError)}`);
                         }
                       }
                     }
                   );
                 }
-              })
+              });
               this.webviewController.setDownloadDelegate(this.downloadDelegate);
             } catch (error) {
-              console.error(`ErrorCode: ${(error as BusinessError).code},  Message: ${(error as BusinessError).message}`);
+              console.error(`DownloadDelegate setup failed: ${JSON.stringify(error)}`);
             }
           })
           .onPageBegin(() => {
             this.loadError = '';
           })
           .onPageEnd(() => {
-            // 跳转到统一身份认证登录页时自动填充账号密码
-            if (!this.haveTriedLogin && this.webviewController.getUrl().startsWith('https://id.ustc.edu.cn/cas/login')) {
+            const currentUrl = this.webviewController.getUrl();
+            if (!this.haveTriedLogin && (currentUrl.includes('iam.tongji.edu.cn') || currentUrl.includes('ids.tongji.edu.cn'))) {
               if (!(UnifiedPreferences.hasSync(UID_KEY) && UnifiedPreferences.hasSync(PASSWORD_KEY))) {
                 if (UnifiedPreferences.getBoolSync(REMIND_KEY, true)) {
                   this.dialogController.open();
                 }
               } else {
                 this.haveTriedLogin = true;
-                this.webviewController.runJavaScript(fillInformationJS, (error, result) => {
-                  console.info(`自动填写uid：${UnifiedPreferences.getSync(UID_KEY)}`);
-                });
+                this.webviewController.runJavaScript(fillInformationJS, () => {});
               }
             }
           })
@@ -319,30 +359,17 @@ struct HomeworkImportPage {
                 .constraintSize({ maxWidth: '60%', maxHeight: 300 })
               Text($r('app.string.network_error'))
                 .fontWeight(FontWeight.Bold)
-                .fontSize(30)
+                .fontSize(26)
                 .fontColor($r('app.color.red'))
               Text($r('app.string.network_error_explain', this.loadError))
                 .textAlign(TextAlign.Center)
                 .margin({ top: 6, bottom: 10 })
-                .fontColor(this.webAutoDarkMode ? $r('app.color.normal_text') : '#000000')
               Row({ space: 6 }) {
-                Button($r('app.string.back_to_last_page'))
-                  .onClick(() => {
-                    if (this.webviewController.accessBackward()) {
-                      this.webviewController.backward();
-                    } else {
-                      this.webviewController.terminateRenderProcess();
-                      this.pathStack.pop();
-                    }
-                  })
                 Button($r('app.string.refresh'))
-                  .onClick(() => {
-                    this.webviewController.refresh();
-                  })
+                  .onClick(() => this.webviewController.refresh())
                 Button($r('app.string.close_this_hint'))
                   .onClick(() => {
                     this.loadError = '';
-                    this.getUIContext().getPromptAction().showToast({ message: $r('app.string.after_close') });
                   })
               }
             }
@@ -356,47 +383,39 @@ struct HomeworkImportPage {
 
         ExceptionPrompt({
           options: {
-            tip: '登录后进入「作业区→上载作业」，在右上角可导入为作业',
+            tip: '登录同济 Canvas 后，点右上角按钮可批量导入待办作业（或在作业详情页单独导入）',
             marginType: MarginType.DEFAULT_MARGIN,
             marginTop: 7,
             isShown: this.showGetHint,
             icon: $r('app.media.lightbulb')
           },
-          onTipClick: () => this.showGetHint = false
+          onTipClick: () => {
+            this.showGetHint = false;
+          }
         })
 
         Line()
-          .visibility(this.loadingProgress == 100 ? Visibility.None : Visibility.Visible)
+          .visibility(this.loadingProgress === 100 ? Visibility.None : Visibility.Visible)
           .width(`${this.loadingProgress}%`)
-          .height(5)
+          .height(4)
           .startPoint([0, 0])
-          .backgroundColor($r('app.color.pink'));
-        Row() {
-          Row({ space: 5 }) {
-            LoadingProgress()
-              .width(45)
-              .height(45)
-              .color($r('app.color.pink'));
-            Text($r('app.string.loading'))
-              .fontColor($r('app.color.pink'));
-          }
-          .visibility(this.loadingProgress === 100 ? Visibility.Hidden : Visibility.Visible);
+          .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor);
 
+        Row() {
+          Blank()
           Row({ space: 5 }) {
             Text($r('app.string.downloading_d', this.downloadItemNum))
-              .fontColor($r('app.color.pink'));
+              .fontColor(presetColor[BackgroundImage.themeColor].accentColor);
             Progress({ value: this.downloadPercent, total: 100, type: ProgressType.Ring })
-              .color($r('app.color.pink'))
+              .color(presetColor[BackgroundImage.themeColor].accentColor)
               .style({ strokeWidth: 4, enableScanEffect: true, shadow: true })
               .height(30);
           }
           .backgroundColor($r('app.color.grid_background'))
           .borderRadius(20)
-          .padding({ left: 13, top: 5, right: 5, bottom: 5})
+          .padding({ left: 13, top: 5, right: 5, bottom: 5 })
           .visibility(this.downloadItemTotal === 0 ? Visibility.Hidden : Visibility.Visible);
         }
-        .justifyContent(FlexAlign.SpaceBetween)
-        .alignItems(VerticalAlign.Top)
         .width('100%')
         .padding({ left: 5, top: 5, right: 5 })
         .hitTestBehavior(HitTestMode.Transparent);
@@ -406,7 +425,7 @@ struct HomeworkImportPage {
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     }
     .title(this.customTitle(), {
-      backgroundColor: (BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent)
+      backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent
     })
     .hideBackButton(true)
     .backgroundColor(Color.Transparent)
@@ -427,7 +446,7 @@ function getDownloadPathFromPicker(): Promise<string> {
       const documentSaveOptions = new picker.DocumentSaveOptions();
       documentSaveOptions.pickerMode = picker.DocumentPickerMode.DOWNLOAD;
       const documentPicker = new picker.DocumentViewPicker();
-      documentPicker.save(documentSaveOptions).then(async (documentSaveResult: Array<string>) => {
+      documentPicker.save(documentSaveOptions).then((documentSaveResult: Array<string>) => {
         if (documentSaveResult.length <= 0) {
           resolve('');
           return;
@@ -440,11 +459,11 @@ function getDownloadPathFromPicker(): Promise<string> {
         const uri = new fileUri.FileUri(uriString);
         resolve(uri.path);
       }).catch((err: BusinessError) => {
-        console.error(`ErrorCode: ${err.code},  Message: ${err.message}`);
+        console.error(`ErrorCode: ${err.code}, Message: ${err.message}`);
         resolve('');
       });
-    } catch (error) {
+    } catch (_error) {
       resolve('');
     }
-  })
+  });
 }

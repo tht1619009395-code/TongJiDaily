@@ -367,6 +367,22 @@
     {
       "name": "version_v2_fix",
       "value": "\u2460 规范化 _canvas_middle_session 中 Base64 符号的 %2B/%2F/%3D 百分号编码，避免双编码导致失效。\n\u2461 为 AssetStoreKit 不可用环境补全对称 AES 加密文件降级读写。"
+    },
+    {
+      "name": "version_v3_date",
+      "value": "\uDB81\uDEC4 V3 (3.0.0)  |  同济 1 系统课表/考试导入与 Canvas 作业同步"
+    },
+    {
+      "name": "version_v3_extra",
+      "value": "打通同济 1 系统（1.tongji.edu.cn）、同济统一身份认证与 Canvas 作业待办全链路。"
+    },
+    {
+      "name": "version_v3_feat",
+      "value": "\u2460 重构在线课表/考试导入（GetSchedule）适配同济 1 系统（1.tongji.edu.cn），支持同源接口 + DOM 表格双路径解析、12 节次对齐与周日首日转换。\n\u2461 重构作业导入（GetHomework）适配同济 Canvas（canvas.tongji.edu.cn），支持单作业详情提取与 Canvas 待办/近期 DDL 批量去重导入，待办渠道更新为 Canvas。\n\u2462 升级统一身份认证自动填充脚本（fillInformationJS），兼容同济 IAM/IDS 的 SPA 表单事件并在存在验证码时避免误点提交。"
+    },
+    {
+      "name": "version_v3_fix",
+      "value": "\u2460 修正同济周一开学日期与课表周日首日网格的对齐偏差，避免导入课程偏移一天。\n\u2461 完善静态工程校验脚本与核心协议/解析器单元测试。"
     }
   ]
 }

@@ -1,54 +1,224 @@
-
 import { webview } from '@kit.ArkWeb';
+import { ExceptionPrompt, MarginType } from '@kit.ArkUI';
 import ScheduleManager from '../utils/Classes/ScheduleManager';
 import PasswordDialog from '../view/PasswordDialog';
 import accountInfoProvider from '../utils/Encryption';
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
 import { fillInformationJS, truncateString } from '../utils/tools';
-import {
-  examInfoQueryJS, getSemesterNameJS, startTimeQueryJS, timeTableQueryJS
-} from '../utils/sync/extractors';
-import UnifiedPreferences, { PASSWORD_KEY, REMIND_KEY, UID_KEY}  from '../utils/UnifyPreference';
+import UnifiedPreferences, { PASSWORD_KEY, REMIND_KEY, UID_KEY } from '../utils/UnifyPreference';
 import { classAttribute, COVER_MODE, semesterAttribute } from '../constants/ScheduleSources';
-import { ExceptionPrompt, MarginType } from '@kit.ArkUI';
+import {
+  parseTongjiExamItems,
+  parseTongjiTimetableItems,
+  TongjiRawCourseItem,
+  TongjiRawExamItem,
+  toSundayWeekStart
+} from '../utils/tongji/TongjiScheduleParser';
 
-@Builder
-export function GetBuilder(name: string, param?: string[]) {
-  if (param)
-    Webview({ title: param[0], url: param[1] });
-  else
-    Webview();
+interface TongjiScheduleExtractPayload {
+  semesterName?: string;
+  startTimeMs?: number;
+  courses?: TongjiRawCourseItem[];
 }
 
-const delay = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
-async function pollUntilLoad(callback: () => Promise<string>, intervalMs: number = 1000, maxAttempts: number = 30): Promise<string> {
-  let result: string = 'null';
-  while (result === 'null' && maxAttempts > 0) {
-    result = await callback();
-    maxAttempts--;
-    if (result === 'null' && maxAttempts > 0) {
-      await delay(intervalMs);
+/**
+ * 在同济 1 系统（1.tongji.edu.cn）已登录页面中提取课表数据：
+ * 优先解析页面渲染的课表网格（兼容 ElementUI/AntD 课表视图），同时尝试调用同源课表接口。
+ */
+const TONGJI_SCHEDULE_EXTRACT_JS: string = `
+(async () => {
+  const out = { semesterName: '', startTimeMs: 0, courses: [] };
+  try {
+    const titleEl = document.querySelector('.el-select input, .term-name, [class*="term"] input, [class*="semester"]');
+    if (titleEl) {
+      out.semesterName = (titleEl.value || titleEl.textContent || '').trim();
+    }
+  } catch (e) {}
+
+  // 路径 1：尝试同济 1 系统同源课表接口
+  const endpoints = [
+    '/api/arrangementservice/manualArrange/findStudentTimetable',
+    '/api/electionservice/student/findStudentTimetable',
+    '/api/arrangementservice/student/findStudentTimetable'
+  ];
+  for (let i = 0; i < endpoints.length; i++) {
+    try {
+      const resp = await fetch(endpoints[i], { credentials: 'include' });
+      if (!resp.ok) continue;
+      const json = await resp.json();
+      const list = Array.isArray(json?.data) ? json.data : (Array.isArray(json?.data?.list) ? json.data.list : []);
+      if (list.length > 0) {
+        for (let j = 0; j < list.length; j++) {
+          const item = list[j] || {};
+          const times = Array.isArray(item.timeTableList) && item.timeTableList.length > 0 ? item.timeTableList : [item];
+          for (let k = 0; k < times.length; k++) {
+            const t = times[k] || {};
+            out.courses.push({
+              courseName: item.courseName || t.courseName || '',
+              courseCode: item.courseCode || item.classCode || t.courseCode || '',
+              teacherName: item.teacherName || t.teacherName || '',
+              roomName: t.roomIdI18n || t.roomName || item.roomName || '',
+              campusName: t.campusI18n || item.campusI18n || '',
+              dayOfWeek: Number(t.dayOfWeek || item.dayOfWeek || 1),
+              timeStart: Number(t.timeStart || t.startTime || item.timeStart || 1),
+              timeEnd: Number(t.timeEnd || t.endTime || item.timeEnd || t.timeStart || 1),
+              weeks: Array.isArray(t.weeks) ? t.weeks : (Array.isArray(item.weeks) ? item.weeks : []),
+              weeksText: t.weeksStr || item.weeksStr || t.weekStr || '',
+              credits: item.credits !== undefined ? String(item.credits) : '0'
+            });
+          }
+        }
+        if (out.courses.length > 0) {
+          return JSON.stringify(out);
+        }
+      }
+    } catch (e) {}
+  }
+
+  // 路径 2：DOM 表格兜底提取（适用于页面已渲染出周课表表格时）
+  try {
+    const tables = document.querySelectorAll('table');
+    for (let t = 0; t < tables.length; t++) {
+      const rows = tables[t].querySelectorAll('tbody tr');
+      if (rows.length < 4) continue;
+      for (let r = 0; r < rows.length; r++) {
+        const cells = rows[r].querySelectorAll('td');
+        if (cells.length < 7) continue;
+        for (let c = 1; c < cells.length && c <= 7; c++) {
+          const text = (cells[c].innerText || '').trim();
+          if (text.length < 2) continue;
+          const lines = text.split(/\\n+/).map(s => s.trim()).filter(Boolean);
+          if (lines.length === 0) continue;
+          const weekMatch = text.match(/[0-9,~\\-]+[单双]?周/);
+          out.courses.push({
+            courseName: lines[0],
+            courseCode: 'DOM_' + r + '_' + c,
+            teacherName: lines.length > 1 ? lines[1] : '',
+            roomName: lines.length > 2 ? lines[2] : '',
+            dayOfWeek: c,
+            timeStart: r + 1,
+            timeEnd: Math.min(12, r + 2),
+            weeksText: weekMatch ? weekMatch[0] : '1-16周',
+            credits: '0'
+          });
+        }
+      }
+      if (out.courses.length > 0) break;
+    }
+  } catch (e) {}
+
+  return JSON.stringify(out);
+})()
+`;
+
+const TONGJI_EXAM_EXTRACT_JS: string = `
+(async () => {
+  const exams = [];
+  const endpoints = [
+    '/api/arrangementservice/examArrange/studentExamQuery',
+    '/api/arrangementservice/student/findStudentExams'
+  ];
+  for (let i = 0; i < endpoints.length; i++) {
+    try {
+      const resp = await fetch(endpoints[i], { credentials: 'include' });
+      if (!resp.ok) continue;
+      const json = await resp.json();
+      const list = Array.isArray(json?.data) ? json.data : (Array.isArray(json?.data?.list) ? json.data.list : []);
+      if (list.length > 0) {
+        for (let j = 0; j < list.length; j++) {
+          const it = list[j] || {};
+          exams.push({
+            courseCode: it.courseCode || it.classCode || ('TJ_EXAM_' + (j + 1)),
+            courseName: it.courseName || '',
+            examType: it.examTypeName || it.examType || '期末考试',
+            examDate: it.examDate || it.date || '',
+            startTime: it.startTime || it.beginTime || '',
+            endTime: it.endTime || '',
+            roomName: it.roomName || it.classroom || '',
+            buildingName: it.buildingName || '',
+            campusName: it.campusName || it.campusI18n || '',
+            seatNo: it.seatNo ? String(it.seatNo) : '',
+            remark: it.remark || ''
+          });
+        }
+        if (exams.length > 0) return JSON.stringify(exams);
+      }
+    } catch (e) {}
+  }
+
+  // DOM 表格兜底提取考试安排
+  try {
+    const rows = document.querySelectorAll('table tbody tr');
+    for (let r = 0; r < rows.length; r++) {
+      const tds = Array.from(rows[r].querySelectorAll('td')).map(td => (td.innerText || '').trim());
+      if (tds.length < 4) continue;
+      const rowText = tds.join(' ');
+      const dm = rowText.match(/(\\d{4}[\\-\\/.]\\d{1,2}[\\-\\/.]\\d{1,2})/);
+      const tm = rowText.match(/(\\d{1,2}:\\d{2})\\s*[~\\-–—至]\\s*(\\d{1,2}:\\d{2})/);
+      if (!dm) continue;
+      exams.push({
+        courseCode: tds[0] || ('TJ_EXAM_' + (r + 1)),
+        courseName: tds[1] || tds[0] || '未知课程',
+        examType: '考试',
+        examDate: dm[1],
+        startTime: tm ? tm[1] : '08:00',
+        endTime: tm ? tm[2] : '10:00',
+        roomName: tds.length > 4 ? tds[4] : '',
+        buildingName: '',
+        campusName: tds.length > 5 ? tds[5] : '',
+        seatNo: '',
+        remark: ''
+      });
+    }
+  } catch (e) {}
+
+  return JSON.stringify(exams);
+})()
+`;
+
+function unwrapJsJson(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try {
+      return String(JSON.parse(trimmed));
+    } catch (_e) {
+      return trimmed;
     }
   }
-  return result;
+  return trimmed;
+}
+
+@Builder
+export function GetBuilder(_name: string, param?: Object[]) {
+  if (param && param.length >= 2) {
+    TongjiGetSchedulePage({ title: param[0] as ResourceStr, url: param[1] as string });
+  } else {
+    TongjiGetSchedulePage();
+  }
 }
 
 @Entry
 @Component
-struct Webview {
+struct TongjiGetSchedulePage {
   webviewController: webview.WebviewController = new webview.WebviewController();
-  title: string = '';
-  url: string = '';
+  title: ResourceStr = '导入同济课表';
+  url: string = 'https://1.tongji.edu.cn/myCourses';
   webBackPress: boolean = UnifiedPreferences.getBoolSync('webBackPress', true);
-  isTimetablePage: boolean = false;
-  isExamInfoPage: boolean = false;
-  allowGet: boolean = false;
-  timetable: string = '[[[]]]';
-  startTime: number = 0;
   webAutoDarkMode: boolean = UnifiedPreferences.getBoolSync('webAutoDarkMode', true);
+
   @State loadingProgress: number = 0;
-  haveTriedLogin: boolean = false;
-  autoGetFailed: boolean = false;
+  @State loadError: string = '';
+  @State showGetHint: boolean = true;
+  @State showSelectTerm: boolean = false;
+  @State semesterName: string = '同济新学期';
+  @State startTime: number = toSundayWeekStart(Date.now());
+  @State selectIndex: number = ScheduleManager.displaySemester;
+  @State semesters: semesterAttribute[] = ScheduleManager.semesters;
+
+  private parsedCourses: classAttribute[] = [];
+  private haveTriedLogin: boolean = false;
+  pathStack: NavPathStack = new NavPathStack();
+
   dialogController: CustomDialogController = new CustomDialogController({
     builder: PasswordDialog({
       isFromSetting: false,
@@ -58,20 +228,84 @@ struct Webview {
       }
     }),
     autoCancel: false
-  })
+  });
 
+  private isExamMode(): boolean {
+    return this.url.includes('Exam') || this.url.includes('exam');
+  }
 
-  pathStack: NavPathStack = new NavPathStack();
-  @State loadError: string = '';
-  @State showGetHint: boolean = true;
+  private toast(msg: ResourceStr): void {
+    try {
+      this.getUIContext().getPromptAction().showToast({ message: msg, duration: 2200 });
+    } catch (_e) {
+      // ignore
+    }
+  }
+
+  private handleExtractClick(): void {
+    const currentUrl = this.webviewController.getUrl();
+    if (!currentUrl.includes('1.tongji.edu.cn')) {
+      this.toast('请先完成同济统一身份认证登录，进入 1.tongji.edu.cn 页面后再点击获取');
+      return;
+    }
+
+    if (this.isExamMode()) {
+      this.webviewController.runJavaScript(TONGJI_EXAM_EXTRACT_JS, (error, result) => {
+        if (error || !result) {
+          this.toast($r('app.string.get_exam_info_err_msg'));
+          return;
+        }
+        try {
+          const rawArr = JSON.parse(unwrapJsJson(result)) as TongjiRawExamItem[];
+          const exams = parseTongjiExamItems(rawArr);
+          if (exams.length === 0) {
+            this.toast('未在当前页面检测到考试安排，请先打开「我的考试」页面后重试');
+            return;
+          }
+          this.toast(`成功提取 ${exams.length} 场考试`);
+          this.pathStack.pop(JSON.stringify(exams));
+        } catch (_e) {
+          this.toast($r('app.string.auto_get_exam_info_fail_msg'));
+        }
+      });
+      return;
+    }
+
+    this.webviewController.runJavaScript(TONGJI_SCHEDULE_EXTRACT_JS, (error, result) => {
+      if (error || !result) {
+        this.toast('提取课表失败，请确认已在 1.tongji.edu.cn 打开「我的课表」页面');
+        return;
+      }
+      try {
+        const payload = JSON.parse(unwrapJsJson(result)) as TongjiScheduleExtractPayload;
+        const courses = parseTongjiTimetableItems(payload.courses ?? []);
+        if (courses.length === 0) {
+          this.toast('当前页面尚未加载出课程表，请切换到「我的课表」视图后再点右上角获取');
+          return;
+        }
+        this.parsedCourses = courses;
+        this.semesterName = (payload.semesterName && payload.semesterName !== '')
+          ? payload.semesterName
+          : `同济学期(${new Date().getFullYear()})`;
+        this.startTime = payload.startTimeMs && payload.startTimeMs > 0
+          ? toSundayWeekStart(payload.startTimeMs)
+          : toSundayWeekStart(Date.now());
+        this.semesters = ScheduleManager.semesters;
+        this.showSelectTerm = true;
+      } catch (_e) {
+        this.toast('解析同济课表数据失败，请刷新页面后重试');
+      }
+    });
+  }
+
   build() {
     NavDestination() {
       Stack({ alignContent: Alignment.TopStart }) {
-        Web({ src: 'https://id.ustc.edu.cn/cas/login?service=https://jw.ustc.edu.cn/ucas-sso/login', controller: this.webviewController })
+        Web({ src: this.url, controller: this.webviewController })
           .javaScriptProxy({
             object: accountInfoProvider,
-            name: "infoProvider",
-            methodList: ["getUID", "getPassword"],
+            name: 'infoProvider',
+            methodList: ['getUID', 'getPassword'],
             controller: this.webviewController,
             asyncMethodList: []
           })
@@ -84,60 +318,29 @@ struct Webview {
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
           .backgroundColor(BackgroundImage.blurLevel === undefined ? undefined : Color.Transparent)
           .onErrorReceive((event) => {
-            // Only handle loading errors of the main framework to avoid duplicate processing of errors in sub-resources
-            this.loadError = event.error.getErrorInfo();
+            if (event && event.request.isMainFrame()) {
+              this.loadError = event.error.getErrorInfo();
+            }
           })
           .onProgressChange((event) => {
-            this.loadingProgress = event.newProgress;
+            if (event) {
+              this.loadingProgress = event.newProgress;
+            }
           })
           .onPageBegin(() => {
             this.loadError = '';
-            this.isTimetablePage = this.webviewController.getUrl().startsWith('https://jw.ustc.edu.cn/for-std/course-table');
-            this.isExamInfoPage = this.webviewController.getUrl().startsWith('https://jw.ustc.edu.cn/for-std/exam-arrange');
-            if ( /*!this.isTimetablePage &&*/ this.webviewController.getUrl().startsWith('https://jw.ustc.edu.cn/home')) {
-              this.webviewController.loadUrl(this.url);
-              console.info(`${this.url}|xxx`);
-            }
           })
           .onPageEnd(() => {
-            if (!this.haveTriedLogin && this.webviewController.getUrl().startsWith('https://id.ustc.edu.cn/cas/login')) {
+            const currentUrl = this.webviewController.getUrl();
+            if (!this.haveTriedLogin && (currentUrl.includes('iam.tongji.edu.cn') || currentUrl.includes('ids.tongji.edu.cn'))) {
               if (!(UnifiedPreferences.hasSync(UID_KEY) && UnifiedPreferences.hasSync(PASSWORD_KEY))) {
-                if (UnifiedPreferences.getBoolSync(REMIND_KEY, true))
+                if (UnifiedPreferences.getBoolSync(REMIND_KEY, true)) {
                   this.dialogController.open();
+                }
               } else {
                 this.haveTriedLogin = true;
-                this.webviewController.runJavaScript(fillInformationJS, (error, result) => {
-                  console.info(`自动填写uid：${UnifiedPreferences.getSync(UID_KEY)}`);
-                });
+                this.webviewController.runJavaScript(fillInformationJS, () => {});
               }
-            }
-
-            if (this.isTimetablePage) {
-              pollUntilLoad(() => this.webviewController.runJavaScript(timeTableQueryJS))
-                .then((result: string) => {
-                  if (result !== 'null') {
-                    this.allowGet = true;
-                    this.timetable = result;
-                    return;
-                  }
-                });
-            }
-
-            if (this.isExamInfoPage) {
-              this.webviewController.runJavaScript(examInfoQueryJS, (error, result) => {
-                if (error) {
-                  this.allowGet = true;
-                  this.getUIContext().getPromptAction().showToast({ message: $r('app.string.get_exam_info_err_msg'), duration: 2000 });
-                  return;
-                }
-                if (result === 'null') {
-                  this.allowGet = true;
-                  this.getUIContext().getPromptAction().showToast({ message: $r('app.string.auto_get_exam_info_fail_msg'), duration: 2000 });
-                  return;
-                }
-                this.getUIContext().getPromptAction().showToast({ message: $r('app.string.get_exam_info_succ_msg'), duration: 2000 });
-                this.pathStack.pop(result);
-              })
             }
           })
 
@@ -150,30 +353,17 @@ struct Webview {
                 .constraintSize({ maxWidth: '60%', maxHeight: 300 })
               Text($r('app.string.network_error'))
                 .fontWeight(FontWeight.Bold)
-                .fontSize(30)
+                .fontSize(26)
                 .fontColor($r('app.color.red'))
               Text($r('app.string.network_error_explain', this.loadError))
                 .textAlign(TextAlign.Center)
                 .margin({ top: 6, bottom: 10 })
-                .fontColor(this.webAutoDarkMode ? $r('app.color.normal_text') : '#000000')
               Row({ space: 6 }) {
-                Button($r('app.string.back_to_last_page'))
-                  .onClick(() => {
-                    if (this.webviewController.accessBackward()) {
-                      this.webviewController.backward();
-                    } else {
-                      this.webviewController.terminateRenderProcess();
-                      this.pathStack.pop();
-                    }
-                  })
                 Button($r('app.string.refresh'))
-                  .onClick(() => {
-                    this.webviewController.refresh();
-                  })
+                  .onClick(() => this.webviewController.refresh())
                 Button($r('app.string.close_this_hint'))
                   .onClick(() => {
                     this.loadError = '';
-                    this.getUIContext().getPromptAction().showToast({ message: $r('app.string.after_close') });
                   })
               }
             }
@@ -185,42 +375,34 @@ struct Webview {
           .alignItems(HorizontalAlign.Center)
         }
 
-        if (this.url.startsWith('https://jw.ustc.edu.cn/for-std/course-table')) {
-          ExceptionPrompt({
-            options: {
-              tip: $r('app.string.get_schedule_hint'),
-              marginType: MarginType.DEFAULT_MARGIN,
-              marginTop: 7,
-              isShown: this.showGetHint,
-              icon: $r('app.media.lightbulb')
-            },
-            onTipClick: () => this.showGetHint = false
-          })
-        }
+        ExceptionPrompt({
+          options: {
+            tip: this.isExamMode()
+              ? '登录同济 1 系统进入「我的考试」后，点右上角按钮提取考试信息'
+              : '登录同济 1 系统进入「我的课表」后，点右上角按钮导入 12 节次课表',
+            marginType: MarginType.DEFAULT_MARGIN,
+            marginTop: 7,
+            isShown: this.showGetHint,
+            icon: $r('app.media.lightbulb')
+          },
+          onTipClick: () => {
+            this.showGetHint = false;
+          }
+        })
 
         Line()
-          .visibility(this.loadingProgress == 100 ? Visibility.None : Visibility.Visible)
+          .visibility(this.loadingProgress === 100 ? Visibility.None : Visibility.Visible)
           .width(`${this.loadingProgress}%`)
-          .height(5)
+          .height(4)
           .startPoint([0, 0])
-          .backgroundColor($r('app.color.pink'));
-        Row({ space: 5 }) {
-          LoadingProgress()
-            .width(45)
-            .height(45)
-            .color($r('app.color.pink'));
-          Text($r('app.string.loading'))
-            .fontColor($r('app.color.pink'));
-        }
-        .padding({ left: 5, top: 5 })
-        .visibility(this.loadingProgress === 100 ? Visibility.None : Visibility.Visible);
+          .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor);
       }
       .height('100%')
       .width('100%')
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     }
     .title(this.customTitle(), {
-      backgroundColor: (BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent)
+      backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent
     })
     .hideBackButton(true)
     .backgroundColor(Color.Transparent)
@@ -230,15 +412,16 @@ struct Webview {
     })
     .onBackPressed(() => {
       this.webviewController.terminateRenderProcess();
-      if (this.isTimetablePage) {
+      if (!this.isExamMode()) {
         this.pathStack.pop(this.selectIndex);
         return true;
-      } else
-        return false;
+      }
+      return false;
     })
   }
 
-  @Builder customTitle() {
+  @Builder
+  customTitle() {
     Row({ space: 6 }) {
       Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
         Image($r('app.media.close'))
@@ -249,7 +432,7 @@ struct Webview {
       .width(40)
       .onClick(() => {
         this.webviewController.terminateRenderProcess();
-        this.pathStack.pop(this.selectIndex);
+        this.pathStack.pop(this.isExamMode() ? '' : this.selectIndex);
       })
 
       Text(this.title)
@@ -275,48 +458,7 @@ struct Webview {
       }
       .height(40)
       .width(40)
-      .onClick(() => {
-        if (!this.allowGet) {
-          this.getUIContext().getPromptAction().showToast({ message: $r('app.string.do_not_worry'), duration: 1500 });
-        } else if (this.isTimetablePage) {
-          // 异步执行回调，所以要嵌套执行
-          this.webviewController.runJavaScript(startTimeQueryJS, (error, result) => { // 此处返回值没有双引号
-            if (error) { /* 理论上这里不会出什么错误 */
-              return;
-            }
-            this.startTime = Number(result);
-            this.webviewController.runJavaScript(getSemesterNameJS, (error, result) => {
-              if (error) {
-                this.semesterName = '自定义名称';
-                return;
-              }
-              this.semesterName = result.replace(/^["']|["']$/g, '').replace(/\\/g, '');
-              this.webviewController.runJavaScript(timeTableQueryJS, (error, result) => {
-                if (!error && result)
-                  this.timetable = result.replace(/^["']|["']$/g, '').replace(/\\/g, '');
-                else
-                  this.timetable = '[[[]]]';
-                this.showSelectTerm = true;
-              });
-            });
-          });
-        } else if (this.isExamInfoPage) {
-          this.webviewController.runJavaScript(examInfoQueryJS, (error, result) => {
-            if (error) {
-              this.getUIContext().getPromptAction().showToast({ message: $r('app.string.get_exam_info_err_msg'), duration: 2000 });
-              return;
-            }
-            if (result === 'null') {
-              this.getUIContext().getPromptAction().showToast({ message: $r('app.string.auto_get_exam_info_fail_msg'), duration: 2000 });
-              return;
-            }
-            this.getUIContext().getPromptAction().showToast({ message: $r('app.string.get_exam_info_succ_msg'), duration: 2000 });
-            this.pathStack.pop(result);
-          });
-        } else {
-          this.getUIContext().getPromptAction().showToast({ message: $r('app.string.do_not_worry'), duration: 1500 });
-        }
-      })
+      .onClick(() => this.handleExtractClick())
       .bindSheet($$this.showSelectTerm, this.selectTerm(), {
         detents: [SheetSize.LARGE],
         preferType: SheetType.CENTER,
@@ -324,7 +466,7 @@ struct Webview {
         blurStyle: BlurStyle.Regular,
         enableOutsideInteractive: false,
         enableFloatingDragBar: true,
-        title: { title: '嘿咻——拿到啦！', subtitle: '新建或选择已有学期以保存课表' }
+        title: { title: `已提取 ${this.parsedCourses.length} 门课程`, subtitle: '新建或选择已有学期以保存课表' }
       })
     }
     .padding({ left: 12, right: 12 })
@@ -333,12 +475,8 @@ struct Webview {
     .width('100%')
   }
 
-  @State showSelectTerm: boolean = false;
-  @State semesterName: string = '自定义名称';
-  @State selectIndex: number = ScheduleManager.displaySemester;
-  @State semesters: semesterAttribute[] = ScheduleManager.semesters;
-
-  @Builder selectTerm() {
+  @Builder
+  selectTerm() {
     Column() {
       Row() {
         Text('名称')
@@ -361,20 +499,27 @@ struct Webview {
               .height(25)
             Text($r('app.string.new_semester', this.semesterName))
               .layoutWeight(1)
-            Text(new Date(this.startTime).toLocaleString('zh-cn', { year: 'numeric', month: '2-digit', day: '2-digit'}))
+            Text(new Date(this.startTime).toLocaleString('zh-cn', { year: 'numeric', month: '2-digit', day: '2-digit' }))
           }
           .height(50)
           .width('100%')
           .onClick(() => {
-            ScheduleManager.newSemester(this.semesterName, '从教务系统导入', this.startTime, Date.now(), undefined, ScheduleManager.parseOnlineSchedule(JSON.parse(this.timetable) as classAttribute[][][], true));
+            ScheduleManager.newSemester(
+              this.semesterName,
+              '从同济 1 系统导入',
+              this.startTime,
+              Date.now(),
+              0,
+              this.parsedCourses
+            );
             this.semesters = ScheduleManager.semesters;
             this.selectIndex = this.semesters.length - 1;
-            this.getUIContext().getPromptAction().showToast({ message: $r('app.string.have_saved', truncateString(this.semesterName, 10)) })
+            this.showSelectTerm = false;
+            this.toast($r('app.string.have_saved', truncateString(this.semesterName, 10)));
           })
 
           ForEach(this.semesters, (singleTerm: semesterAttribute, index: number) => {
             Divider();
-
             Row({ space: 5 }) {
               Image($r('app.media.selected'))
                 .width(25)
@@ -384,7 +529,7 @@ struct Webview {
                 .layoutWeight(1)
                 .maxLines(2)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
-              Text(new Date(singleTerm.beginTime).toLocaleString('zh-cn', { year: 'numeric', month: '2-digit', day: '2-digit'}))
+              Text(new Date(singleTerm.beginTime).toLocaleString('zh-cn', { year: 'numeric', month: '2-digit', day: '2-digit' }))
             }
             .alignItems(VerticalAlign.Center)
             .height(50)
@@ -411,8 +556,9 @@ struct Webview {
           .fontColor(presetColor[BackgroundImage.themeColor].accentColor)
           .width('25%')
           .onClick(() => {
-            ScheduleManager.coverExistSemester(this.selectIndex, ScheduleManager.parseOnlineSchedule(JSON.parse(this.timetable) as classAttribute[][][]), COVER_MODE.APPEND, true);
-            this.getUIContext().getPromptAction().showToast({ message: $r('app.string.have_appended', truncateString(this.semesters[this.selectIndex].name, 10)) });
+            ScheduleManager.coverExistSemester(this.selectIndex, this.parsedCourses, COVER_MODE.APPEND, true);
+            this.showSelectTerm = false;
+            this.toast($r('app.string.have_appended', truncateString(this.semesters[this.selectIndex].name, 10)));
           })
 
         Button($r('app.string.cover'))
@@ -420,8 +566,9 @@ struct Webview {
           .fontColor(presetColor[BackgroundImage.themeColor].accentColor)
           .width('25%')
           .onClick(() => {
-            ScheduleManager.coverExistSemester(this.selectIndex, ScheduleManager.parseOnlineSchedule(JSON.parse(this.timetable) as classAttribute[][][]), COVER_MODE.COVER, true);
-            this.getUIContext().getPromptAction().showToast({ message: $r('app.string.have_covered', truncateString(this.semesters[this.selectIndex].name, 10)) });
+            ScheduleManager.coverExistSemester(this.selectIndex, this.parsedCourses, COVER_MODE.COVER, true);
+            this.showSelectTerm = false;
+            this.toast($r('app.string.have_covered', truncateString(this.semesters[this.selectIndex].name, 10)));
           })
 
         Button($r('app.string.cover_duplicate'))
@@ -429,8 +576,9 @@ struct Webview {
           .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
           .width('50%')
           .onClick(() => {
-            ScheduleManager.coverExistSemester(this.selectIndex, ScheduleManager.parseOnlineSchedule(JSON.parse(this.timetable) as classAttribute[][][]), COVER_MODE.COVER_DUPLICATE, true);
-            this.getUIContext().getPromptAction().showToast({ message: $r('app.string.have_covered', truncateString(this.semesters[this.selectIndex].name, 10)) });
+            ScheduleManager.coverExistSemester(this.selectIndex, this.parsedCourses, COVER_MODE.COVER_DUPLICATE, true);
+            this.showSelectTerm = false;
+            this.toast($r('app.string.have_covered', truncateString(this.semesters[this.selectIndex].name, 10)));
           })
       }
       .width('100%')
