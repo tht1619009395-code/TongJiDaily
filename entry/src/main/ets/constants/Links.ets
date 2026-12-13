@@ -32,6 +32,7 @@ export interface LinkSet {
 export const LINK: LinkSet[] = [
   // 课程学习
   { title: '\udb82\udcbf 课程学习', set: [
+    { title: $r('app.string.CanvasSignIn'), url: [{ url: 'CanvasSignIn', subtitle: 'Canvas 课堂批量签到', notUrl: true }], icon: $r('app.media.checkmark_clipboard'), alias: ['扫码签到', '课堂签到', '点名', 'BatchTJ', 'Canvas签到'] },
     { title: $r('app.string.OneTongji'), url: [{ url: 'https://1.tongji.edu.cn' }], icon: $r('app.media.JiaoWuXiTong'), alias: ['1系统', '一系统', '教务系统', '选课', '成绩', '课表'] },
     { title: $r('app.string.CanvasPlatform'), url: [{ url: 'https://canvas.tongji.edu.cn' }], icon: $r('app.media.bbJiaoXuePingTai'), alias: ['Canvas', '作业', '课程平台', '签到'] },
     { title: $r('app.string.KeChengBiao'), url: [{ url: 'https://1.tongji.edu.cn/myCourses' }], icon: $r('app.media.KeChengBiao'), alias: ['课表', '我的课表'] },

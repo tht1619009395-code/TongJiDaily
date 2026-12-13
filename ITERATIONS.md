@@ -20,3 +20,23 @@
   - 重写 `Links.ets` 与 `functions.json`，提供同济 1 系统、Canvas 平台、选课/课表/考试/成绩、本科生院/研究生院、图书馆、同济邮箱、同济云盘、WebVPN、统一身份认证、一卡通、正版软件、开源镜像、一网通办、校历、班车/报修/校医院/地图等快捷入口。
   - 更新 `PasswordDialog.ets` 校验规则以适配同济学号/工号格式（5~12 位数字）。
   - 隐藏原中科大专属“青春科大”首页卡片设置项，将设置页个人中心跳转切换为同济信息门户 `myportal.tongji.edu.cn`。
+
+---
+
+## V2（2.0.0）— 原生融合 `TongJi_Canvas` 课堂批量签到模块
+
+- **协议与安全存储内核** (`entry/src/main/ets/utils/canvas/`):
+  - `CanvasModels.ets`：完整定义账号、课程分组、9 种签到状态（`PENDING`、`SIGNING`、`SUCCESS`、`ALREADY_SIGNED`、`QR_EXPIRED`、`CREDENTIAL_EXPIRED`、`NOT_ENROLLED`、`FAILED`、`NETWORK_ERROR`）与历史模型。
+  - `CanvasSessionCookie.ets`：移植 iOS/Android 规范化器，支持纯值、`Cookie:` 头、多 Cookie 串与 `handsome.eu.org` 分享链接，自动解双编码并规范 `%2B`/`%2F`/`%3D`；内置二维码 URL 严格校验、HTML 签到结果状态机及探针身份解析器。
+  - `CanvasAccountStore.ets`：账号/分组/勾选/置顶持久化 + HarmonyOS `@kit.AssetStoreKit` 安全存储（含 AES 对称加密文件降级兜底）。
+  - `CanvasAccountTransfer.ets`：100% 兼容 Android/iOS 版 `TongJi_Canvas` 的 `{ users, courses }` 与旧版数组 JSON 导入导出。
+  - `CanvasSignInClient.ets`：基于 `@kit.RemoteCommunicationKit` (`rcp`)，为每个账号创建无状态、禁用 3xx 重定向（`autoRedirect: false`）的独立临时会话，实现真正无串 Cookie 的并发批量签到与探针身份验证。
+  - `CanvasHistoryStore.ets`：保留最近 50 次签到明细，支持一键生成人类可读汇总与诊断日志。
+- **HarmonyOS 原生界面** (`entry/src/main/ets/pages/canvas/`):
+  - `CanvasHomePage.ets`（路由 `CanvasSignIn`）：账号与课程分组管理、全选/反选、置顶、手动粘贴 Cookie/分享链接、在线校验、剪贴板与 `.json` 文件备份导入导出、底部悬浮「登录添加 + 一键扫码签到」操作栏。
+  - `CanvasLoginPage.ets`（路由 `CanvasLogin`）：ArkWeb 同济统一身份认证登录，登录前自动清理 Cookie，支持手机/电脑版 UA 切换与视口适配（支持微信扫码登录），回跳 Canvas 后自动轮询捕获并验证 `姓名(学号)`。
+  - `CanvasBatchSignPage.ets`（路由 `CanvasBatchSign`）：集成 `@kit.ScanKit`（含相册识码），绿/红堆叠进度条、实时逐账号结果、离线只读 HTML 预览、**仅针对失败/过期/网络异常账号扫码补签**、复制汇总/诊断。
+  - `CanvasHistoryPage.ets`（路由 `CanvasHistory`）：签到历史列表与详情查看、单条删除、清空全部。
+- **主壳层与系统能力集成**：
+  - 声明 `ohos.permission.CAMERA` 权限，注册 4 条 `router_map.json` 路由与桌面长按快捷方式 `menu_canvas_signin`。
+  - 在「功能」页首位与「首页」新增 Canvas 课堂签到快捷卡片（含一键直接扫码）及设置开关。

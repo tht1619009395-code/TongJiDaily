@@ -351,6 +351,22 @@
     {
       "name": "version_v1_fix",
       "value": "\u2460 清理原中科大专属链接、备案号、QQ 群与无效同步入口。\n\u2461 为课表节次索引加入边界保护，避免跨校导入旧数据越界崩溃。"
+    },
+    {
+      "name": "version_v2_date",
+      "value": "\uDB81\uDEC4 V2 (2.0.0)  |  深度融合 TongJi_Canvas 课堂批量签到"
+    },
+    {
+      "name": "version_v2_extra",
+      "value": "原生移植 TongJi_Canvas（BatchTJ）全套能力至 HarmonyOS NEXT，兼容 Android/iOS 备份格式。"
+    },
+    {
+      "name": "version_v2_feat",
+      "value": "\u2460 新增 Canvas 多账号管理与课程分组，使用 HarmonyOS AssetStoreKit 安全存储 _canvas_middle_session。\n\u2461 内置同济统一身份认证登录页（CanvasLogin），支持手机/电脑 UA 切换与微信扫码登录，自动捕获并校验 姓名(学号)。\n\u2462 集成 HarmonyOS ScanKit 扫码（含相册识码与手动链接兜底），通过无状态并发 RCP 请求隔离执行批量签到，支持失败账号单独补签与离线 HTML 预览。\n\u2463 新增 50 条本地签到历史记录、汇总/诊断日志复制、Android/iOS 兼容 JSON 剪贴板与文件导入导出，以及首页快捷卡片与桌面长按快捷方式。"
+    },
+    {
+      "name": "version_v2_fix",
+      "value": "\u2460 规范化 _canvas_middle_session 中 Base64 符号的 %2B/%2F/%3D 百分号编码，避免双编码导致失效。\n\u2461 为 AssetStoreKit 不可用环境补全对称 AES 加密文件降级读写。"
     }
   ]
 }

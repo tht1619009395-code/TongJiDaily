@@ -20,6 +20,7 @@ export enum SettingId {
   ShowTodo = 16,
   AutoSync,
   ShowSecondClass,
+  ShowCanvasSignIn,
 }
 
 export class SettingToggle {
@@ -38,6 +39,7 @@ export const SETTING_TOGGLES: SettingToggle[] = [
   new SettingToggle(SettingId.ShowRecentCourse, 'showRecentCourse'),
   new SettingToggle(SettingId.ShowExamDetail, 'showExamDetail'),
   new SettingToggle(SettingId.ShowTodo, 'showTodo'),
+  new SettingToggle(SettingId.ShowCanvasSignIn, 'showCanvasSignIn'),
   new SettingToggle(SettingId.ShowSecondClass, 'showSecondClass'),
   new SettingToggle(SettingId.WebAutoDarkMode, 'webAutoDarkMode'),
   new SettingToggle(SettingId.WebBackPress, 'webBackPress'),
@@ -58,7 +60,8 @@ export class SettingsData {
         new ItemData(SettingId.ShowCheckIn, $r('app.string.show_check_in'), $r('app.media.star'), $r('app.string.setting_toggle')),
         new ItemData(SettingId.ShowRecentCourse, $r('app.string.show_schedule_on_start_page'), $r('app.media.list_square_bill'), $r("app.string.setting_toggle")),
         new ItemData(SettingId.ShowExamDetail, $r('app.string.show_exam_info_on_start_page'), $r('app.media.doc_plaintext_and_pencil'), $r("app.string.setting_toggle")),
-        new ItemData(SettingId.ShowTodo, $r('app.string.show_todo_on_start_page'), $r('app.media.checkmark_clipboard'), $r("app.string.setting_toggle"))
+        new ItemData(SettingId.ShowTodo, $r('app.string.show_todo_on_start_page'), $r('app.media.checkmark_clipboard'), $r("app.string.setting_toggle")),
+        new ItemData(SettingId.ShowCanvasSignIn, $r('app.string.show_canvas_on_start_page'), $r('app.media.bbJiaoXuePingTai'), $r("app.string.setting_toggle"))
       ],
       [
         new ItemData(SettingId.AddDesktopForm, $r('app.string.add_desktop_form'), $r('app.media.heart_square_stack_fill')),

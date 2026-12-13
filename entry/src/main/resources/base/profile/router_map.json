@@ -114,6 +114,26 @@
       "name": "Reserve",
       "pageSourceFile": "src/main/ets/pages/ReservePage.ets",
       "buildFunction": "ReserveBuilder"
+    },
+    {
+      "name": "CanvasSignIn",
+      "pageSourceFile": "src/main/ets/pages/canvas/CanvasHomePage.ets",
+      "buildFunction": "CanvasHomeBuilder"
+    },
+    {
+      "name": "CanvasLogin",
+      "pageSourceFile": "src/main/ets/pages/canvas/CanvasLoginPage.ets",
+      "buildFunction": "CanvasLoginBuilder"
+    },
+    {
+      "name": "CanvasBatchSign",
+      "pageSourceFile": "src/main/ets/pages/canvas/CanvasBatchSignPage.ets",
+      "buildFunction": "CanvasBatchSignBuilder"
+    },
+    {
+      "name": "CanvasHistory",
+      "pageSourceFile": "src/main/ets/pages/canvas/CanvasHistoryPage.ets",
+      "buildFunction": "CanvasHistoryBuilder"
     }
   ]
 }

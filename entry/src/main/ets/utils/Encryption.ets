@@ -98,13 +98,17 @@ class AccountInfoProvider {
   }
 
   encryptPassword(password: string): string {
-    if (password === '') {
+    return this.encryptText(password);
+  }
+
+  encryptText(plainText: string): string {
+    if (plainText === '') {
       return '';
     }
     try {
       const key = this.getOrCreateMasterKey();
       const iv = cryptoFramework.createRandom().generateRandomSync(16).data;
-      const cipherText = aesCbcEncrypt(key, iv, password);
+      const cipherText = aesCbcEncrypt(key, iv, plainText);
       return `${CIPHER_PREFIX}${encodeBase64(iv)}:${cipherText}`;
     } catch (error) {
       console.error(`AccountInfoProvider: encrypt failed: ${JSON.stringify(error)}`);
@@ -113,7 +117,10 @@ class AccountInfoProvider {
   }
 
   getPassword(): string {
-    const raw = UnifiedPreference.getSync(PASSWORD_KEY, '');
+    return this.decryptText(UnifiedPreference.getSync(PASSWORD_KEY, ''));
+  }
+
+  decryptText(raw: string): string {
     if (raw === '' || !raw.startsWith(CIPHER_PREFIX)) {
       return '';
     }

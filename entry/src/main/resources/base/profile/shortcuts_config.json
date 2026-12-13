@@ -29,6 +29,21 @@
           }
         }
       ]
+    },
+    {
+      "shortcutId": "menu_canvas_signin",
+      "label": "$string:CanvasSignIn",
+      "icon": "$media:shortcut_schedule",
+      "wants": [
+        {
+          "bundleName": "com.tongji.daily",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "router": "CanvasSignIn"
+          }
+        }
+      ]
     }
   ]
 }

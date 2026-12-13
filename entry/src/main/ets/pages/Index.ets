@@ -1,6 +1,12 @@
 
 import { common } from '@kit.AbilityKit'
 import { LengthUnit } from '@kit.ArkUI'
+import { scanBarcode, scanCore } from '@kit.ScanKit'
+import { BusinessError } from '@kit.BasicServicesKit'
+import canvasAccountStore from '../utils/canvas/CanvasAccountStore'
+import canvasHistoryStore from '../utils/canvas/CanvasHistoryStore'
+import { CanvasSignInParams, isSignedCanvasStatus } from '../utils/canvas/CanvasModels'
+import { validateCanvasQrUrl } from '../utils/canvas/CanvasSessionCookie'
 
 import * as ScheduleSources from '../constants/ScheduleSources'
 import SettingsData, { SettingId, toggleConfigOf } from '../constants/SettingsSources'
@@ -175,6 +181,10 @@ struct Index {
   @State showRecentCourse: boolean = UnifiedPreferences.getBoolSync('showRecentCourse', true);
   @State showExamDetail: boolean = UnifiedPreferences.getBoolSync('showExamDetail', true);
   @State showTodo: boolean = UnifiedPreferences.getBoolSync('showTodo', true);
+  @State showCanvasSignIn: boolean = UnifiedPreferences.getBoolSync('showCanvasSignIn', true);
+  @State canvasAccountCount: number = 0;
+  @State canvasSelectedCount: number = 0;
+  @State canvasLastSummary: string = '暂未执行过 Canvas 课堂签到';
   @State showSecondClass: boolean = UnifiedPreferences.getBoolSync(SHOW_SECOND_CLASS_KEY, false);
   @State secondClassRemindEnabled: boolean = UnifiedPreferences.getBoolSync(SECOND_CLASS_REMIND_KEY, false);
   @State secondClassHitCount: number = 0;
@@ -200,8 +210,73 @@ struct Index {
     this.nickname = UnifiedPreferences.getSync(NICKNAME_KEY);
     this.refreshInfo(); // 立即刷新，然后计划刷新
     this.refreshTodo(); // 待办独立刷新，不随每分钟自动刷新
+    this.refreshCanvasSummary();
     this.refreshNotifications(); // 从设置页返回时同步更新失败等标题栏通知
     this.scheduleAutoRefresh();
+  }
+
+  private refreshCanvasSummary(): void {
+    try {
+      const accounts = canvasAccountStore.listAccounts();
+      const selected = canvasAccountStore.getSelectedIds();
+      this.canvasAccountCount = accounts.length;
+      this.canvasSelectedCount = selected.length;
+      const latest = canvasHistoryStore.latestRun();
+      if (latest !== undefined) {
+        let ok = 0;
+        for (let i = 0; i < latest.accounts.length; i++) {
+          if (isSignedCanvasStatus(latest.accounts[i].status)) {
+            ok++;
+          }
+        }
+        const title = latest.courseName !== '' ? latest.courseName : `课程 ${latest.course}`;
+        this.canvasLastSummary = `上次签到：${title}（${ok}/${latest.accounts.length} 成功）`;
+      } else {
+        this.canvasLastSummary = accounts.length === 0
+          ? '点击进入添加同济 Canvas 账号，支持多账号并发扫码签到'
+          : '已就绪，点击「直接扫码」即可为已选账号一键签到';
+      }
+    } catch (_e) {
+      // ignore if storage not ready
+    }
+  }
+
+  private async quickCanvasQrScan(): Promise<void> {
+    const selectedIds = canvasAccountStore.getSelectedIds();
+    if (selectedIds.length === 0) {
+      pushIndexPage(this.pageInfo, 'CanvasSignIn');
+      return;
+    }
+    const options: scanBarcode.ScanOptions = {
+      scanTypes: [scanCore.ScanType.QR_CODE, scanCore.ScanType.AZTEC_CODE, scanCore.ScanType.DATA_MATRIX_CODE],
+      enableMultiMode: false,
+      enableAlbum: true
+    };
+    try {
+      const result: scanBarcode.ScanResult = await scanBarcode.startScanForResult(
+        this.getUIContext().getHostContext() as common.UIAbilityContext,
+        options
+      );
+      const scanned = (result.originalValue ?? '').trim();
+      if (scanned === '') {
+        return;
+      }
+      const check = validateCanvasQrUrl(scanned);
+      if (!check.valid) {
+        this.getUIContext().getPromptAction().showToast({ message: check.errorMessage, duration: 2200 });
+        return;
+      }
+      const params: CanvasSignInParams = {
+        url: check.normalizedUrl,
+        accountIds: selectedIds
+      };
+      this.pageInfo.pushPath({ name: 'CanvasBatchSign', param: params });
+    } catch (error) {
+      const err = error as BusinessError;
+      if (err.code !== 1000500002) {
+        this.getUIContext().getPromptAction().showToast({ message: `扫码失败：${err.message ?? err.code}`, duration: 2000 });
+      }
+    }
   }
 
   onPageHide(): void {
@@ -692,6 +767,10 @@ struct Index {
         Toggle({ type: ToggleType.Switch, isOn: $$this.showTodo })
           .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
           .onChange((value: boolean) => this.saveToggle(SettingId.ShowTodo, value));
+      } else if (item.id === SettingId.ShowCanvasSignIn) {
+        Toggle({ type: ToggleType.Switch, isOn: $$this.showCanvasSignIn })
+          .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+          .onChange((value: boolean) => this.saveToggle(SettingId.ShowCanvasSignIn, value));
       } else if (item.id === SettingId.ShowSecondClass) {
         Toggle({ type: ToggleType.Switch, isOn: $$this.showSecondClass })
           .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
@@ -1047,6 +1126,60 @@ struct Index {
               .margin({ bottom: 10 })
             }
             .justifyContent(FlexAlign.Center)
+          }
+        }
+        .width('100%');
+      }
+
+      // Canvas 课堂批量签到快捷卡片
+      if (this.showCanvasSignIn) {
+        ListItem() {
+          CardContainer() {
+            Column({ space: 8 }) {
+              this.cardHeader($r('app.string.CanvasSignIn'), (): void => {
+                pushIndexPage(this.pageInfo, 'CanvasSignIn');
+              })
+
+              Divider();
+
+              Row() {
+                Column({ space: 4 }) {
+                  Text(`已选 ${this.canvasSelectedCount} / 共 ${this.canvasAccountCount} 个账号`)
+                    .fontSize(15)
+                    .fontWeight(FontWeight.Bold)
+                  Text(this.canvasLastSummary)
+                    .fontSize(12)
+                    .fontColor($r('app.color.transparent_text'))
+                    .maxLines(2)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+              }
+              .width('92%')
+
+              Row({ space: 10 }) {
+                Button('账号与分组')
+                  .buttonStyle(ButtonStyleMode.NORMAL)
+                  .height(36)
+                  .layoutWeight(1)
+                  .onClick(() => {
+                    pushIndexPage(this.pageInfo, 'CanvasSignIn');
+                  })
+
+                Button(this.canvasSelectedCount > 0 ? `直接扫码 (${this.canvasSelectedCount})` : '去添加账号')
+                  .height(36)
+                  .layoutWeight(1.2)
+                  .fontColor(Color.White)
+                  .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
+                  .onClick(() => {
+                    this.quickCanvasQrScan();
+                  })
+              }
+              .width('92%')
+              .margin({ bottom: 8 })
+            }
+            .width('100%')
           }
         }
         .width('100%');
@@ -1612,6 +1745,7 @@ struct Index {
       case SettingId.WebAutoDarkMode:
       case SettingId.WebBackPress:
       case SettingId.ShowTodo:
+      case SettingId.ShowCanvasSignIn:
       case SettingId.ShowSecondClass:
         break;
 

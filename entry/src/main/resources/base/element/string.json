@@ -885,6 +885,14 @@
       "value": "用于确认用户身份，以免向非机主用户显示应用内密码"
     },
     {
+      "name": "camera_permission_reason",
+      "value": "用于扫描同济 Canvas 课堂签到二维码"
+    },
+    {
+      "name": "show_canvas_on_start_page",
+      "value": "显示 Canvas 课堂签到卡片"
+    },
+    {
       "name": "EntryFormAbility_desc",
       "value": "form_description"
     },
