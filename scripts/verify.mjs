@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V3 version metadata are consistent', () => {
+test('Bundle name & V1.0.3 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '3.0.0');
-  assert.equal(appCfg.app.versionCode, 3000000);
+  assert.equal(appCfg.app.versionName, '1.0.3');
+  assert.equal(appCfg.app.versionCode, 1000003);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);

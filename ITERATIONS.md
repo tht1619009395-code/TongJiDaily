@@ -43,7 +43,7 @@
 
 ---
 
-## V3（3.0.0）— 同济 1 系统课表/考试导入、Canvas 作业同步与统一认证适配
+## V1.0.3（原 V3）— 同济 1 系统课表/考试导入、Canvas 作业同步与统一认证适配
 
 - **同济课表/考试与 Canvas 作业纯函数解析器** (`entry/src/main/ets/utils/tongji/TongjiScheduleParser.ets`):
   - `parseWeekExpression`：支持 `"1-16周"`、`"1-15单周"`、`"2-16双周"`、`"1,3,5-8周"` 等同济常见周次格式。
