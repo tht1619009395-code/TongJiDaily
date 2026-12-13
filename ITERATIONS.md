@@ -99,3 +99,15 @@
 - **深浅色质感全面升级**：
   - 深色模式下同济蓝文字与操作链接自动提亮为 `#5CA4FF`，主按钮升级为 `#2078F0 -> #0B4EA2` 同济蓝渐变胶囊。
   - 账号列表升级为无冗余套娃卡片的分组列表样式，新增首字圆形头像徽章、凭证状态圆点与浅蓝「管理」标签。
+
+---
+
+## V1.0.8 — 精简首页杂项 + 华为账号与华为云端凭据同步
+
+- **移除杂项功能**：
+  - 删除「每日签到」卡片、「图鉴」页面（`CheckinCollection.ets`、`CheckIn.ets`）、设置页对应开关以及关于页 7 连击彩蛋（`About.ets`），让首页与设置页更纯净专注。
+- **华为账号登录与华为云端凭据同步** (`entry/src/main/ets/utils/HuaweiCloudVault.ets`、`entry/src/main/ets/pages/HuaweiAccountPage.ets`):
+  - 在设置页顶部新增「华为账号与云同步」直达入口（路由 `HuaweiAccount`）。
+  - 集成 `@kit.AccountKit` 华为账号登录/退出。
+  - 基于 HarmonyOS `@kit.AssetStoreKit` (`SYNC_TYPE = TRUSTED_ACCOUNT`) 实现同济统一身份认证账号密码与 Canvas 课堂签到账号的端到端加密分片云同步与一键恢复，支持变更时自动同步。
+  - 新增 AES-128-CBC 口令加密的 `.tjvault` 文件备份与恢复，可通过系统文件选择器直接存入华为云盘或跨设备还原。

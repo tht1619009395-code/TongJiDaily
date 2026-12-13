@@ -893,6 +893,10 @@
       "value": "显示 Canvas 课堂签到卡片"
     },
     {
+      "name": "huawei_account_cloud",
+      "value": "华为账号与云同步"
+    },
+    {
       "name": "EntryFormAbility_desc",
       "value": "form_description"
     },

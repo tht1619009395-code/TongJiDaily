@@ -1,6 +1,7 @@
 
 import UnifiedPreferences, { UID_KEY, PASSWORD_KEY, REMIND_KEY, NICKNAME_KEY } from '../utils/UnifyPreference';
 import accountInfoProvider from '../utils/Encryption';
+import huaweiCloudVault from '../utils/HuaweiCloudVault';
 import { userAuth } from '@kit.UserAuthenticationKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -67,6 +68,7 @@ export default struct PasswordDialog {
               action: () => {
                 UnifiedPreferences.deleteSync(UID_KEY);
                 UnifiedPreferences.deleteSync(PASSWORD_KEY);
+                huaweiCloudVault.syncIfEnabled();
                 this.controller.close();
               }
             },
@@ -237,6 +239,7 @@ export default struct PasswordDialog {
             else
               UnifiedPreferences.putSync(PASSWORD_KEY, accountInfoProvider.encryptPassword(this.inputPassword));
             this.stuID = this.inputUID;
+            huaweiCloudVault.syncIfEnabled();
 
             if (this.inputUID === '' || this.inputPassword === '') {
               this.getUIContext().getPromptAction().showToast({ message: $r('app.string.cannot_fill') });

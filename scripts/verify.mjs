@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.7 version metadata are consistent', () => {
+test('Bundle name & V1.0.8 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.7');
-  assert.equal(appCfg.app.versionCode, 1000007);
+  assert.equal(appCfg.app.versionName, '1.0.8');
+  assert.equal(appCfg.app.versionCode, 1000008);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -74,8 +74,9 @@ test('Bundle name & V1.0.7 version metadata are consistent', () => {
 
 test('All router_map.json targets exist and export their buildFunction', () => {
   const routerMap = readJson('entry/src/main/resources/base/profile/router_map.json');
-  const required = ['CanvasSignIn', 'CanvasLogin', 'CanvasBatchSign', 'CanvasHistory', 'GetSchedule', 'GetHomework'];
+  const required = ['CanvasSignIn', 'CanvasLogin', 'CanvasBatchSign', 'CanvasHistory', 'GetSchedule', 'GetHomework', 'HuaweiAccount'];
   const names = new Set(routerMap.routerMap.map(r => r.name));
+  assert.ok(!names.has('CheckinCollection'), 'CheckinCollection route should be removed');
   for (const req of required) {
     assert.ok(names.has(req), `Missing required route ${req}`);
   }
@@ -116,6 +117,7 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
     'entry/src/main/ets/pages/canvas/CanvasLoginPage.ets',
     'entry/src/main/ets/pages/canvas/CanvasBatchSignPage.ets',
     'entry/src/main/ets/pages/canvas/CanvasHistoryPage.ets',
+    'entry/src/main/ets/pages/HuaweiAccountPage.ets',
     'entry/src/main/ets/view/UpdateInfo.ets'
   ];
 
@@ -134,9 +136,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_7..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_8..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }

@@ -36,9 +36,9 @@
       "buildFunction": "ThemeBuilder"
     },
     {
-      "name": "CheckinCollection",
-      "pageSourceFile": "src/main/ets/pages/CheckinCollection.ets",
-      "buildFunction": "CheckinBuilder"
+      "name": "HuaweiAccount",
+      "pageSourceFile": "src/main/ets/pages/HuaweiAccountPage.ets",
+      "buildFunction": "HuaweiAccountBuilder"
     },
     {
       "name": "AddCard",

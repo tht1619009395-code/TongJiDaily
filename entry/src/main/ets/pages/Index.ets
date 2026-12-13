@@ -3,7 +3,8 @@ import { common } from '@kit.AbilityKit'
 import { LengthUnit } from '@kit.ArkUI'
 import { scanBarcode, scanCore } from '@kit.ScanKit'
 import { BusinessError } from '@kit.BasicServicesKit'
-import canvasAccountStore from '../utils/canvas/CanvasAccountStore'
+import canvasAccountStore, { CANVAS_STORE_UPDATED_EVENT } from '../utils/canvas/CanvasAccountStore'
+import huaweiCloudVault from '../utils/HuaweiCloudVault'
 import canvasHistoryStore from '../utils/canvas/CanvasHistoryStore'
 import { CanvasSignInParams, isSignedCanvasStatus } from '../utils/canvas/CanvasModels'
 import { validateCanvasQrUrl } from '../utils/canvas/CanvasSessionCookie'
@@ -11,7 +12,6 @@ import { validateCanvasQrUrl } from '../utils/canvas/CanvasSessionCookie'
 import * as ScheduleSources from '../constants/ScheduleSources'
 import SettingsData, { SettingId, toggleConfigOf } from '../constants/SettingsSources'
 
-import { CheckInTools } from '../utils/CheckIn'
 import { examAttribute } from '../utils/ExamStorage';
 import examManager from '../utils/ExamManager'
 import * as FunctionOrder from '../utils/FunctionOrder'
@@ -168,16 +168,10 @@ struct Index {
   /**
    * 全局资源: 首页
    */
-  @State checkInTotal: number = 0;
-  @State checkInConsecutive: number = 0;
-  @State checkedInToday: boolean = false;
-  @State checkInContent: string = ''; // 签到后展示的随机内容
-
   @State todayCourse: ScheduleSources.classAttribute[] = [];
   @State tomorrowCourse: ScheduleSources.classAttribute[] = [];
   @State exams: examAttribute[] = [];
 
-  @State showCheckIn: boolean = UnifiedPreferences.getBoolSync('showCheckIn', true);
   @State showRecentCourse: boolean = UnifiedPreferences.getBoolSync('showRecentCourse', true);
   @State showExamDetail: boolean = UnifiedPreferences.getBoolSync('showExamDetail', true);
   @State showTodo: boolean = UnifiedPreferences.getBoolSync('showTodo', true);
@@ -545,14 +539,13 @@ struct Index {
     // 刷新点击次数显示
     FunctionOrder.refreshFunc();
     this.copyMostUsedFunc = FunctionOrder.mostUsedFunc;
-    // 获取签到和课表
+    // 获取课表与待办
     ScheduleSources.initSchedulePre();
-    const GeneratedDestructArray_1 = CheckInTools.loadCheckInOnStartup();
-    this.checkInTotal = GeneratedDestructArray_1[0];
-    this.checkInConsecutive = GeneratedDestructArray_1[1];
-    this.checkedInToday = GeneratedDestructArray_1[2];
-    this.checkInContent = this.checkedInToday ? GeneratedDestructArray_1[3] : '';
     this.refreshInfo();
+    hostContext().eventHub.on(CANVAS_STORE_UPDATED_EVENT, () => {
+      this.refreshCanvasSummary();
+      huaweiCloudVault.syncIfEnabled();
+    });
     this.refreshTodo();
     // 初始化导航模式偏好（热更新时经AppStorage('adaptSplit')同步到.mode()）
     this.adaptSplit = UnifiedPreferences.getNumberSync('AdaptSplit', NavigationMode.Auto);
@@ -751,10 +744,6 @@ struct Index {
           .width('12vp')
           .height('12vp')
           .draggable(false)
-      } else if (item.id === SettingId.ShowCheckIn) {
-        Toggle({ type: ToggleType.Switch, isOn: $$this.showCheckIn })
-          .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
-          .onChange((value: boolean) => this.saveToggle(SettingId.ShowCheckIn, value));
       } else if (item.id === SettingId.ShowRecentCourse) {
         Toggle({ type: ToggleType.Switch, isOn: $$this.showRecentCourse })
           .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
@@ -1048,89 +1037,6 @@ struct Index {
    */
   @Builder pageStart() {
     List({ space: 10 }) {
-      // 每日签到
-      if (this.showCheckIn) {
-        ListItem() {
-          CardContainer() {
-            Column() {
-              Row() {
-                Text($r('app.string.archive'))
-                  .fontSize(13)
-                  .visibility(Visibility.Hidden)
-                  .margin({ left: 20 })
-
-                Text($r('app.string.daily_checkin'))
-                  .fontSize(18)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor($r('app.color.normal_text'))
-                  .layoutWeight(1)
-                  .textAlign(TextAlign.Center)
-
-                Text($r('app.string.archive'))
-                  .fontSize(13)
-
-                Image($r('app.media.right_arrow'))
-                  .height(28)
-                  .width(20)
-                  .objectFit(ImageFit.Contain)
-                  .draggable(false)
-              }
-              .width('100%')
-              .padding(8)
-              .stateStyles({
-                normal: { .backgroundColor(Color.Transparent) },
-                clicked: { .backgroundColor($r('app.color.press_background')) }
-              })
-              .onClick(() => pushIndexPage(this.pageInfo, 'CheckinCollection'))
-
-              Row() {
-                Text(this.checkInContent)
-                  .fontColor($r('app.color.active_text'))
-                  .fontSize(20)
-                  .textShadow({ radius: 1 })
-                  .lineSpacing({ value: 10, unit: LengthUnit.FP })
-                  .wordBreak(WordBreak.BREAK_ALL)
-              }
-              .width('80%')
-              .margin({ bottom: 10 })
-              .justifyContent(FlexAlign.Center)
-
-              Row() {
-                Button(this.checkedInToday ? $r('app.string.checked_in') : $r('app.string.check_in'))
-                  .buttonStyle(this.checkedInToday ? ButtonStyleMode.NORMAL : ButtonStyleMode.EMPHASIZED)
-                  .enabled(!this.checkedInToday)
-                  .onClick(() => {
-                    const GeneratedDestructArray_1 = CheckInTools.doCheckIn();
-                    this.checkInTotal = GeneratedDestructArray_1[0];
-                    this.checkedInToday = true;
-                    this.checkInConsecutive = GeneratedDestructArray_1[1];
-                    this.checkInContent = GeneratedDestructArray_1[2];
-                  })
-              }
-              .width('90%')
-              .margin({ bottom: 10 })
-              .justifyContent(FlexAlign.Center)
-
-              Row() {
-                Text($r('app.string.checkin_count_d', this.checkInTotal))
-                  .fontSize(12)
-                  .align(Alignment.Start)
-
-                Blank()
-
-                Text($r('app.string.checkin_consecutive_d', this.checkInConsecutive))
-                  .fontSize(12)
-                  .align(Alignment.End)
-              }
-              .width('80%')
-              .margin({ bottom: 10 })
-            }
-            .justifyContent(FlexAlign.Center)
-          }
-        }
-        .width('100%');
-      }
-
       // Canvas 课堂批量签到快捷卡片
       if (this.showCanvasSignIn) {
         ListItem() {
@@ -1670,14 +1576,14 @@ struct Index {
         }
 
         ListItem() {
-          this.settingCell(new ItemData(SettingId.AutoSync, $r('app.string.auto_update'), $r('app.media.cloud_sync')))
+          this.settingCell(new ItemData(SettingId.HuaweiCloud, $r('app.string.huawei_account_cloud'), $r('app.media.cloud_sync')))
         }
         .height('48vp')
         .stateStyles({
           normal: { .backgroundColor(Color.Transparent) },
           clicked: { .backgroundColor($r('app.color.press_background')) }
         })
-        .onClick(() => this.settingAction(SettingId.AutoSync))
+        .onClick(() => this.settingAction(SettingId.HuaweiCloud))
       }
       .width('100%')
       .divider({
@@ -1751,6 +1657,10 @@ struct Index {
 
       case SettingId.ThemeSetting:
         pushIndexPage(this.pageInfo, 'ThemeSetting', [this.windowRect.width, this.windowRect.height]);
+        break;
+
+      case SettingId.HuaweiCloud:
+        pushIndexPage(this.pageInfo, 'HuaweiAccount');
         break;
 
       case SettingId.AutoSync:

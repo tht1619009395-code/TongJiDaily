@@ -21,6 +21,7 @@ export enum SettingId {
   AutoSync,
   ShowSecondClass,
   ShowCanvasSignIn,
+  HuaweiCloud,
 }
 
 export class SettingToggle {
@@ -35,7 +36,6 @@ export class SettingToggle {
 
 /** 设置页需要渲染开关的项：id → UnifiedPreferences 键；未列出的 id 不渲染开关 */
 export const SETTING_TOGGLES: SettingToggle[] = [
-  new SettingToggle(SettingId.ShowCheckIn, 'showCheckIn'),
   new SettingToggle(SettingId.ShowRecentCourse, 'showRecentCourse'),
   new SettingToggle(SettingId.ShowExamDetail, 'showExamDetail'),
   new SettingToggle(SettingId.ShowTodo, 'showTodo'),
@@ -57,7 +57,6 @@ export class SettingsData {
     let settingListData: ItemData[][] = [
       [
         new ItemData(SettingId.ThemeSetting, $r('app.string.theme_setting'), $r('app.media.penshape')),
-        new ItemData(SettingId.ShowCheckIn, $r('app.string.show_check_in'), $r('app.media.star'), $r('app.string.setting_toggle')),
         new ItemData(SettingId.ShowRecentCourse, $r('app.string.show_schedule_on_start_page'), $r('app.media.list_square_bill'), $r("app.string.setting_toggle")),
         new ItemData(SettingId.ShowExamDetail, $r('app.string.show_exam_info_on_start_page'), $r('app.media.doc_plaintext_and_pencil'), $r("app.string.setting_toggle")),
         new ItemData(SettingId.ShowTodo, $r('app.string.show_todo_on_start_page'), $r('app.media.checkmark_clipboard'), $r("app.string.setting_toggle")),
