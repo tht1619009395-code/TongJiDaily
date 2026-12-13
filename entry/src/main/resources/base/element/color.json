@@ -14,11 +14,11 @@
     },
     {
       "name": "normal_background",
-      "value": "#F3F3F3"
+      "value": "#EFF4FB"
     },
     {
       "name": "normal_background_transparent",
-      "value": "#AAF3F3F3"
+      "value": "#AAEFF4FB"
     },
     {
       "name": "grid_background",
@@ -34,11 +34,11 @@
     },
     {
       "name": "active_text",
-      "value": "#0040C0"
+      "value": "#0B4EA2"
     },
     {
       "name": "list_item_count_background",
-      "value": "#290A59F7"
+      "value": "#1A0B4EA2"
     },
     {
       "name": "grid_border",

@@ -20,34 +20,46 @@ export struct GridComponent {
   pageInfo: NavPathStack = new NavPathStack();
   build() {
     Column() {
-      Text(this.gridData.title) // 功能界面各组的标题
-        .fontSize('20fp')
-        .height('30vp')
-        .fontWeight(FontWeight.Bold)
-        .margin({ top: '10vp' })
-        .padding({ left: '15vp' })
+      Text(this.gridData.title) // 同济工作台分组标题
+        .fontSize('14fp')
+        .fontColor($r('app.color.transparent_text'))
+        .fontWeight(FontWeight.Medium)
+        .margin({ top: '14vp', bottom: '4vp' })
+        .padding({ left: '16vp', right: '16vp' })
         .width('100%')
 
       Grid() {
         ForEach(this.gridData.set, (item: MultiLink, index: number) => { // index: 当前GridComponent的索引
           GridItem() {
             Column() {
-              Image(FunctionOrder.gIndex_to_pic(this.gridIndex, index))
-                .objectFit(ImageFit.Contain)
-                .width('40vp')
-                .height('40vp')
-                .draggable(false)
+              Stack() {
+                Image(FunctionOrder.gIndex_to_pic(this.gridIndex, index))
+                  .objectFit(ImageFit.Contain)
+                  .width('34vp')
+                  .height('34vp')
+                  .draggable(false)
+              }
+              .width('46vp')
+              .height('46vp')
+              .borderRadius(12)
+              .backgroundColor('#080B4EA2')
+
               Text(item.title)
                 .fontSize('12fp')
+                .fontColor($r('app.color.normal_text'))
                 .textAlign(TextAlign.Center)
-                .margin({ top: '4vp' })
-                .height('17vp')
+                .lineHeight('15fp')
+                .maxLines(2)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .margin({ top: '6vp' })
+                .padding({ left: '2vp', right: '2vp' })
             }
-            .height('100%')
-            .justifyContent(FlexAlign.Center)
+            .width('100%')
+            .justifyContent(FlexAlign.Start)
+            .alignItems(HorizontalAlign.Center)
           }
           .focusable(false)
-          .height('64vp')
+          .height('84vp')
           .gesture(LongPressGesture()
             .onAction((event: GestureEvent | undefined) => {
               if (!event)
@@ -81,13 +93,14 @@ export struct GridComponent {
           })
         },(item:string,index:number)=>index+JSON.stringify(item))
       }
-      .padding(12)
+      .padding({ left: 8, right: 8, top: 8, bottom: 12 })
       .rowsGap('8vp')
+      .columnsGap('4vp')
       .scrollBar(BarState.Off)
-      .columnsTemplate('repeat(auto-fit, 70)');
+      .columnsTemplate('1fr 1fr 1fr 1fr');
     }
-    .margin({ bottom: '16vp' })
-    .borderRadius(20)
+    .margin({ bottom: '12vp' })
+    .borderRadius(16)
     .backgroundBlurStyle(BackgroundImage.blurLevel)
     .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : Color.Transparent)
   }
@@ -129,9 +142,9 @@ export struct MostRecentComponent {
       // 最常访问
       Row({ space: 6 }) {
         Text($r('app.string.ZuiChangFangWen'))
-          .fontSize('20fp')
-          .height('30vp')
-          .fontWeight(FontWeight.Bold)
+          .fontSize('14fp')
+          .fontColor($r('app.color.transparent_text'))
+          .fontWeight(FontWeight.Medium)
           .layoutWeight(1)
 
         Button({ buttonStyle: ButtonStyleMode.NORMAL, type: ButtonType.Circle }) {
@@ -209,22 +222,34 @@ export struct MostRecentComponent {
         ForEach(this.gridData, (item: MultiLink, index: number) => { // index: 当前GridComponent的索引
           GridItem() {
             Column() {
-              Image(FunctionOrder.gIndex_to_pic(-1, index))
-                .objectFit(ImageFit.Contain)
-                .width('40vp')
-                .height('40vp')
-                .draggable(false)
+              Stack() {
+                Image(FunctionOrder.gIndex_to_pic(-1, index))
+                  .objectFit(ImageFit.Contain)
+                  .width('34vp')
+                  .height('34vp')
+                  .draggable(false)
+              }
+              .width('46vp')
+              .height('46vp')
+              .borderRadius(12)
+              .backgroundColor('#080B4EA2')
+
               Text(item.title)
                 .fontSize('12fp')
+                .fontColor($r('app.color.normal_text'))
                 .textAlign(TextAlign.Center)
-                .margin({ top: '4vp' })
-                .height('17vp')
+                .lineHeight('15fp')
+                .maxLines(2)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .margin({ top: '6vp' })
+                .padding({ left: '2vp', right: '2vp' })
             }
-            .height('100%')
-            .justifyContent(FlexAlign.Center)
+            .width('100%')
+            .justifyContent(FlexAlign.Start)
+            .alignItems(HorizontalAlign.Center)
           }
           .focusable(false)
-          .height('64vp')
+          .height('84vp')
           .gesture(LongPressGesture()
             .onAction((event: GestureEvent | undefined) => {
               if (!event)
@@ -269,13 +294,14 @@ export struct MostRecentComponent {
           })
         },(item:string,index:number)=>index+JSON.stringify(item))
       }
-      .padding(12)
+      .padding({ left: 8, right: 8, top: 8, bottom: 12 })
       .rowsGap('8vp')
+      .columnsGap('4vp')
       .scrollBar(BarState.Off)
-      .columnsTemplate('repeat(auto-fit, 70)');
+      .columnsTemplate('1fr 1fr 1fr 1fr');
     }
-    .margin({ bottom: '8vp' })
-    .borderRadius(20)
+    .margin({ bottom: '12vp' })
+    .borderRadius(16)
     .backgroundBlurStyle(BackgroundImage.blurLevel)
     .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : Color.Transparent)
   }

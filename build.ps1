@@ -64,7 +64,11 @@ $BuildArgs = @()
 if ($Clean) { $BuildArgs += "clean" }
 $BuildArgs += @("--mode", "module", "-p", "module=entry@default", "-p", "product=default", "-p", "debuggable=true", "assembleHap")
 
-Write-Host "== 开始编译 HAP (V1.0.3) ==" -ForegroundColor Cyan
+$AppJsonRaw = Get-Content (Join-Path $ProjectDir "AppScope\app.json5") -Raw
+$VersionMatch = [regex]::Match($AppJsonRaw, '"versionName"\s*:\s*"([^"]+)"')
+$AppVersion = if ($VersionMatch.Success) { $VersionMatch.Groups[1].Value } else { "1.0.4" }
+
+Write-Host "== 开始编译 HAP (V$AppVersion) ==" -ForegroundColor Cyan
 & $Hvigorw @BuildArgs
 if ($LASTEXITCODE -ne 0) {
   Write-Warning "构建失败，尝试停用 daemon 并以 --no-daemon 重试..."
@@ -82,12 +86,12 @@ $DistDir = Join-Path $ProjectDir "dist"
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
 
 if (Test-Path $SignedHap) {
-  $OutFile = Join-Path $DistDir "TongJiDaily_V1.0.3-signed.hap"
+  $OutFile = Join-Path $DistDir "TongJiDaily_V$AppVersion-signed.hap"
   Copy-Item -Force $SignedHap $OutFile
   Write-Host "== 构建成功（已签名，可直接 hdc install 安装）==" -ForegroundColor Green
   Write-Host "产物路径: $OutFile" -ForegroundColor Green
 } elseif (Test-Path $UnsignedHap) {
-  $OutFile = Join-Path $DistDir "TongJiDaily_V1.0.3-unsigned.hap"
+  $OutFile = Join-Path $DistDir "TongJiDaily_V$AppVersion-unsigned.hap"
   Copy-Item -Force $UnsignedHap $OutFile
   Write-Host "== 构建成功（未签名，需在 DevEco Studio 配置自动签名后安装到真机）==" -ForegroundColor Yellow
   Write-Host "产物路径: $OutFile" -ForegroundColor Yellow
