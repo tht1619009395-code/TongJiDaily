@@ -8,8 +8,13 @@ import BackgroundImage, { presetColor } from '../../utils/BgImageManager';
 import * as tools from '../../utils/tools';
 import canvasAccountStore, { CANVAS_STORE_UPDATED_EVENT } from '../../utils/canvas/CanvasAccountStore';
 import {
-  exportCurrentStoreToJson,
-  importJsonIntoStore
+  BatchTjPreview,
+  DecodedBatchCourse,
+  DecodedBatchUser,
+  exportCurrentStoreWithStats,
+  formatImportSummaryText,
+  importBatchTjWithOptions,
+  parseBatchTjBackup
 } from '../../utils/canvas/CanvasAccountTransfer';
 import {
   CanvasAccount,
@@ -36,6 +41,20 @@ struct CanvasHomePage {
   @State courses: CanvasCourseGroup[] = [];
   @State selectedIds: string[] = [];
   @State allExpanded: boolean = true;
+
+  // 从 BatchTJ 导入弹窗状态
+  @State showBatchTjSheet: boolean = false;
+  @State batchTjInput: string = '';
+  @State batchTjVerifyOnline: boolean = false;
+  @State batchTjImporting: boolean = false;
+  @State batchTjPreview: BatchTjPreview = {
+    valid: false,
+    users: [],
+    courses: [],
+    skippedUsers: 0,
+    errorMessage: ''
+  };
+  @State batchTjStatusHint: string = '';
 
   // 手动添加 Cookie 弹窗状态
   @State showManualAddSheet: boolean = false;
@@ -72,7 +91,7 @@ struct CanvasHomePage {
 
   private toast(msg: string): void {
     try {
-      this.getUIContext().getPromptAction().showToast({ message: msg, duration: 2200 });
+      this.getUIContext().getPromptAction().showToast({ message: msg, duration: 2400 });
     } catch (_e) {
       // ignore
     }
@@ -87,6 +106,163 @@ struct CanvasHomePage {
       const err = error as BusinessError;
       this.toast(`复制失败：${err.message ?? err.code}`);
     }
+  }
+
+  private updateBatchTjInput(raw: string): void {
+    this.batchTjInput = raw;
+    this.batchTjStatusHint = '';
+    if (raw.trim() === '') {
+      this.batchTjPreview = { valid: false, users: [], courses: [], skippedUsers: 0, errorMessage: '' };
+      return;
+    }
+    this.batchTjPreview = parseBatchTjBackup(raw);
+  }
+
+  private openBatchTjImportSheet(): void {
+    this.batchTjInput = '';
+    this.batchTjStatusHint = '';
+    this.batchTjImporting = false;
+    this.batchTjPreview = { valid: false, users: [], courses: [], skippedUsers: 0, errorMessage: '' };
+    this.showBatchTjSheet = true;
+  }
+
+  private async readBatchTjFromClipboard(): Promise<void> {
+    try {
+      const data = await pasteboard.getSystemPasteboard().getData();
+      const text = data.getPrimaryText() ?? '';
+      if (text.trim() === '') {
+        this.batchTjStatusHint = '剪贴板为空，请先在 BatchTJ 中点击「导出」';
+        return;
+      }
+      this.updateBatchTjInput(text);
+      if (!this.batchTjPreview.valid) {
+        this.batchTjStatusHint = this.batchTjPreview.errorMessage;
+      }
+    } catch (error) {
+      const err = error as BusinessError;
+      this.batchTjStatusHint = `读取剪贴板失败（${err.message ?? err.code}），可直接长按粘贴到下方输入框`;
+    }
+  }
+
+  private async readBatchTjFromJsonFile(): Promise<void> {
+    try {
+      const options = new picker.DocumentSelectOptions();
+      options.maxSelectNumber = 1;
+      options.fileSuffixFilters = ['JSON 备份|.json', '文本文件|.txt'];
+      const viewPicker = new picker.DocumentViewPicker(hostContext() as common.UIAbilityContext);
+      const uris: string[] = await viewPicker.select(options);
+      if (uris.length === 0) {
+        return;
+      }
+      const file = fileIo.openSync(uris[0], fileIo.OpenMode.READ_ONLY);
+      let content = '';
+      try {
+        const stat = fileIo.statSync(file.fd);
+        const buf = new ArrayBuffer(stat.size);
+        fileIo.readSync(file.fd, buf);
+        const decoder = util.TextDecoder.create('utf-8');
+        content = decoder.decodeToString(new Uint8Array(buf));
+      } finally {
+        fileIo.closeSync(file);
+      }
+      this.updateBatchTjInput(content);
+      if (!this.batchTjPreview.valid) {
+        this.batchTjStatusHint = this.batchTjPreview.errorMessage;
+      }
+    } catch (error) {
+      const err = error as BusinessError;
+      this.batchTjStatusHint = `读取文件失败：${err.message ?? err.code}`;
+    }
+  }
+
+  private async confirmBatchTjImport(): Promise<void> {
+    if (!this.batchTjPreview.valid || this.batchTjImporting) {
+      return;
+    }
+    this.batchTjImporting = true;
+    this.batchTjStatusHint = this.batchTjVerifyOnline ? '正在并发校验 Cookie 并导入...' : '正在导入账号与课程分组...';
+    const summary = await importBatchTjWithOptions(this.batchTjInput, this.batchTjVerifyOnline);
+    this.batchTjImporting = false;
+    if (summary.errorMessage !== '') {
+      this.batchTjStatusHint = summary.errorMessage;
+      return;
+    }
+    this.refreshData();
+    this.showBatchTjSheet = false;
+    this.toast(formatImportSummaryText(summary));
+  }
+
+  private showExportOptions(): void {
+    const stats = exportCurrentStoreWithStats();
+    if (stats.accountCount === 0) {
+      this.toast('暂无包含有效 Cookie 的账号可导出');
+      return;
+    }
+    this.getUIContext().showActionSheet({
+      title: '导出为 BatchTJ 兼容格式',
+      message: `将导出 ${stats.accountCount} 个账号与 ${stats.courseCount} 个课程分组（与 Android/iOS 版 BatchTJ 完全互通）`,
+      autoCancel: true,
+      sheets: [
+        {
+          title: '复制到剪贴板（推荐）',
+          action: () => {
+            this.copyText(
+              stats.json,
+              `已复制 ${stats.accountCount} 个账号${stats.courseCount > 0 ? `、${stats.courseCount} 个课程分组` : ''}到剪贴板`
+            );
+          }
+        },
+        {
+          title: '保存为 .json 备份文件',
+          action: () => {
+            tools.saveStringToFile(
+              this.getUIContext(),
+              `BatchTJ_Backup_${Date.now()}.json`,
+              'JSON 备份|.json',
+              stats.json
+            );
+          }
+        }
+      ]
+    });
+  }
+
+  private showAddAccountMenu(): void {
+    this.getUIContext().showActionSheet({
+      title: '添加 Canvas 账号',
+      message: '选择添加或迁移方式',
+      autoCancel: true,
+      sheets: [
+        {
+          title: '从 BatchTJ 导出内容导入（支持剪贴板 / JSON 文件）',
+          action: () => this.openBatchTjImportSheet()
+        },
+        {
+          title: '同济统一身份认证登录（支持微信扫码）',
+          action: () => {
+            this.pathStack.pushPath({ name: 'CanvasLogin' });
+          }
+        },
+        {
+          title: '手动粘贴单个 Cookie 或分享链接',
+          action: () => {
+            this.manualHint = '';
+            this.showManualAddSheet = true;
+          }
+        },
+        {
+          title: '新建课程分组',
+          action: () => this.openCreateCourseSheet()
+        },
+        {
+          title: '手动输入课堂签到链接',
+          action: () => {
+            this.manualUrlInput = '';
+            this.showManualUrlSheet = true;
+          }
+        }
+      ]
+    });
   }
 
   private async startQrScanAndSign(): Promise<void> {
@@ -112,7 +288,6 @@ struct CanvasHomePage {
       this.launchBatchSignWithUrl(scanned);
     } catch (error) {
       const err = error as BusinessError;
-      // 用户主动取消扫码不弹错
       if (err.code !== 1000500002) {
         this.toast(`扫码未完成：${err.message ?? err.code}`);
       }
@@ -177,71 +352,6 @@ struct CanvasHomePage {
     this.toast(`已离线保存：${finalName}`);
   }
 
-  private async importFromClipboard(): Promise<void> {
-    try {
-      const data = await pasteboard.getSystemPasteboard().getData();
-      const text = data.getPrimaryText();
-      if (!text || text.trim() === '') {
-        this.toast('剪贴板为空');
-        return;
-      }
-      const summary = importJsonIntoStore(text);
-      if (summary.errorMessage !== '') {
-        this.toast(summary.errorMessage);
-        return;
-      }
-      this.refreshData();
-      this.toast(`导入成功：${summary.importedUsers} 个账号，${summary.importedCourses} 个课程组`);
-    } catch (error) {
-      const err = error as BusinessError;
-      this.toast(`读取剪贴板失败：${err.message ?? err.code}`);
-    }
-  }
-
-  private async importFromJsonFile(): Promise<void> {
-    try {
-      const options = new picker.DocumentSelectOptions();
-      options.maxSelectNumber = 1;
-      options.fileSuffixFilters = ['JSON 备份|.json'];
-      const viewPicker = new picker.DocumentViewPicker(hostContext() as common.UIAbilityContext);
-      const uris: string[] = await viewPicker.select(options);
-      if (uris.length === 0) {
-        return;
-      }
-      const file = fileIo.openSync(uris[0], fileIo.OpenMode.READ_ONLY);
-      let content = '';
-      try {
-        const stat = fileIo.statSync(file.fd);
-        const buf = new ArrayBuffer(stat.size);
-        fileIo.readSync(file.fd, buf);
-        const decoder = util.TextDecoder.create('utf-8');
-        content = decoder.decodeToString(new Uint8Array(buf));
-      } finally {
-        fileIo.closeSync(file);
-      }
-      const summary = importJsonIntoStore(content);
-      if (summary.errorMessage !== '') {
-        this.toast(summary.errorMessage);
-        return;
-      }
-      this.refreshData();
-      this.toast(`文件导入成功：${summary.importedUsers} 个账号，${summary.importedCourses} 个课程组`);
-    } catch (error) {
-      const err = error as BusinessError;
-      this.toast(`文件导入失败：${err.message ?? err.code}`);
-    }
-  }
-
-  private exportToJsonFile(): void {
-    const json = exportCurrentStoreToJson();
-    tools.saveStringToFile(
-      this.getUIContext(),
-      `TongJi_Canvas_Backup_${Date.now()}.json`,
-      'JSON 备份|.json',
-      json
-    );
-  }
-
   private openCreateCourseSheet(): void {
     this.editingCourseId = '';
     this.courseNameInput = '';
@@ -263,6 +373,140 @@ struct CanvasHomePage {
     this.revealCookie = false;
     this.verifyingAccount = false;
     this.showAccountSheet = true;
+  }
+
+  @Builder
+  BatchTjImportSheetBuilder() {
+    Column({ space: 12 }) {
+      Text('在 Android / iOS 版 BatchTJ 点击「导出」后，可一键读取剪贴板、选择 .json 文件，或直接粘贴导出文本（完整兼容 users/courses、旧版数组与分享链接）。')
+        .fontSize(13)
+        .fontColor($r('app.color.transparent_text'))
+        .width('100%')
+
+      Row({ space: 10 }) {
+        Button('读取剪贴板')
+          .height(38)
+          .layoutWeight(1)
+          .fontColor(Color.White)
+          .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
+          .onClick(() => {
+            this.readBatchTjFromClipboard();
+          })
+
+        Button('选择 .json 文件')
+          .buttonStyle(ButtonStyleMode.NORMAL)
+          .height(38)
+          .layoutWeight(1)
+          .onClick(() => {
+            this.readBatchTjFromJsonFile();
+          })
+      }
+      .width('100%')
+
+      TextArea({
+        text: this.batchTjInput,
+        placeholder: '在此粘贴 BatchTJ 导出的 JSON（如 {"users":[...],"courses":[...]}）'
+      })
+        .height(105)
+        .width('100%')
+        .onChange((val: string) => {
+          this.updateBatchTjInput(val);
+        })
+
+      if (this.batchTjPreview.valid) {
+        Column({ space: 6 }) {
+          Row() {
+            Text(`已识别 ${this.batchTjPreview.users.length} 个账号` +
+              (this.batchTjPreview.courses.length > 0 ? `、${this.batchTjPreview.courses.length} 个课程分组` : ''))
+              .fontSize(14)
+              .fontWeight(FontWeight.Bold)
+              .fontColor($r('app.color.green'))
+              .layoutWeight(1)
+            if (this.batchTjPreview.skippedUsers > 0) {
+              Text(`跳过 ${this.batchTjPreview.skippedUsers} 项无效`)
+                .fontSize(12)
+                .fontColor($r('app.color.transparent_text'))
+            }
+          }
+          .width('100%')
+
+          Scroll() {
+            Column({ space: 4 }) {
+              ForEach(this.batchTjPreview.users, (u: DecodedBatchUser, idx: number) => {
+                Row() {
+                  Text(`${idx + 1}. ${u.displayName}`)
+                    .fontSize(13)
+                    .fontWeight(FontWeight.Medium)
+                    .layoutWeight(1)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  Text(maskCookieValue(u.cookieValue))
+                    .fontSize(11)
+                    .fontColor($r('app.color.transparent_text'))
+                }
+                .width('100%')
+              }, (u: DecodedBatchUser, idx: number) => `${idx}_${u.displayName}`)
+
+              if (this.batchTjPreview.courses.length > 0) {
+                Text('课程分组：' + this.batchTjPreview.courses
+                  .map((c: DecodedBatchCourse): string => `${c.name}(${c.members.length}人)`)
+                  .join('、'))
+                  .fontSize(12)
+                  .fontColor(presetColor[BackgroundImage.themeColor].accentColor)
+                  .margin({ top: 4 })
+                  .width('100%')
+              }
+            }
+            .width('100%')
+          }
+          .constraintSize({ maxHeight: 120 })
+          .width('100%')
+        }
+        .padding(12)
+        .width('100%')
+        .borderRadius(12)
+        .backgroundColor($r('app.color.grid_background'))
+      } else if (this.batchTjStatusHint !== '' || this.batchTjPreview.errorMessage !== '') {
+        Text(this.batchTjStatusHint !== '' ? this.batchTjStatusHint : this.batchTjPreview.errorMessage)
+          .fontSize(13)
+          .fontColor($r('app.color.red'))
+          .width('100%')
+      }
+
+      Row() {
+        Column({ space: 2 }) {
+          Text('导入前在线验证 Cookie 有效性')
+            .fontSize(14)
+            .fontWeight(FontWeight.Medium)
+          Text('开启后会联网校验并自动补全 姓名(学号)，关闭则秒速离线导入')
+            .fontSize(11)
+            .fontColor($r('app.color.transparent_text'))
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        Toggle({ type: ToggleType.Switch, isOn: $$this.batchTjVerifyOnline })
+          .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+      }
+      .width('100%')
+      .padding({ top: 2, bottom: 2 })
+
+      Button(this.batchTjImporting
+        ? '正在导入...'
+        : (this.batchTjPreview.valid
+          ? `确认导入（${this.batchTjPreview.users.length} 个账号）`
+          : '请先读取或粘贴 BatchTJ 导出内容'))
+        .height(44)
+        .width('100%')
+        .fontColor(Color.White)
+        .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
+        .enabled(this.batchTjPreview.valid && !this.batchTjImporting)
+        .onClick(() => {
+          this.confirmBatchTjImport();
+        })
+    }
+    .padding(16)
+    .width('100%')
   }
 
   @Builder
@@ -570,8 +814,8 @@ struct CanvasHomePage {
       Column() {
         Scroll() {
           Column({ space: 12 }) {
-            // 顶部状态概览卡片
-            Column({ space: 6 }) {
+            // 顶部状态概览与 BatchTJ 快捷导入栏
+            Column({ space: 10 }) {
               Row() {
                 Text('同济 Canvas 课堂批量签到')
                   .fontSize(17)
@@ -584,14 +828,42 @@ struct CanvasHomePage {
               }
               .width('100%')
 
-              Text('所有 _canvas_middle_session 均加密保存在本机，批量签到采用独立无状态并发请求，杜绝跨账号串 Cookie。')
+              Text('支持直接导入 Android/iOS 版 BatchTJ 导出的账号与课程分组，独立并发直连签到，杜绝跨账号串 Cookie。')
                 .fontSize(12)
                 .fontColor($r('app.color.transparent_text'))
                 .width('100%')
+
+              Row({ space: 8 }) {
+                Button('从 BatchTJ 导入')
+                  .height(34)
+                  .fontSize(13)
+                  .layoutWeight(1.3)
+                  .fontColor(Color.White)
+                  .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
+                  .onClick(() => this.openBatchTjImportSheet())
+
+                Button('导出备份')
+                  .buttonStyle(ButtonStyleMode.NORMAL)
+                  .height(34)
+                  .fontSize(13)
+                  .layoutWeight(0.9)
+                  .onClick(() => this.showExportOptions())
+
+                Button('输入链接')
+                  .buttonStyle(ButtonStyleMode.NORMAL)
+                  .height(34)
+                  .fontSize(13)
+                  .layoutWeight(0.9)
+                  .onClick(() => {
+                    this.manualUrlInput = '';
+                    this.showManualUrlSheet = true;
+                  })
+              }
+              .width('100%')
             }
             .padding(14)
             .width('100%')
-            .borderRadius(18)
+            .borderRadius(16)
             .backgroundColor($r('app.color.grid_background'))
 
             // 课程分组区
@@ -599,8 +871,9 @@ struct CanvasHomePage {
               Column({ space: 8 }) {
                 Row() {
                   Text('课程分组')
-                    .fontSize(15)
-                    .fontWeight(FontWeight.Bold)
+                    .fontSize(14)
+                    .fontColor($r('app.color.transparent_text'))
+                    .fontWeight(FontWeight.Medium)
                     .layoutWeight(1)
                   Button('新建分组')
                     .buttonStyle(ButtonStyleMode.TEXTUAL)
@@ -649,13 +922,13 @@ struct CanvasHomePage {
                   }
                   .width('100%')
                   .padding({ left: 10, right: 10, top: 8, bottom: 8 })
-                  .borderRadius(14)
+                  .borderRadius(12)
                   .backgroundColor($r('app.color.normal_background'))
                 }, (course: CanvasCourseGroup) => `${course.id}_${course.memberIds.length}_${this.selectedIds.length}`)
               }
               .padding(14)
               .width('100%')
-              .borderRadius(18)
+              .borderRadius(16)
               .backgroundColor($r('app.color.grid_background'))
             }
 
@@ -663,8 +936,9 @@ struct CanvasHomePage {
             Column({ space: 8 }) {
               Row() {
                 Text(`全部人员 (${this.accounts.length})`)
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Bold)
+                  .fontSize(14)
+                  .fontColor($r('app.color.transparent_text'))
+                  .fontWeight(FontWeight.Medium)
                   .layoutWeight(1)
                   .onClick(() => {
                     this.allExpanded = !this.allExpanded;
@@ -688,16 +962,35 @@ struct CanvasHomePage {
               .width('100%')
 
               if (this.accounts.length === 0) {
-                Column({ space: 8 }) {
+                Column({ space: 10 }) {
                   Text('尚未添加 Canvas 账号')
                     .fontSize(15)
                     .fontWeight(FontWeight.Medium)
-                  Text('点击下方「登录添加」通过同济统一身份认证（支持微信扫码）自动抓取登录态，或通过右上角菜单导入 Android/iOS 备份。')
+                  Text('你可以直接导入 BatchTJ 导出的 JSON / 剪贴板数据，或通过同济统一身份认证登录添加。')
                     .fontSize(13)
                     .fontColor($r('app.color.transparent_text'))
                     .textAlign(TextAlign.Center)
+
+                  Row({ space: 10 }) {
+                    Button('从 BatchTJ 导入')
+                      .height(38)
+                      .layoutWeight(1)
+                      .fontColor(Color.White)
+                      .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
+                      .onClick(() => this.openBatchTjImportSheet())
+
+                    Button('统一认证登录')
+                      .buttonStyle(ButtonStyleMode.NORMAL)
+                      .height(38)
+                      .layoutWeight(1)
+                      .onClick(() => {
+                        this.pathStack.pushPath({ name: 'CanvasLogin' });
+                      })
+                  }
+                  .width('100%')
+                  .margin({ top: 4 })
                 }
-                .padding({ top: 20, bottom: 20, left: 12, right: 12 })
+                .padding({ top: 16, bottom: 16, left: 8, right: 8 })
                 .width('100%')
               } else if (this.allExpanded) {
                 ForEach(this.accounts, (acc: CanvasAccount) => {
@@ -743,14 +1036,14 @@ struct CanvasHomePage {
                   }
                   .width('100%')
                   .padding({ left: 10, right: 10, top: 8, bottom: 8 })
-                  .borderRadius(14)
+                  .borderRadius(12)
                   .backgroundColor($r('app.color.normal_background'))
                 }, (acc: CanvasAccount) => `${acc.id}_${acc.displayName}_${acc.pinned}_${this.selectedIds.includes(acc.id)}`)
               }
             }
             .padding(14)
             .width('100%')
-            .borderRadius(18)
+            .borderRadius(16)
             .backgroundColor($r('app.color.grid_background'))
           }
           .padding({ left: 12, right: 12, top: 8, bottom: 16 })
@@ -761,17 +1054,15 @@ struct CanvasHomePage {
 
         // 底部悬浮操作栏（Floating Dock）
         Row({ space: 10 }) {
-          Button('登录添加')
+          Button('添加 / 导入')
             .buttonStyle(ButtonStyleMode.NORMAL)
             .height(44)
             .layoutWeight(1)
-            .onClick(() => {
-              this.pathStack.pushPath({ name: 'CanvasLogin' });
-            })
+            .onClick(() => this.showAddAccountMenu())
 
           Button(`一键扫码签到 (${this.selectedIds.length})`)
             .height(44)
-            .layoutWeight(2)
+            .layoutWeight(1.8)
             .fontColor(Color.White)
             .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
             .onClick(() => {
@@ -785,6 +1076,11 @@ struct CanvasHomePage {
       }
       .width('100%')
       .height('100%')
+      .bindSheet($$this.showBatchTjSheet, this.BatchTjImportSheetBuilder(), {
+        detents: [SheetSize.LARGE],
+        preferType: SheetType.CENTER,
+        title: { title: '从 BatchTJ 导入账号', subtitle: '支持剪贴板 / JSON 文件 / 分享链接' }
+      })
       .bindSheet($$this.showManualAddSheet, this.ManualAddSheetBuilder(), {
         detents: [SheetSize.MEDIUM, SheetSize.LARGE],
         preferType: SheetType.CENTER,
@@ -812,6 +1108,11 @@ struct CanvasHomePage {
     })
     .menus([
       {
+        value: '从 BatchTJ 导入',
+        icon: $r('app.media.checkmark_clipboard'),
+        action: (): void => this.openBatchTjImportSheet()
+      },
+      {
         value: '签到历史',
         icon: $r('app.media.list_square_bill'),
         action: (): void => {
@@ -821,56 +1122,7 @@ struct CanvasHomePage {
       {
         value: '更多操作',
         icon: $r('app.media.more'),
-        action: (): void => {
-          this.showManualAddSheet = true;
-        }
-      }
-    ])
-    .toolbarConfiguration([
-      {
-        value: '签到历史',
-        icon: $r('app.media.list_square_bill'),
-        action: (): void => {
-          this.pathStack.pushPath({ name: 'CanvasHistory' });
-        }
-      },
-      {
-        value: '粘贴Cookie',
-        icon: $r('app.media.doc_plaintext_and_pencil'),
-        action: (): void => {
-          this.manualHint = '';
-          this.showManualAddSheet = true;
-        }
-      },
-      {
-        value: '课程分组',
-        icon: $r('app.media.sort'),
-        action: (): void => this.openCreateCourseSheet()
-      },
-      {
-        value: '输入链接',
-        icon: $r('app.media.browser'),
-        action: (): void => {
-          this.manualUrlInput = '';
-          this.showManualUrlSheet = true;
-        }
-      },
-      {
-        value: '导入/导出',
-        icon: $r('app.media.share'),
-        action: (): void => {
-          this.getUIContext().showActionSheet({
-            title: '跨平台备份（兼容 Android/iOS TongJi_Canvas）',
-            message: '可与 Android/iOS 客户端无缝互通账号与课程分组',
-            autoCancel: true,
-            sheets: [
-              { title: '导出 JSON 到剪贴板', action: () => { this.copyText(exportCurrentStoreToJson(), '已复制备份 JSON 到剪贴板'); } },
-              { title: '从剪贴板导入 JSON', action: () => { this.importFromClipboard(); } },
-              { title: '导出为 .json 文件', action: () => { this.exportToJsonFile(); } },
-              { title: '从 .json 文件导入', action: () => { this.importFromJsonFile(); } }
-            ]
-          });
-        }
+        action: (): void => this.showAddAccountMenu()
       }
     ])
     .backButtonIcon($r('app.media.close'))

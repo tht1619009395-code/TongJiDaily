@@ -68,3 +68,14 @@
   - 新增 `scripts/generate_tj_icons.mjs`，生成 34 组浅色（`#0B4EA2`）与深色（`#64A8FF`）同济蓝矢量图标。
 - **同济工作台 6 大分区服务**：
   - 重写 `Links.ets` 为 6 大分区：**快捷工具**（原生 Canvas 签到、本地课表、考试倒计时、待办与作业、机考自测）、**教学服务**（1 系统、Canvas、学生课表、课程成绩、考试安排、评教评学、四六级成绩、我的体锻、离校申请、电子证明、补办学生证、本科生院/研究生院）、**信息化服务**（同济同学、一卡通、自习教室查询、同济邮箱、5G专网/VPN、同济消息中心、同济云盘、统一身份认证、软件与镜像）、**图书资源服务**（书目查询、空间预约、我的图书、同心汇采）、**学工与行政服务**（成长档案、就业应用、创新创业、卓越星、济晓舍、师生出国境、一网通办）、**生活与实验服务**（体育场馆预约、班车预约、校医院/疫苗、实验室预约、校园地图、学习与计算工具）。
+
+---
+
+## V1.0.5 — 支持从 BatchTJ 导出账号一键导入（含实时预览与在线校验）
+
+- **BatchTJ 全格式容错解析** (`entry/src/main/ets/utils/canvas/CanvasAccountTransfer.ets`、`CanvasAccountStore.ets`):
+  - 新增 `parseBatchTjBackup()` 与 `importBatchTjWithOptions()`：完整兼容 Android/iOS BatchTJ 导出的 `{ users, courses }`、旧版数组 `[{ displayName|name, accessToken|token }]`、单条对象以及 `handsome.eu.org` 分享链接；自动清理 UTF-8 BOM 与聊天转发夹带的前后说明文字。
+  - 新增 `mergeCourseMembers()`：课程分组导入时自动合并已有成员而非覆盖；支持可选并发在线校验 Cookie 并自动补全 `姓名(学号)`，精确统计新增/更新/跳过/校验失败数量。
+- **醒目易用的导入界面** (`entry/src/main/ets/pages/canvas/CanvasHomePage.ets`):
+  - 在 Canvas 签到页顶部快捷栏、空状态卡片、顶栏图标及底部「添加 / 导入」菜单均提供直达「从 BatchTJ 导入」的入口。
+  - 新增专用 BatchTJ 导入面板：支持一键读取剪贴板、选择 `.json/.txt` 文件、直接粘贴文本框，实时展示待导入账号和课程分组预览，一键确认导入。

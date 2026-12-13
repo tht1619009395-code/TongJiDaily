@@ -279,6 +279,48 @@ class CanvasAccountStore {
     return undefined;
   }
 
+  /** 判断账号是否已存在（按学号 / Cookie / 名称匹配） */
+  hasMatchingAccount(displayName: string, rawCookie: string, studentId: string = ''): boolean {
+    this.ensureLoaded();
+    const normalizedCookie = normalizeCanvasCookie(rawCookie);
+    const trimmedName = displayName.trim();
+    const trimmedSid = studentId.trim();
+    for (let i = 0; i < this.accounts.length; i++) {
+      const acc = this.accounts[i];
+      if (trimmedSid !== '' && acc.studentId !== '' && acc.studentId === trimmedSid) {
+        return true;
+      }
+      if (normalizedCookie !== '' && this.getCookie(acc.id) === normalizedCookie) {
+        return true;
+      }
+      if (trimmedName !== '' && acc.displayName === trimmedName) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** 按名称合并课程分组成员（保留已有成员，用于 BatchTJ 备份导入不覆盖旧数据） */
+  mergeCourseMembers(name: string, memberIds: string[]): CanvasCourseGroup {
+    this.ensureLoaded();
+    const trimmed = name.trim() !== '' ? name.trim() : '未命名课程组';
+    const validIds = memberIds.filter((id: string): boolean => this.findAccountById(id) !== undefined);
+    for (let i = 0; i < this.courses.length; i++) {
+      if (this.courses[i].name === trimmed) {
+        const merged = this.courses[i].memberIds.slice();
+        for (let j = 0; j < validIds.length; j++) {
+          if (!merged.includes(validIds[j])) {
+            merged.push(validIds[j]);
+          }
+        }
+        this.courses[i].memberIds = merged;
+        this.persistMetadata();
+        return this.courses[i];
+      }
+    }
+    return this.createOrUpdateCourse(trimmed, validIds);
+  }
+
   /** 新增或按学号 / Cookie / 名称去重更新账号，默认自动勾选 */
   addOrUpdateAccount(displayName: string, rawCookie: string, studentId: string = '', verified: boolean = false): CanvasAccount {
     this.ensureLoaded();

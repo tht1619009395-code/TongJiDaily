@@ -399,6 +399,22 @@
     {
       "name": "version_v1_0_4_fix",
       "value": "\u2460 优化 build.ps1 自动读取 app.json5 版本号并输出对应版本的 HAP 产物。"
+    },
+    {
+      "name": "version_v1_0_5_date",
+      "value": "\uDB81\uDEC4 V1.0.5 (1.0.5)  |  支持从 BatchTJ 一键导入账号与课程分组"
+    },
+    {
+      "name": "version_v1_0_5_extra",
+      "value": "全面打通 Android/iOS 版 BatchTJ 导出账号导入流程，支持实时预览与可选在线校验。"
+    },
+    {
+      "name": "version_v1_0_5_feat",
+      "value": "\u2460 在 Canvas 签到主页、空状态卡片、顶栏与底部添加菜单均新增醒目的「从 BatchTJ 导入」入口。\n\u2461 全新 BatchTJ 导入面板：支持一键读取剪贴板、选择 .json/.txt 文件、直接粘贴文本，实时预览即将导入的账号列表与课程分组。\n\u2462 兼容 Android/iOS BatchTJ 标准 {users, courses}、旧版数组、单账号对象、handsome.eu.org 分享链接，并自动剥离聊天转发杂项与 BOM。\n\u2463 新增「导入前在线验证 Cookie」开关（自动补全 姓名(学号)），课程分组导入采用合并模式不覆盖原有成员。"
+    },
+    {
+      "name": "version_v1_0_5_fix",
+      "value": "\u2460 优化导出备份逻辑，自动跳过空 Cookie 账号，精确汇报新增/更新/合并数量。"
     }
   ]
 }

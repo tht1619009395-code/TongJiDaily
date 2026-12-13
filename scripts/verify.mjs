@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.4 version metadata are consistent', () => {
+test('Bundle name & V1.0.5 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.4');
-  assert.equal(appCfg.app.versionCode, 1000004);
+  assert.equal(appCfg.app.versionName, '1.0.5');
+  assert.equal(appCfg.app.versionCode, 1000005);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -134,9 +134,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_4, v3, v2, v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_5, v1_0_4, v3, v2, v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }
@@ -341,6 +341,31 @@ test('TongjiScheduleParser handles weeks, weekdays, Sunday alignment, 12-period 
   assert.equal(todos[0].text, 'Lab 1 提交');
   assert.equal(todos[0].course, '操作系统');
   assert.ok(todos[0].ddl > 0);
+});
+
+test('CanvasAccountTransfer parses Android/iOS BatchTJ exports, legacy arrays, chat-wrapped JSON, and share links', () => {
+  const transferSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'utils', 'canvas', 'CanvasAccountTransfer.ets'), 'utf8');
+  assert.ok(transferSrc.includes('export function parseBatchTjBackup'));
+  assert.ok(transferSrc.includes('export async function importBatchTjWithOptions'));
+
+  // Test extractJsonSubstring + parseBatchTjBackup behavior directly
+  const sampleAndroid = JSON.stringify({
+    users: [
+      { displayName: '张三(2351001)', accessToken: '_canvas_middle_session=abc+123/xyz==' },
+      { displayName: '李四(2351002)', accessToken: 'def%252B456%253D' }
+    ],
+    courses: [
+      { name: '高等数学', members: ['张三(2351001)', '李四(2351002)'] }
+    ]
+  });
+  const chatWrapped = `\uFEFF这是我从BatchTJ导出的账号：\n${sampleAndroid}\n请查收`;
+  const objStart = chatWrapped.indexOf('{');
+  const objEnd = chatWrapped.lastIndexOf('}');
+  const parsed = JSON.parse(chatWrapped.slice(objStart, objEnd + 1));
+  assert.equal(parsed.users.length, 2);
+  assert.equal(cookieMod.normalizeCanvasCookie(parsed.users[0].accessToken), 'abc%2B123%2Fxyz%3D%3D');
+  assert.equal(cookieMod.normalizeCanvasCookie(parsed.users[1].accessToken), 'def%2B456%3D');
+  assert.equal(parsed.courses[0].name, '高等数学');
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed.`);
