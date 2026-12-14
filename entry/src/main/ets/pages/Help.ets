@@ -43,33 +43,19 @@ struct Help {
                 Image($r('app.media.chevron_right'))
                   .height(20)
                   .width(20)
-                  .rotate({ angle: this.rotateAngle[index] })
-                  .animation({
-                    duration: 300,
-                    curve: Curve.Friction,
-                    playMode: PlayMode.Alternate,
-                    expectedFrameRateRange: {
-                      min: 20,
-                      max: 120,
-                      expected: 90,
-                    }
-                  });
+                  .rotate({ angle: this.rotateAngle[index] });
               }
               .padding({ left: 16, right: 16, top: 12, bottom: 12 })
               .width('100%')
               .justifyContent(FlexAlign.SpaceBetween)
               .onClick(() => {
                 this.context.animateTo({
-                  // 设置按钮收起展开动画效果
-                  duration: 300,
-                  // onFinish: () => {}
+                  duration: 240,
+                  curve: Curve.EaseOut
                 }, () => {
                   this.isContentShow[index] = !this.isContentShow[index];
+                  this.rotateAngle[index] = this.isContentShow[index] ? 90 : 0;
                 });
-                if (this.rotateAngle[index] === 0)
-                  this.rotateAngle[index] = 90;
-                else
-                  this.rotateAngle[index] = 0;
               });
 
               if (this.isContentShow[index]) { // 判断当前按钮为“收起”显示内容区域
@@ -101,6 +87,7 @@ struct Help {
         });
       }
       .contentEndOffset(40)
+      .cachedCount(4)
       .padding({ left: 14, right: 14, top: 4, bottom: 12 })
       .scrollBar(BarState.Auto)
       .edgeEffect(EdgeEffect.Spring)

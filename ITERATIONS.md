@@ -242,3 +242,14 @@
 - **「帮助」页面布局修复** (`entry/src/main/ets/pages/Help.ets`):
   - 移除 `List` 上 `width('100%') + margin({ left: 12, right: 12 })` 导致的卡片右侧溢出裁切问题。
   - 标题文本补齐 `layoutWeight(1)` 避免长标题将右侧箭头挤出卡片，并补充底部安全区扩展与弹性回弹。
+
+---
+
+## V1.0.20 — 二级页面壁纸 0ms 秒开防掉帧优化 + 精简锁定晶莹通透参数
+
+- **共享内存 `PixelMap` 预解码零延迟引擎** (`BgImageManager.ets`、`NavWallpaperBackdrop.ets`、`Index.ets`、`ThemeSetting.ets`):
+  - 启动及换图时将静态壁纸一次性下采样预解码至最长边 ≤ 1440px 的共享内存 `image.PixelMap`（动图自动回退 URI 播放动画），主页与所有 `NavDestination` 子页面统一绑定 `BackgroundImage.displayPic` + `.syncLoad(true)`。
+  - 彻底消除打开「帮助」「存储空间管理」等二级页面时重复从磁盘解码大图造成的短暂空白无背景与切页掉帧卡顿，实现 0ms 首帧直出与 120fps 流畅过渡。
+- **锁定精修最佳晶莹通透参数并简化「个性化外观」UI** (`BgImageManager.ets`、`ThemeSetting.ets`、`Help.ets`):
+  - 移除冗余的 4 档预设按钮与多组滑块，直接锁定最佳观感组合：**卡片通透度 30%（`0.70` 晶莹玻璃底色） / 无模糊 / 基础亮度 87% / 深色模式自动降亮**，并以简洁的参数胶囊展示。
+  - 取消子页面标题栏的 GPU 实时模糊（彻底消除顶部暗蓝/灰紫横条与切页渲染开销），改为与卡片高度统一的清透玻璃标题栏（浅色 `#B8FFFFFF` / 深色 `#C20E192B`）与 `0.85vp` 晶莹高光玻璃边框。

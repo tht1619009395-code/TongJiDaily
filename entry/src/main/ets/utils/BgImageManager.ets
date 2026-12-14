@@ -12,6 +12,11 @@ export const IMMERSION_WEAK: number = 0;
 export const IMMERSION_BALANCED: number = 1;
 export const IMMERSION_STRONG: number = 2;
 
+// 锁定并优化后的自定义壁纸渲染参数（30% 通透度 / 无模糊 / 87% 基础亮度 / 深色模式自动降亮）
+export const WALLPAPER_CARD_OPACITY: number = 0.70;
+export const WALLPAPER_BASE_BRIGHTNESS: number = 0.87;
+const WALLPAPER_MAX_LONG_EDGE: number = 1440;
+
 export interface iPresetColor {
   lightBgColor: string;
   darkBgColor: string;
@@ -223,21 +228,29 @@ export const customPresetIndex: number = presetColor.length - 1;
 @ObservedV2
 class BackgroundImage {
   @Trace pic: ResourceStr | undefined = undefined;
+  @Trace picPixelMap: image.PixelMap | undefined = undefined;
+  private cachedPixelMapPath: string = '';
+  private decodingPixelMapPath: string = '';
   @Trace showImage: boolean = false; // 是否展示
   @Trace imgPath: string = ''; // 图片路径
   basicDir: string = '/data/storage/el2/base/files';
   @Trace blurLevel: BlurStyle | undefined = undefined;
-  @Trace opacityLevel: number = 0.52;
-  @Trace backgroundBlur: boolean = true; // 兼容旧配置键
+  @Trace opacityLevel: number = WALLPAPER_CARD_OPACITY;
+  @Trace backgroundBlur: boolean = false;
   @Trace themeColor: number = 0;
-  @Trace autoDecBright: boolean = true; // 深色模式自动降低背景亮度
-  @Trace brightness: number = 1;
-  @Trace effectiveBrightness: number = 1; // 实际显示亮度，深色模式自动调节后可能小于手动亮度
+  @Trace autoDecBright: boolean = true; // 深色模式自动降低背景亮度（常驻开启）
+  @Trace brightness: number = WALLPAPER_BASE_BRIGHTNESS;
+  @Trace effectiveBrightness: number = WALLPAPER_BASE_BRIGHTNESS; // 实际显示亮度，深色模式自动调节后可能小于基础亮度
   @Trace avgBrightness: number = -1; // 图片平均亮度（0-255），-1表示未测量
   @Trace darkMode: boolean = false; // 是否处于深色模式，init/syncDarkMode时确定
   @Trace colorMode: number = ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
   @Trace immersionLevel: number = IMMERSION_BALANCED; // 沉浸光感强度：0弱 / 1均衡 / 2强
   @Trace particleEnabled: boolean = true; // 鸿蒙原生粒子特效开关
+
+  /** 供全应用 Image 直接绑定的壁纸数据源：优先复用已预解码到内存的 PixelMap（0ms 同步渲染、零卡顿） */
+  get displayPic(): image.PixelMap | ResourceStr | undefined {
+    return this.picPixelMap ?? this.pic;
+  }
 
   private toAlphaColor(alpha: number, rgbHex: string): string {
     const clamped = Math.max(0.06, Math.min(0.96, alpha));
@@ -246,12 +259,14 @@ class BackgroundImage {
     return `#${hex}${rgbHex}`;
   }
 
-  /** 全局卡片底色：未设背景图时为标准主题白/深灰；启用背景图后转为通透液态毛玻璃底色 */
+  /** 全局卡片底色：未设背景图时为标准主题白/深灰；启用壁纸后采用 30% 晶莹通透玻璃底色 */
   get cardBgColor(): ResourceColor {
     if (!this.showImage) {
       return $r('app.color.grid_background');
     }
-    return this.toAlphaColor(this.opacityLevel, this.darkMode ? '101A2C' : 'FFFFFF');
+    return this.darkMode
+      ? this.toAlphaColor(Math.min(0.80, this.opacityLevel + 0.04), '0E192B')
+      : this.toAlphaColor(this.opacityLevel, 'FFFFFF');
   }
 
   /** 二级嵌套卡片底色（工作台 Bento 小格 / 外观选项格） */
@@ -259,7 +274,9 @@ class BackgroundImage {
     if (!this.showImage) {
       return this.darkMode ? '#16243A' : '#F4F8FF';
     }
-    return this.toAlphaColor(Math.max(0.14, this.opacityLevel * 0.65), this.darkMode ? '182842' : 'FFFFFF');
+    return this.darkMode
+      ? this.toAlphaColor(0.56, '16243A')
+      : this.toAlphaColor(0.52, 'FFFFFF');
   }
 
   /** 卡片内浅色信息区底色（状态栏 / 提示条 / 分组内框） */
@@ -267,38 +284,31 @@ class BackgroundImage {
     if (!this.showImage) {
       return $r('app.color.normal_background');
     }
-    return this.toAlphaColor(Math.max(0.12, this.opacityLevel * 0.48), this.darkMode ? '0D1524' : 'FFFFFF');
+    return this.darkMode
+      ? this.toAlphaColor(0.46, '0D1524')
+      : this.toAlphaColor(0.42, 'FFFFFF');
   }
 
-  /** 卡片毛玻璃模糊等级：仅在开启自定义背景且模糊非 NONE 时启用 */
+  /** 卡片模糊等级：固定无模糊以保持壁纸清晰与 120fps 丝滑流畅 */
   get cardBlurStyle(): BlurStyle | undefined {
-    if (!this.showImage || this.blurLevel === undefined || this.blurLevel === BlurStyle.NONE) {
-      return undefined;
-    }
-    return this.blurLevel;
+    return undefined;
   }
 
-  /** 子页面标题栏毛玻璃等级：开启壁纸后至少保留超薄磨砂，防止滚动内容与标题文字重影 */
+  /** 子页面标题栏模糊等级：取消实时 GPU 模糊，改用清透玻璃底色彻底消除顶部暗色横条与切页掉帧 */
   get titleBarBlurStyle(): BlurStyle | undefined {
-    if (!this.showImage) {
-      return undefined;
-    }
-    if (this.blurLevel === undefined || this.blurLevel === BlurStyle.NONE) {
-      return BlurStyle.COMPONENT_ULTRA_THIN;
-    }
-    return this.blurLevel;
+    return undefined;
   }
 
-  /** 液态玻璃高光细描边颜色（提升毛玻璃卡片在多彩壁纸上的边界立体感） */
+  /** 晶莹玻璃高光细描边颜色（提升 30% 通透卡片在多彩壁纸上的边界清晰度） */
   get cardBorderColor(): ResourceColor {
     if (!this.showImage) {
       return Color.Transparent;
     }
-    return this.darkMode ? '#33FFFFFF' : '#85FFFFFF';
+    return this.darkMode ? '#3DFFFFFF' : '#CCFFFFFF';
   }
 
   get cardBorderWidth(): number {
-    return this.showImage ? 0.8 : 0;
+    return this.showImage ? 0.85 : 0;
   }
 
   /** 子页面（NavDestination）不透明底色：开启壁纸时与 NavWallpaperBackdrop 配合彻底隔离下层页面 */
@@ -306,8 +316,12 @@ class BackgroundImage {
     return this.showImage ? $r('app.color.pure_white_or_black') : $r('app.color.normal_background');
   }
 
+  /** 子页面标题栏底色：开启壁纸后使用与卡片统一的晶莹通透底色，兼顾滚动清晰度与视觉一体感 */
   get navTitleBgColor(): ResourceColor {
-    return this.showImage ? Color.Transparent : this.titleBackgroundColor;
+    if (!this.showImage) {
+      return this.titleBackgroundColor;
+    }
+    return this.darkMode ? '#C20E192B' : '#B8FFFFFF';
   }
 
   getHdsMaterialLevel(): hdsMaterial.MaterialLevel {
@@ -395,27 +409,103 @@ class BackgroundImage {
    */
   syncDarkMode(context: Context) {
     this.darkMode = resolveDarkMode(this.colorMode, context);
+    if (this.showImage) {
+      this.effectiveBrightness = this.brightness * this.autoBrightFactor(this.avgBrightness, true);
+    }
   }
 
   /**
-   * 依据当前字段值与持久化设置重算显示状态（图片、模糊/透明互斥、有效亮度）。
-   * 启动初始化与设置热更新共用：热更新前需先持久化并同步字段值
+   * 依据当前字段值重算显示状态并预解码屏幕尺寸 PixelMap，消除二级页面切入时的白屏延迟与掉帧。
    */
   refreshDisplay() {
-    if (this.showImage) {
+    if (this.showImage && this.imgPath !== '') {
       this.pic = fileUri.getUriFromPath(this.imgPath);
-      const savedBlur = UnifiedPreferences.getNumberSync('BlurLevel', BlurStyle.COMPONENT_THIN);
-      this.blurLevel = savedBlur === BlurStyle.NONE ? undefined : savedBlur;
-      const savedOpacity = UnifiedPreferences.getNumberSync('OpacityLevel', 52);
-      // 兼容旧版默认 100% 不透明存储值：开启自定义背景时钳制在通透玻璃区间 [15%, 88%]
-      const clampedOpacity = savedOpacity >= 95 ? 52 : Math.max(15, Math.min(88, savedOpacity));
-      this.opacityLevel = clampedOpacity / 100;
-      this.brightness = UnifiedPreferences.getNumberSync('BackgroundBrightness', 92) / 100;
-      this.effectiveBrightness = this.brightness * this.autoBrightFactor(this.avgBrightness, this.autoDecBright);
+      this.blurLevel = undefined;
+      this.backgroundBlur = false;
+      this.opacityLevel = WALLPAPER_CARD_OPACITY;
+      this.autoDecBright = true;
+      this.brightness = WALLPAPER_BASE_BRIGHTNESS;
+      this.effectiveBrightness = this.brightness * this.autoBrightFactor(this.avgBrightness, true);
+      void this.preloadWallpaperPixelMap(this.imgPath);
     } else {
       this.pic = undefined;
+      this.releaseWallpaperPixelMap();
       this.blurLevel = undefined;
       this.opacityLevel = 1;
+    }
+  }
+
+  private releaseWallpaperPixelMap(): void {
+    const oldPm = this.picPixelMap;
+    this.picPixelMap = undefined;
+    this.cachedPixelMapPath = '';
+    this.decodingPixelMapPath = '';
+    if (oldPm !== undefined) {
+      setTimeout(() => {
+        oldPm.release().catch(() => {});
+      }, 600);
+    }
+  }
+
+  /**
+   * 将静态壁纸预解码为适配手机屏幕分辨率的共享 PixelMap（最长边 <= 1440px）。
+   * 若为动图（frameCount > 1）则保留 URI 播放动画。
+   */
+  async preloadWallpaperPixelMap(filePath: string): Promise<void> {
+    if (filePath === '' || !this.showImage) {
+      return;
+    }
+    if (this.cachedPixelMapPath === filePath && this.picPixelMap !== undefined) {
+      return;
+    }
+    if (this.decodingPixelMapPath === filePath) {
+      return;
+    }
+    this.decodingPixelMapPath = filePath;
+    let imageSource: image.ImageSource | undefined = undefined;
+    try {
+      imageSource = image.createImageSource(filePath);
+      const frameCount = await imageSource.getFrameCount();
+      if (frameCount > 1) {
+        // 动图直接走 fileUri，确保动画正常播放
+        if (this.decodingPixelMapPath === filePath) {
+          this.releaseWallpaperPixelMap();
+          this.cachedPixelMapPath = filePath;
+        }
+        return;
+      }
+      const info = await imageSource.getImageInfo();
+      const srcW = Math.max(1, info.size.width);
+      const srcH = Math.max(1, info.size.height);
+      const longEdge = Math.max(srcW, srcH);
+      const scale = longEdge > WALLPAPER_MAX_LONG_EDGE ? (WALLPAPER_MAX_LONG_EDGE / longEdge) : 1;
+      const targetW = Math.max(1, Math.round(srcW * scale));
+      const targetH = Math.max(1, Math.round(srcH * scale));
+      const newPm = await imageSource.createPixelMap({
+        desiredSize: { width: targetW, height: targetH },
+        desiredPixelFormat: image.PixelMapFormat.RGBA_8888
+      });
+      if (this.showImage && this.imgPath === filePath) {
+        const oldPm = this.picPixelMap;
+        this.picPixelMap = newPm;
+        this.cachedPixelMapPath = filePath;
+        if (oldPm !== undefined && oldPm !== newPm) {
+          setTimeout(() => {
+            oldPm.release().catch(() => {});
+          }, 600);
+        }
+      } else {
+        newPm.release().catch(() => {});
+      }
+    } catch (error) {
+      console.error(`Preload wallpaper PixelMap failed: ${JSON.stringify(error)}`);
+    } finally {
+      if (this.decodingPixelMapPath === filePath) {
+        this.decodingPixelMapPath = '';
+      }
+      if (imageSource !== undefined) {
+        imageSource.release().catch(() => {});
+      }
     }
   }
 
@@ -454,6 +544,7 @@ class BackgroundImage {
     this.imgPath = '';
     this.showImage = false;
     this.avgBrightness = -1;
+    this.releaseWallpaperPixelMap();
     UnifiedPreferences.putSync('ImagePath', '', false);
     UnifiedPreferences.putSync('ShowImage', false, false);
     UnifiedPreferences.putSync('ImageAvgBrightness', -1, false);

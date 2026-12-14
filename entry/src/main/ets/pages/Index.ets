@@ -1716,12 +1716,14 @@ struct Index {
   build() {
     Stack() {
       if (BackgroundImage.showImage)
-        Image(BackgroundImage.pic)
+        Image(BackgroundImage.displayPic)
           .height('100%')
           .width('100%')
           .objectFit(ImageFit.Cover)
+          .syncLoad(BackgroundImage.picPixelMap !== undefined)
+          .interpolation(ImageInterpolation.Low)
+          .draggable(false)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
-          .autoResize(true)
           .opacity(BackgroundImage.effectiveBrightness)
 
       // 鸿蒙原生沉浸光感与星光微粒底层（延伸至状态栏顶部且位于主内容卡片之后，无缝衔接状态栏、不遮挡卡片）

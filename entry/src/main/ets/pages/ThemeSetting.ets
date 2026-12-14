@@ -9,7 +9,9 @@ import BackgroundImage, {
   IMMERSION_STRONG,
   IMMERSION_WEAK,
   presetColor,
-  resolveDarkMode
+  resolveDarkMode,
+  WALLPAPER_BASE_BRIGHTNESS,
+  WALLPAPER_CARD_OPACITY
 } from '../utils/BgImageManager';
 import { ImmersiveAtmosphere } from '../view/ImmersiveAtmosphere';
 import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
@@ -35,13 +37,6 @@ interface AppearanceOption {
   icon: Resource;
 }
 
-interface GlassPreset {
-  name: string;
-  opacity: number;
-  blurStep: number;
-  brightness: number;
-}
-
 const IMMERSION_OPTIONS: ImmersionOption[] = [
   { level: IMMERSION_WEAK, label: '弱', desc: '轻柔省电' },
   { level: IMMERSION_BALANCED, label: '均衡', desc: '柔和舒适' },
@@ -54,73 +49,11 @@ const APPEARANCE_OPTIONS: AppearanceOption[] = [
   { mode: ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET, label: '跟随系统', icon: $r('app.media.follow_system') }
 ];
 
-const GLASS_PRESETS: GlassPreset[] = [
-  { name: '晶莹全透', opacity: 26, blurStep: 0, brightness: 96 },
-  { name: '轻薄液态', opacity: 48, blurStep: 1, brightness: 92 },
-  { name: '柔和磨砂', opacity: 62, blurStep: 3, brightness: 88 },
-  { name: '护眼暗透', opacity: 56, blurStep: 2, brightness: 65 }
-];
-
-function blurStyleToNum(ori: BlurStyle | undefined): number {
-  switch (ori) {
-    case BlurStyle.NONE:
-      return 0;
-    case BlurStyle.COMPONENT_ULTRA_THIN:
-      return 1;
-    case BlurStyle.COMPONENT_THIN:
-      return 2;
-    case BlurStyle.COMPONENT_REGULAR:
-      return 3;
-    case BlurStyle.COMPONENT_THICK:
-      return 4;
-    case BlurStyle.COMPONENT_ULTRA_THICK:
-      return 5;
-    default:
-      return 2;
-  }
-}
-
-function numToBlurStyle(num: number): BlurStyle {
-  switch (num) {
-    case 0:
-      return BlurStyle.NONE;
-    case 1:
-      return BlurStyle.COMPONENT_ULTRA_THIN;
-    case 2:
-      return BlurStyle.COMPONENT_THIN;
-    case 3:
-      return BlurStyle.COMPONENT_REGULAR;
-    case 4:
-      return BlurStyle.COMPONENT_THICK;
-    case 5:
-      return BlurStyle.COMPONENT_ULTRA_THICK;
-    default:
-      return BlurStyle.COMPONENT_THIN;
-  }
-}
-
-function blurStepLabel(step: number): string {
-  const labels: string[] = ['无模糊', '超薄', '轻薄', '均衡', '厚磨砂', '超厚'];
-  return labels[Math.max(0, Math.min(labels.length - 1, Math.round(step)))];
-}
-
-function clampInitialOpacity(raw: number): number {
-  if (raw >= 95) {
-    return 52;
-  }
-  return Math.max(15, Math.min(88, Math.round(raw)));
-}
-
 @Entry
 @Component
 struct ThemeSetting {
-  @State sliderNum: number = blurStyleToNum(UnifiedPreferences.getNumberSync('BlurLevel', BlurStyle.COMPONENT_THIN));
-  @State opacityNum: number = clampInitialOpacity(UnifiedPreferences.getNumberSync('OpacityLevel', 52));
   @State isShown: boolean = BackgroundImage.showImage;
   @State imgPreview: ResourceStr = BackgroundImage.imgPath === '' ? '' : fileUri.getUriFromPath(BackgroundImage.imgPath);
-  @State blurNum: BlurStyle = UnifiedPreferences.getNumberSync('BlurLevel', BlurStyle.COMPONENT_THIN);
-  @State imgBrightness: number = UnifiedPreferences.getNumberSync('BackgroundBrightness', 92);
-  @State autoDecBright: boolean = BackgroundImage.autoDecBright;
   @State pickedAvgBrightness: number = -1;
   @State showWarning: boolean = false;
 
@@ -173,32 +106,11 @@ struct ThemeSetting {
 
   private previewBrightnessFactor(): number {
     const avgBrightness = this.selectResult !== undefined ? this.pickedAvgBrightness : BackgroundImage.avgBrightness;
-    return computeAutoBrightFactor(avgBrightness, this.autoDecBright, this.previewIsDark());
+    return computeAutoBrightFactor(avgBrightness, true, this.previewIsDark());
   }
 
   private previewGlassBg(): string {
-    const alpha = Math.max(0.15, Math.min(0.88, this.opacityNum / 100));
-    const byteHex = Math.round(alpha * 255).toString(16).toUpperCase().padStart(2, '0');
-    return this.previewIsDark() ? `#${byteHex}101A2C` : `#${byteHex}FFFFFF`;
-  }
-
-  private previewGlassBlur(): BlurStyle | undefined {
-    if (this.sliderNum <= 0) {
-      return undefined;
-    }
-    return this.blurNum;
-  }
-
-  private applyLiveGlassDraft(): void {
-    if (BackgroundImage.showImage && this.isShown) {
-      BackgroundImage.blurLevel = this.sliderNum <= 0 ? undefined : this.blurNum;
-      BackgroundImage.opacityLevel = this.opacityNum / 100;
-      BackgroundImage.brightness = this.imgBrightness / 100;
-      BackgroundImage.effectiveBrightness = BackgroundImage.brightness * BackgroundImage.autoBrightFactor(
-        BackgroundImage.avgBrightness,
-        this.autoDecBright
-      );
-    }
+    return this.previewIsDark() ? '#BD0E192B' : '#B3FFFFFF';
   }
 
   private handleApply(): void {
@@ -246,11 +158,32 @@ struct ThemeSetting {
     .alignItems(VerticalAlign.Center)
   }
 
+  @Builder
+  private paramChip(label: string, value: string) {
+    Column({ space: 2 }) {
+      Text(label)
+        .fontSize('10.5fp')
+        .fontColor($r('app.color.transparent_text'))
+      Text(value)
+        .fontSize('12.5fp')
+        .fontWeight(FontWeight.Bold)
+        .fontColor(this.readableAccent())
+    }
+    .layoutWeight(1)
+    .padding({ top: 8, bottom: 8, left: 4, right: 4 })
+    .borderRadius(12)
+    .backgroundColor(BackgroundImage.innerCardBgColor)
+    .border({
+      width: 0.6,
+      color: BackgroundImage.cardBorderColor
+    })
+  }
+
   build() {
     NavDestination() {
       Scroll() {
         Column({ space: 14 }) {
-          // 顶部实时液态玻璃 + 沉浸光感 + 星光粒子预览舞台（自适应高度）
+          // 顶部实时晶莹透明壁纸 + 沉浸光感 + 星光粒子预览舞台（自适应高度）
           Stack({ alignContent: Alignment.BottomStart }) {
             Column()
               .width('100%')
@@ -262,13 +195,15 @@ struct ThemeSetting {
                   : [['#1B6FE8', 0.0], ['#0B4EA2', 1.0]]
               })
 
-            if (this.isShown && this.imgPreview !== '') {
-              Image(this.imgPreview)
+            if (this.isShown && (this.selectResult !== undefined || BackgroundImage.displayPic !== undefined)) {
+              Image(this.selectResult !== undefined ? this.imgPreview : BackgroundImage.displayPic)
                 .width('100%')
                 .height('100%')
                 .objectFit(ImageFit.Cover)
-                .opacity(this.imgBrightness / 100 * this.previewBrightnessFactor())
-                .animation({ duration: 240, curve: Curve.EaseOut })
+                .syncLoad(this.selectResult === undefined && BackgroundImage.picPixelMap !== undefined)
+                .interpolation(ImageInterpolation.Low)
+                .draggable(false)
+                .opacity(WALLPAPER_BASE_BRIGHTNESS * this.previewBrightnessFactor())
                 .onComplete((value) => {
                   if (value !== undefined) {
                     const maxDim = Math.max(value.width, value.height);
@@ -284,13 +219,14 @@ struct ThemeSetting {
               level: this.immersionLevel,
               particleEnabled: this.particleEnabled,
               isDark: true,
-              previewMode: true
+              previewMode: true,
+              hasWallpaper: this.isShown
             })
 
-            // 模拟前景玻璃卡片（实时反馈不透明度、模糊度与背景透出效果）
+            // 模拟前景玻璃卡片（与全局 30% 通透无模糊玻璃效果完全一致）
             Column({ space: 12 }) {
               Row({ space: 8 }) {
-                Text('液态玻璃实时预览')
+                Text('晶莹透明实时预览')
                   .fontSize('15fp')
                   .fontWeight(FontWeight.Bold)
                   .fontColor(Color.White)
@@ -312,7 +248,7 @@ struct ThemeSetting {
                     .fontWeight(FontWeight.Bold)
                     .fontColor(this.isShown ? $r('app.color.normal_text') : Color.White)
                   Text(this.isShown
-                    ? `通透度 ${100 - this.opacityNum}% · ${blurStepLabel(this.sliderNum)}`
+                    ? '30% 晶莹通透 · 无模糊 · 87% 亮度 · 深色护眼'
                     : (this.particleEnabled ? '鸿蒙原生星光微粒与沉浸光感已开启' : '仅保留同济蓝沉浸光感'))
                     .fontSize('11.5fp')
                     .fontColor(this.isShown ? $r('app.color.transparent_text') : '#E6FFFFFF')
@@ -331,12 +267,11 @@ struct ThemeSetting {
               .width('100%')
               .padding({ left: 14, right: 14, top: 14, bottom: 14 })
               .borderRadius(16)
-              .backgroundBlurStyle(this.isShown ? this.previewGlassBlur() : BlurStyle.COMPONENT_THIN)
               .backgroundColor(this.isShown ? this.previewGlassBg() : '#26FFFFFF')
               .border({
                 width: 0.9,
                 color: this.isShown
-                  ? (this.previewIsDark() ? '#40FFFFFF' : '#99FFFFFF')
+                  ? (this.previewIsDark() ? '#40FFFFFF' : '#CCFFFFFF')
                   : '#45FFFFFF'
               })
             }
@@ -429,7 +364,6 @@ struct ThemeSetting {
           .padding(16)
           .width('100%')
           .borderRadius(20)
-          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
           .backgroundColor(BackgroundImage.cardBgColor)
           .border({
             width: BackgroundImage.cardBorderWidth,
@@ -437,7 +371,7 @@ struct ThemeSetting {
           })
           .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
 
-          // 2. 自定义透明背景与液态玻璃效果卡片（核心升级：所有界面透出壁纸！）
+          // 2. 自定义背景图片卡片（精简锁定最佳参数：30% 通透 / 无模糊 / 87% 亮度 / 深色自动护眼）
           Column({ space: 12 }) {
             Row({ space: 8 }) {
               Column()
@@ -450,7 +384,7 @@ struct ThemeSetting {
                   .fontSize('15fp')
                   .fontWeight(FontWeight.Bold)
                   .fontColor($r('app.color.normal_text'))
-                Text('开启后全应用卡片自动切换为液态毛玻璃，通透呈现底层壁纸')
+                Text('开启后全应用卡片切换为 30% 晶莹通透玻璃，清晰流畅呈现壁纸')
                   .fontSize('11fp')
                   .fontColor($r('app.color.transparent_text'))
               }
@@ -499,143 +433,12 @@ struct ThemeSetting {
             .width('100%')
 
             if (this.isShown) {
-              Column({ space: 12 }) {
-                // 4 个一键玻璃通透预设
-                Column({ space: 6 }) {
-                  Text('一键透明风格预设')
-                    .fontSize('12fp')
-                    .fontColor($r('app.color.transparent_text'))
-                    .width('100%')
-
-                  Row({ space: 6 }) {
-                    ForEach(GLASS_PRESETS, (preset: GlassPreset) => {
-                      Text(preset.name)
-                        .layoutWeight(1)
-                        .textAlign(TextAlign.Center)
-                        .fontSize('12fp')
-                        .fontWeight(this.opacityNum === preset.opacity && this.sliderNum === preset.blurStep
-                          ? FontWeight.Bold
-                          : FontWeight.Medium)
-                        .fontColor(this.opacityNum === preset.opacity && this.sliderNum === preset.blurStep
-                          ? Color.White
-                          : $r('app.color.normal_text'))
-                        .padding({ top: 8, bottom: 8, left: 4, right: 4 })
-                        .borderRadius(12)
-                        .backgroundColor(this.opacityNum === preset.opacity && this.sliderNum === preset.blurStep
-                          ? presetColor[0].accentColor
-                          : BackgroundImage.innerCardBgColor)
-                        .onClick(() => {
-                          this.opacityNum = preset.opacity;
-                          this.sliderNum = preset.blurStep;
-                          this.blurNum = numToBlurStyle(preset.blurStep);
-                          this.imgBrightness = preset.brightness;
-                          this.applyLiveGlassDraft();
-                        })
-                    }, (preset: GlassPreset) => preset.name)
-                  }
-                  .width('100%')
-                }
-                .width('100%')
-
-                // 卡片透明浓度滑块（越小越透明！）
-                Column({ space: 4 }) {
-                  Row() {
-                    Text('卡片通透度（数值越大越透明）')
-                      .fontSize('12.5fp')
-                      .fontColor($r('app.color.normal_text'))
-                      .layoutWeight(1)
-                    Text(`${100 - this.opacityNum}%`)
-                      .fontSize('12.5fp')
-                      .fontWeight(FontWeight.Bold)
-                      .fontColor(this.readableAccent())
-                  }
-                  .width('100%')
-
-                  Slider({
-                    value: 100 - this.opacityNum,
-                    min: 12,
-                    max: 85,
-                    step: 1,
-                    style: SliderStyle.InSet
-                  })
-                    .width('100%')
-                    .selectedColor(presetColor[0].accentColor)
-                    .onChange((val: number) => {
-                      this.opacityNum = Math.max(15, Math.min(88, Math.round(100 - val)));
-                      this.applyLiveGlassDraft();
-                    })
-                }
-                .width('100%')
-
-                // 毛玻璃模糊强度滑块（0 无模糊 = 晶莹纯透，1~5 渐进磨砂）
-                Column({ space: 4 }) {
-                  Row() {
-                    Text('毛玻璃模糊强度')
-                      .fontSize('12.5fp')
-                      .fontColor($r('app.color.normal_text'))
-                      .layoutWeight(1)
-                    Text(blurStepLabel(this.sliderNum))
-                      .fontSize('12.5fp')
-                      .fontWeight(FontWeight.Bold)
-                      .fontColor(this.readableAccent())
-                  }
-                  .width('100%')
-
-                  Slider({
-                    value: this.sliderNum,
-                    min: 0,
-                    max: 5,
-                    step: 1,
-                    style: SliderStyle.InSet
-                  })
-                    .showSteps(true)
-                    .width('100%')
-                    .selectedColor(presetColor[0].accentColor)
-                    .onChange((value: number) => {
-                      this.sliderNum = value;
-                      this.blurNum = numToBlurStyle(value);
-                      this.applyLiveGlassDraft();
-                    })
-                }
-                .width('100%')
-
-                // 背景亮度滑块
-                Column({ space: 4 }) {
-                  Row() {
-                    Text($r('app.string.basic_brightness'))
-                      .fontSize('12.5fp')
-                      .fontColor($r('app.color.normal_text'))
-                      .layoutWeight(1)
-                    Text(`${this.imgBrightness}%`)
-                      .fontSize('12.5fp')
-                      .fontWeight(FontWeight.Bold)
-                      .fontColor(this.readableAccent())
-                  }
-                  .width('100%')
-
-                  Slider({
-                    value: this.imgBrightness,
-                    min: 20,
-                    max: 100,
-                    step: 1,
-                    style: SliderStyle.InSet
-                  })
-                    .width('100%')
-                    .selectedColor(presetColor[0].accentColor)
-                    .onChange((value: number) => {
-                      this.imgBrightness = value;
-                      this.applyLiveGlassDraft();
-                    })
-                }
-                .width('100%')
-
-                Row() {
-                  Text($r('app.string.auto_decrease_background_brightness'))
-                    .fontSize('13fp')
-                    .fontColor($r('app.color.normal_text'))
-                    .layoutWeight(1)
-                  Toggle({ isOn: $$this.autoDecBright, type: ToggleType.Switch })
-                    .selectedColor(presetColor[0].accentColor)
+              Column({ space: 8 }) {
+                Row({ space: 8 }) {
+                  this.paramChip('卡片通透', '30%')
+                  this.paramChip('毛玻璃模糊', '无模糊')
+                  this.paramChip('基础亮度', '87%')
+                  this.paramChip('深色降亮', '已开启')
                 }
                 .width('100%')
 
@@ -646,7 +449,7 @@ struct ThemeSetting {
                     .width('100%')
                 }
               }
-              .padding(12)
+              .padding(10)
               .width('100%')
               .borderRadius(14)
               .backgroundColor(BackgroundImage.subtleBgColor)
@@ -655,7 +458,6 @@ struct ThemeSetting {
           .padding(16)
           .width('100%')
           .borderRadius(20)
-          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
           .backgroundColor(BackgroundImage.cardBgColor)
           .border({
             width: BackgroundImage.cardBorderWidth,
@@ -717,7 +519,6 @@ struct ThemeSetting {
           .padding(16)
           .width('100%')
           .borderRadius(20)
-          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
           .backgroundColor(BackgroundImage.cardBgColor)
           .border({
             width: BackgroundImage.cardBorderWidth,
@@ -792,6 +593,9 @@ struct ThemeSetting {
     if (pickedImgPath !== undefined) {
       BackgroundImage.cleanBackgroundFiles(pickedImgPath);
       BackgroundImage.imgPath = pickedImgPath;
+      this.selectResult = undefined;
+      this.oriImgPath = '';
+      this.imgPreview = fileUri.getUriFromPath(pickedImgPath);
       if (this.pickedAvgBrightness >= 0) {
         BackgroundImage.avgBrightness = this.pickedAvgBrightness;
       }
@@ -802,24 +606,27 @@ struct ThemeSetting {
     }
 
     BackgroundImage.showImage = this.isShown;
-    BackgroundImage.backgroundBlur = this.sliderNum > 0;
+    BackgroundImage.backgroundBlur = false;
     BackgroundImage.themeColor = 0;
-    BackgroundImage.autoDecBright = this.autoDecBright;
+    BackgroundImage.autoDecBright = true;
     BackgroundImage.immersionLevel = this.immersionLevel;
     BackgroundImage.particleEnabled = this.particleEnabled;
 
     UnifiedPreferences.putSync('ShowImage', this.isShown, false);
-    UnifiedPreferences.putSync('BackgroundBlur', this.sliderNum > 0, false);
-    UnifiedPreferences.putSync('BlurLevel', this.blurNum, false);
-    UnifiedPreferences.putSync('OpacityLevel', this.opacityNum, false);
+    UnifiedPreferences.putSync('BackgroundBlur', false, false);
+    UnifiedPreferences.putSync('BlurLevel', BlurStyle.NONE, false);
+    UnifiedPreferences.putSync('OpacityLevel', Math.round(WALLPAPER_CARD_OPACITY * 100), false);
     UnifiedPreferences.putSync('ThemeColor', 0, false);
-    UnifiedPreferences.putSync('BackgroundBrightness', this.imgBrightness, false);
-    UnifiedPreferences.putSync('AutoDecBright', this.autoDecBright, false);
+    UnifiedPreferences.putSync('BackgroundBrightness', Math.round(WALLPAPER_BASE_BRIGHTNESS * 100), false);
+    UnifiedPreferences.putSync('AutoDecBright', true, false);
     UnifiedPreferences.putSync('ImmersionLevel', this.immersionLevel, false);
     UnifiedPreferences.putSync('ParticleEnabled', this.particleEnabled, false);
     UnifiedPreferences.flush();
 
     BackgroundImage.refreshDisplay();
+    if (BackgroundImage.showImage && BackgroundImage.imgPath !== '') {
+      await BackgroundImage.preloadWallpaperPixelMap(BackgroundImage.imgPath);
+    }
   }
 
   private selectImage(): void {
