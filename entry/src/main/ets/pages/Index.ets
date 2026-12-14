@@ -188,6 +188,7 @@ struct Index {
   @State notificationCount: number = 0;
   @State showNotifications: boolean = false;
   @State showHomeSettings: boolean = false;
+  @State showBellSchedule: boolean = false;
   @State webAutoDarkMode: boolean = UnifiedPreferences.getBoolSync('webAutoDarkMode', true);
   @State webBackPress: boolean = UnifiedPreferences.getBoolSync('webBackPress', true);
   @State currentTime: Date = new Date();
@@ -897,6 +898,192 @@ struct Index {
     return groupIndex < titles.length ? titles[groupIndex] : '';
   }
 
+  private bellPeriodIndices(): number[] {
+    return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  }
+
+  private currentDayMs(): number {
+    const now = this.currentTime;
+    return ((now.getHours() * 60 + now.getMinutes()) * 60 + now.getSeconds()) * 1000;
+  }
+
+  private bellPeriodStatus(period: number): string {
+    const dayMs = this.currentDayMs();
+    const stamp = ScheduleSources.commonClassStamp[period];
+    if (!stamp) {
+      return '';
+    }
+    if (dayMs >= stamp[0] && dayMs <= stamp[1]) {
+      return '上课中';
+    }
+    for (let p = 1; p <= ScheduleSources.PERIOD_COUNT; p++) {
+      const s = ScheduleSources.commonClassStamp[p];
+      if (s && dayMs < s[0]) {
+        return p === period ? '下一节' : '';
+      }
+    }
+    return '';
+  }
+
+  private bellPeriodSection(period: number): string {
+    if (period <= 4) {
+      return '上午';
+    }
+    if (period <= 9) {
+      return '下午';
+    }
+    return '晚上';
+  }
+
+  private semesterProgressPercent(): number {
+    if (ScheduleManager.semesters.length === 0) {
+      return 0;
+    }
+    const sem = ScheduleManager.semesters[Math.max(0, Math.min(ScheduleManager.defaultSemester, ScheduleManager.semesters.length - 1))];
+    const totalWeeks = Math.max(1, sem.totalWeekNum || 18);
+    if (this.termState === 0) {
+      return 0;
+    }
+    if (this.termState > 3) {
+      return 100;
+    }
+    return Math.max(0, Math.min(100, Math.round((this.currentWeek / totalWeeks) * 100)));
+  }
+
+  private semesterProgressLabel(): string {
+    if (ScheduleManager.semesters.length === 0) {
+      return '尚未配置默认学期';
+    }
+    const sem = ScheduleManager.semesters[Math.max(0, Math.min(ScheduleManager.defaultSemester, ScheduleManager.semesters.length - 1))];
+    const totalWeeks = Math.max(1, sem.totalWeekNum || 18);
+    if (this.termState === 0) {
+      return `${sem.name} · 尚未开学`;
+    }
+    if (this.termState > 3) {
+      return `${sem.name} · 本学期已结束`;
+    }
+    const endTs = sem.beginTime + totalWeeks * millisecondsPerWeek;
+    const daysLeft = Math.max(0, Math.ceil((endTs - this.currentTime.getTime()) / (24 * 60 * 60 * 1000)));
+    return `${sem.name} · 第 ${this.currentWeek}/${totalWeeks} 周 · 距结课约 ${daysLeft} 天`;
+  }
+
+  @Builder
+  bellScheduleSheet() {
+    Column({ space: 12 }) {
+      Row({ space: 8 }) {
+        Column({ space: 2 }) {
+          Text('同济作息时间表')
+            .fontSize(19)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.normal_text'))
+          Text('12 节次 · 四平 / 嘉定校区通用')
+            .fontSize(12)
+            .fontColor($r('app.color.transparent_text'))
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
+          Image($r('app.media.close'))
+            .width(18)
+            .height(18)
+            .draggable(false)
+        }
+        .width(34)
+        .height(34)
+        .onClick(() => {
+          this.showBellSchedule = false;
+        })
+      }
+      .width('100%')
+      .padding({ left: 18, right: 16, top: 18 })
+
+      // 学期进度卡
+      Column({ space: 8 }) {
+        Row() {
+          Text(this.semesterProgressLabel())
+            .fontSize(12.5)
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.normal_text'))
+            .layoutWeight(1)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          Text(`${this.semesterProgressPercent()}%`)
+            .fontSize(12)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+        }
+        .width('100%')
+
+        Progress({ value: this.semesterProgressPercent(), total: 100, type: ProgressType.Linear })
+          .width('100%')
+          .height(6)
+          .color(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+          .backgroundColor(BackgroundImage.darkMode ? '#24FFFFFF' : '#160B4EA2')
+      }
+      .width('100%')
+      .padding({ left: 14, right: 14, top: 12, bottom: 12 })
+      .borderRadius(16)
+      .backgroundColor(BackgroundImage.cardBgColor)
+      .margin({ left: 16, right: 16 })
+
+      // 12 节次作息列表
+      List({ space: 6 }) {
+        ForEach(this.bellPeriodIndices(), (period: number) => {
+          ListItem() {
+            Row({ space: 10 }) {
+              Text(`第 ${period} 节`)
+                .fontSize(13.5)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(this.bellPeriodStatus(period) !== ''
+                  ? (BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+                  : $r('app.color.normal_text'))
+                .width(56)
+
+              Text(this.bellPeriodSection(period))
+                .fontSize(11)
+                .fontColor($r('app.color.transparent_text'))
+                .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+                .borderRadius(7)
+                .backgroundColor(BackgroundImage.subtleBgColor)
+
+              Text(`${ScheduleSources.commonClassTime[period][0]} - ${ScheduleSources.commonClassTime[period][1]}`)
+                .fontSize(14)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.normal_text'))
+                .fontFeature('"tnum" on')
+                .layoutWeight(1)
+
+              if (this.bellPeriodStatus(period) !== '') {
+                Text(this.bellPeriodStatus(period))
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(Color.White)
+                  .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+                  .borderRadius(9)
+                  .backgroundColor(this.bellPeriodStatus(period) === '上课中' ? '#16A34A' : '#0B4EA2')
+              }
+            }
+            .width('100%')
+            .padding({ left: 14, right: 14, top: 10, bottom: 10 })
+            .borderRadius(14)
+            .backgroundColor(this.bellPeriodStatus(period) !== ''
+              ? (BackgroundImage.darkMode ? '#2260A5FA' : '#120B4EA2')
+              : BackgroundImage.cardBgColor)
+          }
+        }, (period: number) => `bell_${period}`)
+      }
+      .width('100%')
+      .layoutWeight(1)
+      .padding({ left: 16, right: 16 })
+      .contentEndOffset(20)
+      .scrollBar(BarState.Off)
+      .edgeEffect(EdgeEffect.Spring)
+    }
+    .width('100%')
+    .height('100%')
+  }
+
   /** 首页卡片现代头部：左侧同济蓝竖条 + 左对齐标题 + 计数徽章 + 轻巧右箭头 */
   @Builder
   cardHeader(title: ResourceStr, onTap: () => void, onRefresh?: () => void, refreshVisible: boolean = true,
@@ -992,15 +1179,26 @@ struct Index {
             .fontColor($r('app.color.transparent_text'))
             .layoutWeight(1)
 
-          Text('快捷直达')
-            .fontSize(11)
+          Text('作息表 ›')
+            .fontSize(11.5)
             .fontWeight(FontWeight.Medium)
             .fontColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
-            .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-            .borderRadius(8)
+            .padding({ left: 9, right: 9, top: 3, bottom: 3 })
+            .borderRadius(9)
             .backgroundColor(BackgroundImage.darkMode ? '#2260A5FA' : '#120B4EA2')
         }
         .width('100%')
+        .onClick(() => {
+          this.currentTime = new Date();
+          this.showBellSchedule = true;
+        })
+        .bindSheet($$this.showBellSchedule, this.bellScheduleSheet(), {
+          detents: [SheetSize.MEDIUM, SheetSize.LARGE],
+          preferType: SheetType.CENTER,
+          showClose: false,
+          backgroundColor: Color.Transparent,
+          blurStyle: BlurStyle.Regular
+        })
 
         Row({ space: 8 }) {
           this.quickMetricTile(

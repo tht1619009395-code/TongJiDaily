@@ -30,13 +30,16 @@ export interface LinkSet {
 }
 
 export const LINK: LinkSet[] = [
-  // 1. 快捷工具（顶部同济蓝渐变 Bento 主卡 · 3×1 满行）
+  // 1. 快捷工具（顶部同济蓝渐变 Bento 主卡 · 3×2 满行）
   {
     title: '快捷工具',
     set: [
       { title: 'Canvas 签到', url: [{ url: 'CanvasSignIn', subtitle: '批量扫码签到', notUrl: true }], icon: $r('app.media.tj_canvas_sign'), alias: ['扫码签到', '课堂签到', '点名', 'BatchTJ'] },
       { title: '本地课表', url: [{ url: 'Schedule', subtitle: '12 节次课表', notUrl: true }], icon: $r('app.media.tj_schedule'), alias: ['课表', '课程表'] },
-      { title: '待办与作业', url: [{ url: 'Todo', subtitle: 'Canvas DDL', notUrl: true }], icon: $r('app.media.tj_todo'), alias: ['作业', 'DDL', 'Todo'] }
+      { title: '待办与作业', url: [{ url: 'Todo', subtitle: 'Canvas DDL', notUrl: true }], icon: $r('app.media.tj_todo'), alias: ['作业', 'DDL', 'Todo'] },
+      { title: '同济绩点', url: [{ url: 'GpaCalculator', subtitle: '5.0 绩点测算', notUrl: true }], icon: $r('app.media.tj_gpa'), alias: ['GPA', '绩点', '计算器', '保研'] },
+      { title: '专注自习', url: [{ url: 'StudyFocus', subtitle: '期末番茄计时', notUrl: true }], icon: $r('app.media.tj_focus'), alias: ['番茄钟', '自习', '倒计时', '复习'] },
+      { title: '嘉定时刻表', url: [{ url: 'BusSchedule', subtitle: '班车实时倒计时', notUrl: true }], icon: $r('app.media.tj_bus'), alias: ['班车', '短驳车', '112路', '822路', '北安跨线'] }
     ]
   },
   // 2. 教学服务（3×1 精致图文卡片 · 3/3 满行）

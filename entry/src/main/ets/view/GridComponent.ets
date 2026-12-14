@@ -124,6 +124,7 @@ export struct GridComponent {
             .onClick(() => this.openItemAt(index))
           }, (item: MultiLink, index: number) => `hero_${index}_${JSON.stringify(item.title)}`)
         }
+        .rowsGap('10vp')
         .columnsGap('10vp')
         .scrollBar(BarState.Off)
         .columnsTemplate('1fr 1fr 1fr')
@@ -336,6 +337,7 @@ export struct GridComponent {
           }, (item: MultiLink, index: number) => `bento3_${this.gridIndex}_${index}_${JSON.stringify(item.title)}`)
         }
         .padding({ left: 12, right: 12, top: 4, bottom: 14 })
+        .rowsGap('10vp')
         .rowsGap('10vp')
         .columnsGap('10vp')
         .scrollBar(BarState.Off)

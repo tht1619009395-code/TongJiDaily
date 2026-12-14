@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.25 version metadata are consistent', () => {
+test('Bundle name & V1.0.26 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.25');
-  assert.equal(appCfg.app.versionCode, 1000025);
+  assert.equal(appCfg.app.versionName, '1.0.26');
+  assert.equal(appCfg.app.versionCode, 1000026);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -81,7 +81,7 @@ test('Bundle name & V1.0.25 version metadata are consistent', () => {
 
   const indexSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'Index.ets'), 'utf8');
   assert.ok(!indexSrc.includes('MostRecentComponent'), 'MostRecentComponent should be removed from Workbench');
-  assert.ok(indexSrc.includes('homeSettingsSheet') && indexSrc.includes('homeQuickHub') && indexSrc.includes('toggleHomeTodoDone') && indexSrc.includes('barBottomMargin: 18'), 'Index.ets must provide Home quick hub, inline todo check, top-right card settings sheet, and elevated floating pill');
+  assert.ok(indexSrc.includes('homeSettingsSheet') && indexSrc.includes('homeQuickHub') && indexSrc.includes('bellScheduleSheet') && indexSrc.includes('toggleHomeTodoDone') && indexSrc.includes('barBottomMargin: 18'), 'Index.ets must provide Home quick hub, bell schedule sheet, inline todo check, top-right card settings sheet, and elevated floating pill');
 
   const settingsSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'constants', 'SettingsSources.ets'), 'utf8');
   assert.ok(!settingsSrc.includes('show_schedule_on_start_page') && !settingsSrc.includes('show_canvas_on_start_page'), 'Home card toggles should be removed from Settings list');
@@ -129,7 +129,7 @@ test('Bundle name & V1.0.25 version metadata are consistent', () => {
 
 test('All router_map.json targets exist and export their buildFunction', () => {
   const routerMap = readJson('entry/src/main/resources/base/profile/router_map.json');
-  const required = ['CanvasSignIn', 'CanvasLogin', 'CanvasBatchSign', 'CanvasHistory', 'GetSchedule', 'GetHomework', 'HuaweiAccount', 'BusSchedule'];
+  const required = ['CanvasSignIn', 'CanvasLogin', 'CanvasBatchSign', 'CanvasHistory', 'GetSchedule', 'GetHomework', 'HuaweiAccount', 'BusSchedule', 'GpaCalculator', 'StudyFocus'];
   const names = new Set(routerMap.routerMap.map(r => r.name));
   assert.ok(!names.has('CheckinCollection'), 'CheckinCollection route should be removed');
   for (const req of required) {
@@ -174,6 +174,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
     'entry/src/main/ets/pages/canvas/CanvasHistoryPage.ets',
     'entry/src/main/ets/pages/HuaweiAccountPage.ets',
     'entry/src/main/ets/pages/BusSchedulePage.ets',
+    'entry/src/main/ets/pages/GpaCalculatorPage.ets',
+    'entry/src/main/ets/pages/StudyFocusPage.ets',
+    'entry/src/main/ets/pages/Todo.ets',
     'entry/src/main/ets/pages/ThemeSetting.ets',
     'entry/src/main/ets/view/UpdateInfo.ets'
   ];
@@ -193,9 +196,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_25..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_26..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25', 'v1_0_26']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }
@@ -251,20 +254,30 @@ function evalPureFunctions(tsRelPath, exportedNames) {
     });
     return `const CanvasSignStatus = { ${entries.join(', ')} };`;
   });
-  // Remove imports, interfaces, type annotations
+  // Remove imports, interfaces, type aliases, type annotations
   code = code
     .replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
+    .replace(/export\s+type\s+\w+\s*=\s*[^;]+;/g, '')
     .replace(/export\s+interface\s+\w+\s*\{[\s\S]*?\}/g, '')
     .replace(/export\s+const\s+(\w+)\s*:\s*[^=]+=/g, 'const $1 =')
     .replace(/export\s+function\s+/g, 'function ')
-    .replace(/function\s+(\w+)\s*\(([^)]*)\)\s*:\s*[^{]+(\{)/g, (_, name, args, brace) => {
-      const cleanArgs = args.split(',').filter(Boolean).map(a => a.split(':')[0].trim()).join(', ');
+    .replace(/function\s+(\w+)\s*\(([\s\S]*?)\)\s*:\s*[^{]+(\{)/g, (_, name, args, brace) => {
+      const cleanArgs = args.split(',').filter(Boolean).map(a => {
+        const trimmed = a.trim();
+        const eqIdx = trimmed.indexOf('=');
+        if (eqIdx !== -1) {
+          const left = trimmed.slice(0, eqIdx).split(':')[0].trim();
+          const right = trimmed.slice(eqIdx + 1).trim();
+          return `${left} = ${right}`;
+        }
+        return trimmed.split(':')[0].trim();
+      }).join(', ');
       return `function ${name}(${cleanArgs}) ${brace}`;
     })
-    .replace(/const\s+(\w+)\s*:\s*(?:string\[\]|number\[\]|Set<number>|CanvasSignStatus|classAttribute\[\]|classAttribute|examAttribute\[\]|examAttribute|TodoItem\[\]|TodoItem|string|number|boolean)\s*=/g, 'const $1 =')
+    .replace(/const\s+(\w+)\s*:\s*(?:string\[\]|number\[\]|Set<number>|CanvasSignStatus|classAttribute\[\]|classAttribute|examAttribute\[\]|examAttribute|TodoItem\[\]|TodoItem|NextBusDeparture\[\]|GpaCourseEntry\[\]|string|number|boolean)\s*=/g, 'const $1 =')
     .replace(/let\s+(\w+)\s*:\s*(?:string|number|boolean|number\[\])\s*=/g, 'let $1 =')
-    .replace(/\((\w+)\s*:\s*(?:number|string)\)\s*=>/g, '($1) =>')
-    .replace(/\((\w+)\s*:\s*number,\s*(\w+)\s*:\s*number\)\s*:\s*number\s*=>/g, '($1, $2) =>');
+    .replace(/\((\w+)\s*:\s*(?:number|string|NextBusDeparture)\)\s*=>/g, '($1) =>')
+    .replace(/\((\w+)\s*:\s*(?:number|NextBusDeparture),\s*(\w+)\s*:\s*(?:number|NextBusDeparture)\)\s*:\s*number\s*=>/g, '($1, $2) =>');
 
   const preamble = `
     const CanvasSignStatus = {
@@ -445,6 +458,62 @@ test('CanvasAccountTransfer parses Android/iOS BatchTJ exports, legacy arrays, c
   const homeSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'canvas', 'CanvasHomePage.ets'), 'utf8');
   assert.ok(!homeSrc.includes('从 BatchTJ 导入'), 'Old BatchTJ label should be removed');
   assert.ok(homeSrc.includes('PasteButton('), 'PasteButton security component must be used');
+});
+
+const gpaMod = evalPureFunctions('entry/src/main/ets/utils/tongji/TongjiGpaUtils.ets', [
+  'scoreToTongjiLevel', 'levelToTongjiGpa5', 'calculateTongjiGpa', 'calculateTargetGpaPlan'
+]);
+
+const busMod = evalPureFunctions('entry/src/main/ets/utils/tongji/TongjiBusSchedule.ets', [
+  'JIADING_BUS_LINES', 'computeNextBusDepartures'
+]);
+
+test('TongjiGpaUtils calculates official Tongji 5.0 GPA, 4.0 scale, and target GPA reverse plan', () => {
+  assert.equal(gpaMod.scoreToTongjiLevel(95), '优');
+  assert.equal(gpaMod.scoreToTongjiLevel(84), '良');
+  assert.equal(gpaMod.scoreToTongjiLevel(72), '中');
+  assert.equal(gpaMod.scoreToTongjiLevel(60), '及格');
+  assert.equal(gpaMod.scoreToTongjiLevel(59), '不及格');
+  assert.equal(gpaMod.levelToTongjiGpa5('优'), 5.0);
+  assert.equal(gpaMod.levelToTongjiGpa5('良'), 4.0);
+
+  const summary = gpaMod.calculateTongjiGpa([
+    { id: '1', name: '高等数学A', credits: 5, inputMode: 'level', level: '优', score: 95 },
+    { id: '2', name: '线性代数B', credits: 3, inputMode: 'score', level: '良', score: 85 },
+    { id: '3', name: '大学物理', credits: 2, inputMode: 'level', level: '中', score: 75 }
+  ]);
+  assert.equal(summary.totalCredits, 10);
+  assert.equal(summary.gpa5, 4.3);
+  assert.equal(summary.excellentCount, 1);
+  assert.equal(summary.goodCount, 1);
+  assert.equal(summary.mediumCount, 1);
+
+  const planOk = gpaMod.calculateTargetGpaPlan(10, 4.3, 10, 4.6);
+  assert.equal(planOk.possible, true);
+  assert.equal(planOk.requiredGpa5, 4.9);
+
+  const planTooHigh = gpaMod.calculateTargetGpaPlan(20, 3.5, 5, 4.8);
+  assert.equal(planTooHigh.possible, false);
+});
+
+test('TongjiBusSchedule computes soonest Jiading departures, filters metro lines, and handles end-of-day', () => {
+  assert.equal(busMod.JIADING_BUS_LINES.length, 6);
+  // 08:05 weekday from campus -> 822 (08:08, 3m), DZ1 (08:10, 5m), 132 (08:16, 11m), shuttle (08:20, 15m)
+  const morning = busMod.computeNextBusDepartures(8 * 60 + 5, true, false, 'all');
+  assert.equal(morning.length, 6);
+  assert.equal(morning[0].lineId, 'bus_822');
+  assert.equal(morning[0].nextTime, '08:08');
+  assert.equal(morning[0].minutesLeft, 3);
+  assert.ok(morning[0].followingTimes.length === 2);
+  assert.ok(morning[0].minutesLeft <= morning[1].minutesLeft);
+
+  const line11Only = busMod.computeNextBusDepartures(10 * 60, false, true, '11号线');
+  assert.equal(line11Only.length, 3);
+  assert.ok(line11Only.every(d => d.metroLine === '11号线'));
+
+  // 23:30 all lines ended today
+  const late = busMod.computeNextBusDepartures(23 * 60 + 30, true, false, 'all');
+  assert.ok(late.every(d => d.endedToday === true));
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed.`);

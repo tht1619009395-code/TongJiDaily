@@ -1117,127 +1117,148 @@ struct TodoPage {
 
   build() {
     NavDestination() {
-      Column() {
-        Column({ space: 8 }) {
-          // 搜索框 + 筛选栏开关
-          Row({ space: 8 }) {
-            Search({ placeholder: '搜索内容、描述或课程' })
-              .margin(0)
-              .layoutWeight(1)
-              .onChange((input: string) => {
-                this.searchText = input;
-                if (this.searchDebounceTimer !== null) {
-                  clearTimeout(this.searchDebounceTimer);
-                }
-                this.searchDebounceTimer = setTimeout(() => {
-                  this.refresh();
-                }, 500);
-              })
-            Toggle({ type: ToggleType.Button, isOn: this.showFilter }) {
-              Image($r('app.media.filter'))
-                .width(22)
-                .height(22)
-            }
-            .width(40)
-            .height(40)
-            // .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
-            .onChange((isOn: boolean) => this.getUIContext().animateTo({ duration: 200 }, () => { this.showFilter = isOn; }))
-          }
-          .width('100%')
-
-          if (this.showFilter) {
+      Stack({ alignContent: Alignment.BottomEnd }) {
+        Column() {
+          Column({ space: 8 }) {
+            // 搜索框 + 筛选栏开关
             Row({ space: 8 }) {
-              Select(this.typeSelectOptions())
-                .selected(this.filterType + 1)
-                .value(this.filterType === -1 ? '全部类型' :
-                  (this.filterType === TodoType.Todo ? '待办' : '作业'))
-                .fontColor(presetColor[BackgroundImage.themeColor].accentColor)
-                .selectedOptionFontColor(presetColor[BackgroundImage.themeColor].accentColor)
+              Search({ placeholder: '搜索内容、描述或课程' })
+                .margin(0)
                 .layoutWeight(1)
-                .onSelect((index: number) => {
-                  this.filterType = index - 1;
-                  this.refresh();
+                .onChange((input: string) => {
+                  this.searchText = input;
+                  if (this.searchDebounceTimer !== null) {
+                    clearTimeout(this.searchDebounceTimer);
+                  }
+                  this.searchDebounceTimer = setTimeout(() => {
+                    this.refresh();
+                  }, 500);
                 })
-              if (this.filterCourseNames.length > 0) {
-                Select(this.filterSelectOptions())
-                  .selected(this.filterCourse === '' ? 0 : this.filterCourseNames.indexOf(this.filterCourse) + 1)
-                  .value(this.filterCourse === '' ? '全部课程' : this.filterCourse)
+              Toggle({ type: ToggleType.Button, isOn: this.showFilter }) {
+                Image($r('app.media.filter'))
+                  .width(22)
+                  .height(22)
+              }
+              .width(40)
+              .height(40)
+              // .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+              .onChange((isOn: boolean) => this.getUIContext().animateTo({ duration: 200 }, () => { this.showFilter = isOn; }))
+            }
+            .width('100%')
+
+            if (this.showFilter) {
+              Row({ space: 8 }) {
+                Select(this.typeSelectOptions())
+                  .selected(this.filterType + 1)
+                  .value(this.filterType === -1 ? '全部类型' :
+                    (this.filterType === TodoType.Todo ? '待办' : '作业'))
                   .fontColor(presetColor[BackgroundImage.themeColor].accentColor)
                   .selectedOptionFontColor(presetColor[BackgroundImage.themeColor].accentColor)
                   .layoutWeight(1)
                   .onSelect((index: number) => {
-                    this.filterCourse = index === 0 ? '' : this.filterCourseNames[index - 1];
+                    this.filterType = index - 1;
+                    this.refresh();
+                  })
+                if (this.filterCourseNames.length > 0) {
+                  Select(this.filterSelectOptions())
+                    .selected(this.filterCourse === '' ? 0 : this.filterCourseNames.indexOf(this.filterCourse) + 1)
+                    .value(this.filterCourse === '' ? '全部课程' : this.filterCourse)
+                    .fontColor(presetColor[BackgroundImage.themeColor].accentColor)
+                    .selectedOptionFontColor(presetColor[BackgroundImage.themeColor].accentColor)
+                    .layoutWeight(1)
+                    .onSelect((index: number) => {
+                      this.filterCourse = index === 0 ? '' : this.filterCourseNames[index - 1];
+                      this.refresh();
+                    })
+                }
+                Select(this.statusSelectOptions())
+                  .selected(this.filterStatus + 1)
+                  .value(this.filterStatus === -1 ? '全部状态' :
+                    (this.filterStatus === 0 ? '未完成' : '已完成'))
+                  .fontColor(presetColor[BackgroundImage.themeColor].accentColor)
+                  .selectedOptionFontColor(presetColor[BackgroundImage.themeColor].accentColor)
+                  .layoutWeight(1)
+                  .onSelect((index: number) => {
+                    this.filterStatus = index - 1;
                     this.refresh();
                   })
               }
-              Select(this.statusSelectOptions())
-                .selected(this.filterStatus + 1)
-                .value(this.filterStatus === -1 ? '全部状态' :
-                  (this.filterStatus === 0 ? '未完成' : '已完成'))
-                .fontColor(presetColor[BackgroundImage.themeColor].accentColor)
-                .selectedOptionFontColor(presetColor[BackgroundImage.themeColor].accentColor)
-                .layoutWeight(1)
-                .onSelect((index: number) => {
-                  this.filterStatus = index - 1;
-                  this.refresh();
-                })
+              .width('100%')
+            }
+          }
+          .padding(8)
+          .borderRadius(28)
+          .backgroundColor(BackgroundImage.cardBgColor)
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+          .width('100%')
+
+          if (this.todoList.length === 0) {
+            Column() {
+              Column() {
+                Image($r('app.media.heavy_task'))
+                  .width(128)
+                  .interpolation(ImageInterpolation.Medium)
+                  .draggable(false)
+                  .margin({ bottom: 6 })
+                Text(this.hasFilterCondition() ? $r('app.string.no_search_result') : $r('app.string.no_todo_info2'))
+                  .fontSize(18)
+                  .textAlign(TextAlign.Center)
+              }
+              .justifyContent(FlexAlign.Center)
+              .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+              .backgroundColor(BackgroundImage.subtleBgColor)
+              .padding({
+                top: 5,
+                left: 10,
+                right: 10,
+                bottom: 10
+              })
+              .borderRadius(12);
+            }
+            .height('70%')
+            .justifyContent(FlexAlign.Center);
+          } else {
+            List({ space: 8 }) {
+              ForEach(this.todoList, (indexed: IndexedTodoItem) => {
+                ListItem() {
+                  this.todoCard(indexed)
+                }
+              })
             }
             .width('100%')
+            .margin({ top: 8 })
+            .borderRadius({ topLeft: 16, topRight: 16 })
+            .layoutWeight(1)
+            .alignListItem(ListItemAlign.Center)
+            .scrollBar(BarState.Auto)
+            .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: false })
+            .contentEndOffset(86)
+            .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
           }
         }
-        .padding(8)
-        .borderRadius(28)
-        .backgroundColor(BackgroundImage.cardBgColor)
-        .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+        .height('100%')
         .width('100%')
+        .padding({ left: 12, right: 12, top: 12 })
 
-        if (this.todoList.length === 0) {
-          Column() {
-            Column() {
-              Image($r('app.media.heavy_task'))
-                .width(128)
-                .interpolation(ImageInterpolation.Medium)
-                .draggable(false)
-                .margin({ bottom: 6 })
-              Text(this.hasFilterCondition() ? $r('app.string.no_search_result') : $r('app.string.no_todo_info2'))
-                .fontSize(18)
-                .textAlign(TextAlign.Center)
-            }
-            .justifyContent(FlexAlign.Center)
-            .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
-            .backgroundColor(BackgroundImage.subtleBgColor)
-            .padding({
-              top: 5,
-              left: 10,
-              right: 10,
-              bottom: 10
-            })
-            .borderRadius(12);
-          }
-          .height('70%')
-          .justifyContent(FlexAlign.Center);
-        } else {
-          List({ space: 8 }) {
-            ForEach(this.todoList, (indexed: IndexedTodoItem) => {
-              ListItem() {
-                this.todoCard(indexed)
-              }
-            })
-          }
-          .width('100%')
-          .margin({ top: 8 })
-          .borderRadius({ topLeft: 16, topRight: 16 })
-          .layoutWeight(1)
-          .alignListItem(ListItemAlign.Center)
-          .scrollBar(BarState.Auto)
-          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: false })
-          .contentEndOffset(12)
-          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+        // 右下角单手新建悬浮按钮
+        Button({ type: ButtonType.Circle }) {
+          Text('+')
+            .fontSize(28)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(Color.White)
+            .margin({ bottom: 2 })
         }
+        .width(54)
+        .height(54)
+        .margin({ right: 20, bottom: 24 })
+        .backgroundColor(BackgroundImage.darkMode ? '#2563EB' : '#0B4EA2')
+        .shadow(ShadowStyle.OUTER_DEFAULT_MD)
+        .onClick(() => {
+          this.openEditor();
+        })
       }
       .height('100%')
       .width('100%')
-      .padding({ left: 12, right: 12, top: 12 })
       .bindSheet($$this.showSheet, this.editorSheet(), {
         detents: [SheetSize.MEDIUM, SheetSize.LARGE],
         preferType: SheetType.CENTER,

@@ -139,6 +139,16 @@
       "name": "BusSchedule",
       "pageSourceFile": "src/main/ets/pages/BusSchedulePage.ets",
       "buildFunction": "BusScheduleBuilder"
+    },
+    {
+      "name": "GpaCalculator",
+      "pageSourceFile": "src/main/ets/pages/GpaCalculatorPage.ets",
+      "buildFunction": "GpaCalculatorBuilder"
+    },
+    {
+      "name": "StudyFocus",
+      "pageSourceFile": "src/main/ets/pages/StudyFocusPage.ets",
+      "buildFunction": "StudyFocusBuilder"
     }
   ]
 }

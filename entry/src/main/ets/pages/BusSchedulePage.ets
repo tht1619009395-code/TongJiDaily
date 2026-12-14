@@ -1,5 +1,6 @@
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
 import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
+import { computeNextBusDepartures, NextBusDeparture } from '../utils/tongji/TongjiBusSchedule';
 
 interface BusTimetableItem {
   id: number;
@@ -54,7 +55,16 @@ export function BusScheduleBuilder(_name: string, _param?: Object) {
 struct BusSchedulePage {
   pathStack: NavPathStack = new NavPathStack();
   private listScroller: Scroller = new Scroller();
+  private liveTimerId: number = -1;
+
   @State activeIndex: number = 0;
+
+  // 实时班车倒计时状态
+  @State fromCampus: boolean = true;
+  @State isWeekend: boolean = false;
+  @State metroFilter: 'all' | '11号线' | '14号线' = 'all';
+  @State currentClockText: string = '';
+  @State nextDepartures: NextBusDeparture[] = [];
 
   // 全屏高清缩放查看状态
   @State previewIndex: number = -1;
@@ -65,9 +75,67 @@ struct BusSchedulePage {
   @State lastOffsetX: number = 0;
   @State lastOffsetY: number = 0;
 
+  aboutToAppear(): void {
+    const day = new Date().getDay();
+    this.isWeekend = (day === 0 || day === 6);
+    this.refreshLiveDepartures();
+    this.liveTimerId = setInterval(() => {
+      this.refreshLiveDepartures();
+    }, 15000);
+  }
+
+  aboutToDisappear(): void {
+    if (this.liveTimerId !== -1) {
+      clearInterval(this.liveTimerId);
+      this.liveTimerId = -1;
+    }
+  }
+
+  private refreshLiveDepartures(): void {
+    const now = new Date();
+    const hh = now.getHours().toString().padStart(2, '0');
+    const mm = now.getMinutes().toString().padStart(2, '0');
+    this.currentClockText = `${hh}:${mm}`;
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    this.nextDepartures = computeNextBusDepartures(
+      nowMinutes,
+      this.fromCampus,
+      this.isWeekend,
+      this.metroFilter
+    );
+  }
+
+  private formatCountdownBadge(item: NextBusDeparture): string {
+    if (item.endedToday) {
+      return '今日停运';
+    }
+    if (item.minutesLeft <= 1) {
+      return '即将发车';
+    }
+    if (item.minutesLeft < 60) {
+      return `${item.minutesLeft} 分钟后`;
+    }
+    const hrs = Math.floor(item.minutesLeft / 60);
+    const mins = item.minutesLeft % 60;
+    return mins === 0 ? `${hrs} 小时后` : `${hrs}时${mins}分`;
+  }
+
+  private countdownColor(item: NextBusDeparture): string {
+    if (item.endedToday) {
+      return '#64748B';
+    }
+    if (item.minutesLeft <= 8) {
+      return '#DC2626';
+    }
+    if (item.minutesLeft <= 20) {
+      return '#D97706';
+    }
+    return '#0D9488';
+  }
+
   private readableAccent(): string {
     if (BackgroundImage.darkMode && BackgroundImage.themeColor === 0) {
-      return '#5CA4FF';
+      return '#60A5FA';
     }
     return presetColor[BackgroundImage.themeColor].accentColor;
   }
@@ -90,7 +158,203 @@ struct BusSchedulePage {
     this.resetZoom();
     this.previewIndex = idx;
     this.activeIndex = idx;
-    this.listScroller.scrollToIndex(idx, false);
+    this.listScroller.scrollToIndex(idx + 1, false);
+  }
+
+  @Builder
+  liveCountdownCard() {
+    Column({ space: 12 }) {
+      // 标题栏 + 当前时间
+      Row({ space: 8 }) {
+        Column()
+          .width(4)
+          .height(16)
+          .borderRadius(2)
+          .backgroundColor(this.readableAccent())
+
+        Column({ space: 2 }) {
+          Text('嘉定实时下一班车')
+            .fontSize('15.5fp')
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.normal_text'))
+          Text(`当前 ${this.currentClockText} · 按最近发车自动排序`)
+            .fontSize('11.5fp')
+            .fontColor($r('app.color.transparent_text'))
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        Text(this.isWeekend ? '双休日' : '工作日')
+          .fontSize('11.5fp')
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.readableAccent())
+          .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+          .borderRadius(12)
+          .backgroundColor(BackgroundImage.darkMode ? '#2260A5FA' : '#140B4EA2')
+          .onClick(() => {
+            this.isWeekend = !this.isWeekend;
+            this.refreshLiveDepartures();
+          })
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      // 方向切换 + 轨交筛选
+      Row({ space: 8 }) {
+        Row({ space: 4 }) {
+          Text('学校出发')
+            .fontSize('12fp')
+            .fontWeight(this.fromCampus ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(this.fromCampus ? Color.White : $r('app.color.normal_text'))
+            .padding({ left: 11, right: 11, top: 6, bottom: 6 })
+            .borderRadius(14)
+            .backgroundColor(this.fromCampus ? this.readableAccent() : Color.Transparent)
+            .onClick(() => {
+              this.fromCampus = true;
+              this.refreshLiveDepartures();
+            })
+
+          Text('地铁返回')
+            .fontSize('12fp')
+            .fontWeight(!this.fromCampus ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(!this.fromCampus ? Color.White : $r('app.color.normal_text'))
+            .padding({ left: 11, right: 11, top: 6, bottom: 6 })
+            .borderRadius(14)
+            .backgroundColor(!this.fromCampus ? this.readableAccent() : Color.Transparent)
+            .onClick(() => {
+              this.fromCampus = false;
+              this.refreshLiveDepartures();
+            })
+        }
+        .padding(3)
+        .borderRadius(17)
+        .backgroundColor(BackgroundImage.subtleBgColor)
+
+        Blank()
+
+        Row({ space: 5 }) {
+          Text('全部')
+            .fontSize('11.5fp')
+            .fontWeight(this.metroFilter === 'all' ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(this.metroFilter === 'all' ? Color.White : $r('app.color.transparent_text'))
+            .padding({ left: 8, right: 8, top: 5, bottom: 5 })
+            .borderRadius(12)
+            .backgroundColor(this.metroFilter === 'all' ? '#0B4EA2' : BackgroundImage.subtleBgColor)
+            .onClick(() => {
+              this.metroFilter = 'all';
+              this.refreshLiveDepartures();
+            })
+
+          Text('11号线')
+            .fontSize('11.5fp')
+            .fontWeight(this.metroFilter === '11号线' ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(this.metroFilter === '11号线' ? Color.White : $r('app.color.transparent_text'))
+            .padding({ left: 8, right: 8, top: 5, bottom: 5 })
+            .borderRadius(12)
+            .backgroundColor(this.metroFilter === '11号线' ? '#0284C7' : BackgroundImage.subtleBgColor)
+            .onClick(() => {
+              this.metroFilter = '11号线';
+              this.refreshLiveDepartures();
+            })
+
+          Text('14号线')
+            .fontSize('11.5fp')
+            .fontWeight(this.metroFilter === '14号线' ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(this.metroFilter === '14号线' ? Color.White : $r('app.color.transparent_text'))
+            .padding({ left: 8, right: 8, top: 5, bottom: 5 })
+            .borderRadius(12)
+            .backgroundColor(this.metroFilter === '14号线' ? '#7C3AED' : BackgroundImage.subtleBgColor)
+            .onClick(() => {
+              this.metroFilter = '14号线';
+              this.refreshLiveDepartures();
+            })
+        }
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      // 线路倒计时列表
+      Column({ space: 8 }) {
+        ForEach(this.nextDepartures, (dep: NextBusDeparture) => {
+          Row({ space: 10 }) {
+            Column()
+              .width(3.5)
+              .height(38)
+              .borderRadius(2)
+              .backgroundColor(dep.accentColor)
+
+            Column({ space: 3 }) {
+              Row({ space: 6 }) {
+                Text(dep.lineName)
+                  .fontSize('13.5fp')
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor($r('app.color.normal_text'))
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text(dep.metroLine)
+                  .fontSize('10fp')
+                  .fontColor(dep.accentColor)
+                  .padding({ left: 5, right: 5, top: 1.5, bottom: 1.5 })
+                  .borderRadius(6)
+                  .backgroundColor(BackgroundImage.darkMode ? '#22FFFFFF' : '#120B4EA2')
+                Text(dep.fare)
+                  .fontSize('10fp')
+                  .fontColor($r('app.color.transparent_text'))
+              }
+              .alignItems(VerticalAlign.Center)
+
+              Text(dep.boardingStop)
+                .fontSize('11fp')
+                .fontColor($r('app.color.transparent_text'))
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+              if (dep.followingTimes.length > 0) {
+                Text(dep.endedToday ? dep.followingTimes[0] : `后续：${dep.followingTimes.join(' · ')}`)
+                  .fontSize('10.5fp')
+                  .fontColor($r('app.color.transparent_text'))
+                  .maxLines(1)
+              }
+            }
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
+
+            Column({ space: 3 }) {
+              Text(dep.endedToday ? '--:--' : dep.nextTime)
+                .fontSize('16.5fp')
+                .fontWeight(FontWeight.Bold)
+                .fontColor($r('app.color.normal_text'))
+                .fontFeature('"tnum" on')
+
+              Text(this.formatCountdownBadge(dep))
+                .fontSize('10.5fp')
+                .fontWeight(FontWeight.Bold)
+                .fontColor(Color.White)
+                .padding({ left: 7, right: 7, top: 2.5, bottom: 2.5 })
+                .borderRadius(8)
+                .backgroundColor(this.countdownColor(dep))
+            }
+            .alignItems(HorizontalAlign.End)
+          }
+          .width('100%')
+          .padding({ left: 10, right: 12, top: 9, bottom: 9 })
+          .borderRadius(14)
+          .backgroundColor(BackgroundImage.subtleBgColor)
+          .alignItems(VerticalAlign.Center)
+        }, (dep: NextBusDeparture) => `${dep.lineId}_${this.fromCampus}_${this.isWeekend}_${dep.nextTime}`)
+      }
+      .width('100%')
+    }
+    .padding({ left: 14, right: 14, top: 14, bottom: 14 })
+    .width('100%')
+    .borderRadius(20)
+    .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+    .backgroundColor(BackgroundImage.cardBgColor)
+    .border({
+      width: BackgroundImage.cardBorderWidth,
+      color: BackgroundImage.cardBorderColor
+    })
+    .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
   }
 
   build() {
@@ -126,15 +390,19 @@ struct BusSchedulePage {
               .shadow(this.activeIndex === idx ? ShadowStyle.OUTER_DEFAULT_XS : undefined)
               .onClick(() => {
                 this.activeIndex = idx;
-                this.listScroller.scrollToIndex(idx, true);
+                this.listScroller.scrollToIndex(idx + 1, true);
               })
             }, (item: BusTimetableItem) => `bus_tab_${item.id}`)
           }
           .width('100%')
           .padding({ left: 14, right: 14, top: 8, bottom: 10 })
 
-          // 三张时刻表卡片（严格按序纵向排布，点击任意一张支持高清缩放）
+          // 实时倒计时 + 三张高清完整时刻表
           List({ space: 14, scroller: this.listScroller }) {
+            ListItem() {
+              this.liveCountdownCard()
+            }
+
             ForEach(BUS_TIMETABLES, (item: BusTimetableItem, idx: number) => {
               ListItem() {
                 Column({ space: 10 }) {
@@ -240,8 +508,8 @@ struct BusSchedulePage {
           .scrollBar(BarState.Off)
           .edgeEffect(EdgeEffect.Spring)
           .onScrollIndex((start: number) => {
-            if (start >= 0 && start < BUS_TIMETABLES.length) {
-              this.activeIndex = start;
+            if (start >= 1 && start <= BUS_TIMETABLES.length) {
+              this.activeIndex = start - 1;
             }
           })
         }
