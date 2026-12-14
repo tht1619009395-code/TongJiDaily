@@ -35,6 +35,7 @@ import { IndexNotice } from '../utils/NoticeStore';
 import { APP_UPDATE_NOTICE_KEY, checkAppUpdate, showAppUpdateDialog } from '../utils/AppUpdate'
 
 import BackgroundImage, { presetColor } from '../utils/BgImageManager'
+import { ImmersiveAtmosphere } from '../view/ImmersiveAtmosphere'
 import { GridComponent } from '../view/GridComponent'
 import { CardContainer } from '../view/home/CardContainer'
 import PasswordDialog from '../view/PasswordDialog'
@@ -1772,8 +1773,8 @@ struct Index {
         .barFloatingStyle({
           barBottomMargin: 5,
           systemMaterialEffect: {
-            materialType: hdsMaterial.MaterialType.ADAPTIVE,
-            materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
+            materialType: BackgroundImage.getHdsMaterialType(),
+            materialLevel: BackgroundImage.getHdsMaterialLevel()
           }
         })
       }
@@ -1823,8 +1824,8 @@ struct Index {
             scrollEffectType: ScrollEffectType.GRADIENT_BLUR
           },
           systemMaterialEffect: {
-            materialType: hdsMaterial.MaterialType.ADAPTIVE,
-            materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
+            materialType: BackgroundImage.getHdsMaterialType(),
+            materialLevel: BackgroundImage.getHdsMaterialLevel()
           }
         }
       })
@@ -1843,6 +1844,14 @@ struct Index {
           .autoResize(true)
           .opacity((1 - BackgroundImage.opacityLevel) * BackgroundImage.effectiveBrightness)
           .hitTestBehavior(HitTestMode.None)
+
+      // 鸿蒙原生沉浸光感环境光 + GPU 粒子特效层（非阻塞点击）
+      ImmersiveAtmosphere({
+        level: BackgroundImage.immersionLevel,
+        particleEnabled: BackgroundImage.particleEnabled,
+        isDark: BackgroundImage.darkMode,
+        previewMode: false
+      })
     }
     .height('100%')
     .width('100%')

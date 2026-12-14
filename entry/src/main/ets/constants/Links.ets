@@ -39,14 +39,13 @@ export const LINK: LinkSet[] = [
       { title: '待办与作业', url: [{ url: 'Todo', subtitle: 'Canvas DDL', notUrl: true }], icon: $r('app.media.tj_todo'), alias: ['作业', 'DDL', 'Todo'] }
     ]
   },
-  // 2. 教学服务（2×2 横排 Bento 卡片 · 4/4 满行）
+  // 2. 教学服务（3×1 精致图文卡片 · 3/3 满行）
   {
     title: '教学服务',
     set: [
       { title: '1 系统教务', url: [{ url: 'https://1.tongji.edu.cn', subtitle: '选课与综合教务' }], icon: $r('app.media.tj_one_system'), alias: ['一系统', '教务系统', '选课'] },
       { title: 'Canvas 平台', url: [{ url: 'https://canvas.tongji.edu.cn', subtitle: '课程与作业平台' }], icon: $r('app.media.tj_canvas'), alias: ['Canvas', '课程平台', '作业'] },
-      { title: '四六级成绩', url: [{ url: 'https://cjcx.neea.edu.cn/html1/folder/21033/653-1.htm', subtitle: 'CET 成绩查询' }], icon: $r('app.media.tj_cet'), alias: ['CET', '四级', '六级'] },
-      { title: '我的体锻', url: [{ url: 'https://ty.tongji.edu.cn', subtitle: '体测与阳光长跑' }], icon: $r('app.media.tj_sports'), alias: ['体测', '跑步', '体育'] }
+      { title: '四六级成绩', url: [{ url: 'https://cjcx.neea.edu.cn/html1/folder/21033/653-1.htm', subtitle: 'CET 成绩查询' }], icon: $r('app.media.tj_cet'), alias: ['CET', '四级', '六级'] }
     ]
   },
   // 3. 信息化服务（3×1 精致图文卡片 · 3/3 满行）

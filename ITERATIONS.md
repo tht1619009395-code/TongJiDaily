@@ -195,3 +195,16 @@
 - **原生离线「时刻表」页面** (`entry/src/main/ets/pages/BusSchedulePage.ets`、`router_map.json`、`bus_schedule_1/2/3.png`):
   - 精准裁切三张出行时刻表顶部二维码与原作者信息，按严格顺序内嵌：**① 轨交 11 号线 → ② 轨交 14 号线 → ③ 四平路校区**。
   - 顶部提供 3 等分同济蓝胶囊快速跳转栏，每张卡片配置线路色强调条、线路列表、出行提示与纯白内框；点击任意时刻表可进入**全屏高清查看器**（支持双指缩放、双击放大/还原、拖拽平移与底部一键切换）。
+
+---
+
+## V1.0.16 — 删除「我的体锻」+ 个性化外观重构 + 沉浸光感三档 + 鸿蒙原生粒子特效
+
+- **工作台 3+3+3+3 全对称精简** (`entry/src/main/ets/constants/Links.ets`):
+  - 删除「我的体锻」，工作台 4 大分区全部为 3 项满行（共 12 项核心服务）。
+- **个性化外观 UI 全面重构** (`entry/src/main/ets/pages/ThemeSetting.ets`、`entry/src/main/ets/utils/BgImageManager.ets`):
+  - 删除旧版「更改主题色」色环与取色浮层，全局锁定统一「同济蓝」配色体系，清除自定义背景中的旧占位图。
+  - 按全应用 Bento 卡片语言重绘外观模式（3 列卡片）、自定义背景图、分栏布局（2 列卡片）与顶部实时光感预览舞台。
+- **沉浸光感三档调节 + 鸿蒙原生粒子特效** (`entry/src/main/ets/view/ImmersiveAtmosphere.ets`、`entry/src/main/ets/pages/Index.ets`):
+  - 新增「沉浸光感强度」**强 / 均衡 / 弱** 三档，同步联动 HarmonyOS 原生 `hdsMaterial.MaterialType.IMMERSIVE`（`EXQUISITE` / `GENTLE` / `SMOOTH`）与双层同济蓝径向环境光晕。
+  - 新增基于 ArkUI 原生 **`Particle`** 组件的 GPU 光点粒子特效（支持独立开关），发射率、粒径与透明度随沉浸光感三档实时联动。

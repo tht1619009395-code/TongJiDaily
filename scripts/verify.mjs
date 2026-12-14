@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.15 version metadata are consistent', () => {
+test('Bundle name & V1.0.16 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.15');
-  assert.equal(appCfg.app.versionCode, 1000015);
+  assert.equal(appCfg.app.versionName, '1.0.16');
+  assert.equal(appCfg.app.versionCode, 1000016);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -89,7 +89,7 @@ test('Bundle name & V1.0.15 version metadata are consistent', () => {
     '校医院 / 疫苗', '实验室预约', '学习与计算工具', '考试倒计时', '学生课表',
     '考试安排', '评教评学', '学生离校申请', '学生电子证明', '教务与院系',
     '同济消息中心', '统一身份认证', '校园地图', '卓越星',
-    '课程成绩', '补办学生证', '自习教室查询', '我的图书'
+    '课程成绩', '补办学生证', '自习教室查询', '我的图书', '我的体锻'
   ]) {
     assert.ok(!linksSrc.includes(`title: '${removed}'`), `Removed item should not remain in Links.ets: ${removed}`);
   }
@@ -99,6 +99,13 @@ test('Bundle name & V1.0.15 version metadata are consistent', () => {
   for (const fixedUrl of ['yikatong.tongji.edu.cn', 'space.tongji.edu.cn/h5/', 'yunpan.tongji.edu.cn/anyshare/', 'stadium.tongji.edu.cn', 'all.tongji.edu.cn']) {
     assert.ok(linksSrc.includes(fixedUrl), `Verified Tongji URL missing: ${fixedUrl}`);
   }
+
+  const themeSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'ThemeSetting.ets'), 'utf8');
+  assert.ok(!themeSrc.includes('custom_theme_color'), 'Theme color picker should be removed');
+  assert.ok(themeSrc.includes('沉浸光感强度') && themeSrc.includes('鸿蒙原生粒子特效'), 'ThemeSetting must include immersion levels and native particle toggle');
+
+  const atmoSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'view', 'ImmersiveAtmosphere.ets'), 'utf8');
+  assert.ok(atmoSrc.includes('Particle(') && atmoSrc.includes('ParticleType.POINT'), 'Native HarmonyOS Particle component must be used');
 });
 
 test('All router_map.json targets exist and export their buildFunction', () => {
@@ -148,6 +155,7 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
     'entry/src/main/ets/pages/canvas/CanvasHistoryPage.ets',
     'entry/src/main/ets/pages/HuaweiAccountPage.ets',
     'entry/src/main/ets/pages/BusSchedulePage.ets',
+    'entry/src/main/ets/pages/ThemeSetting.ets',
     'entry/src/main/ets/view/UpdateInfo.ets'
   ];
 
@@ -166,9 +174,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_15..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_16..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }

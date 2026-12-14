@@ -6,6 +6,11 @@ import { image } from '@kit.ImageKit';
 import { extractPalette, PaletteSwatch, ThemePalette } from './ThemeColorExtractor';
 import { ConfigurationConstant } from '@kit.AbilityKit';
 import { resourceManager } from '@kit.LocalizationKit';
+import { hdsMaterial } from '@kit.UIDesignKit';
+
+export const IMMERSION_WEAK: number = 0;
+export const IMMERSION_BALANCED: number = 1;
+export const IMMERSION_STRONG: number = 2;
 
 export interface iPresetColor {
   lightBgColor: string;
@@ -231,6 +236,33 @@ class BackgroundImage {
   @Trace avgBrightness: number = -1; // 图片平均亮度（0-255），-1表示未测量
   @Trace darkMode: boolean = false; // 是否处于深色模式，init/syncDarkMode时确定
   @Trace colorMode: number = ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
+  @Trace immersionLevel: number = IMMERSION_BALANCED; // 沉浸光感强度：0弱 / 1均衡 / 2强
+  @Trace particleEnabled: boolean = true; // 鸿蒙原生粒子特效开关
+
+  getHdsMaterialLevel(): hdsMaterial.MaterialLevel {
+    if (this.immersionLevel === IMMERSION_STRONG) {
+      return hdsMaterial.MaterialLevel.EXQUISITE;
+    }
+    if (this.immersionLevel === IMMERSION_WEAK) {
+      return hdsMaterial.MaterialLevel.SMOOTH;
+    }
+    return hdsMaterial.MaterialLevel.GENTLE;
+  }
+
+  getHdsMaterialType(): hdsMaterial.MaterialType {
+    return hdsMaterial.MaterialType.IMMERSIVE;
+  }
+
+  setImmersionLevel(level: number): void {
+    const clamped = Math.max(IMMERSION_WEAK, Math.min(IMMERSION_STRONG, Math.trunc(level)));
+    this.immersionLevel = clamped;
+    UnifiedPreferences.putSync('ImmersionLevel', clamped);
+  }
+
+  setParticleEnabled(enabled: boolean): void {
+    this.particleEnabled = enabled;
+    UnifiedPreferences.putSync('ParticleEnabled', enabled);
+  }
 
   /**
    * 标题栏背景色：按当前主题索引与深浅色模式取presetColor对应列，索引钳制防越界。
@@ -252,7 +284,13 @@ class BackgroundImage {
     this.showImage = UnifiedPreferences.getBoolSync('ShowImage', false);
     this.imgPath = UnifiedPreferences.getSync('ImagePath', '');
     this.backgroundBlur = UnifiedPreferences.getBoolSync('BackgroundBlur', true);
-    this.themeColor = UnifiedPreferences.getNumberSync('ThemeColor', 0);
+    // 统一锁定为同济蓝默认主题色，确保全应用视觉风格高度一致
+    this.themeColor = 0;
+    this.immersionLevel = Math.max(
+      IMMERSION_WEAK,
+      Math.min(IMMERSION_STRONG, UnifiedPreferences.getNumberSync('ImmersionLevel', IMMERSION_BALANCED))
+    );
+    this.particleEnabled = UnifiedPreferences.getBoolSync('ParticleEnabled', true);
     this.restoreCustomPreset();
     this.autoDecBright = UnifiedPreferences.getBoolSync('AutoDecBright', true);
     this.avgBrightness = UnifiedPreferences.getNumberSync('ImageAvgBrightness', -1);
