@@ -11,7 +11,7 @@ export class WantAbility {
     hostContext.startAbility({
       action: 'ohos.want.action.viewData',
       entities: ['entity.system.browsable'],
-      uri: 'https://github.com/Your-USTC/DailyNic_HMOS'
+      uri: 'https://github.com/tht1619009395-code/TongJiDaily/issues'
     }).catch((err: BusinessError) => {
       console.error(`StartQQ fallback failed, code is ${err.code}, message is ${err.message}`);
     });
@@ -46,7 +46,7 @@ export class WantAbility {
     hostContext.startAbility({
       action: 'ohos.want.action.viewData',
       entities: ['entity.system.browsable'],
-      uri: 'https://github.com/mmmlllnnn/TongJi_Canvas'
+      uri: 'https://github.com/tht1619009395-code/TongJiDaily'
     }).catch((err: BusinessError) => {
       console.error(`startAbility failed, code is ${err.code}, message is ${err.message}`);
     });

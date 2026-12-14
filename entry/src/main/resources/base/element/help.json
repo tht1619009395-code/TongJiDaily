@@ -831,6 +831,22 @@
     {
       "name": "version_v1_0_31_fix",
       "value": "\u2460 精细化处理角色抠图边缘与暗色模式适配，清除齿轮镂空、桌腿间隙与底面灰影，确保深浅主题下均无白边杂色。"
+    },
+    {
+      "name": "version_v1_1_0_date",
+      "value": "\uDB81\uDEC4 V1.1.0 (1.1.0)  |  GitHub 首个正式开源里程碑版本"
+    },
+    {
+      "name": "version_v1_1_0_extra",
+      "value": "济事通正式上线 GitHub 开源仓库（tht1619009395-code/TongJiDaily）！完善关于页面开发者与交流反馈信息、完整 README 文档与构建模板。"
+    },
+    {
+      "name": "version_v1_1_0_feat",
+      "value": "\u2460 「关于」页面全面焕新：新增开发者 GitHub 主页（tht1619009395-code）、项目开源地址（github.com/tht1619009395-code/TongJiDaily）直达与一键复制，新增交流反馈 QQ 号（1619009395）点击一键复制功能。\n\u2461 撰写完整项目 README 文档、提供干净的 build-profile.json5.example 构建模板，并同步更新应用分享卡片缩略图为新版星见雅图标。"
+    },
+    {
+      "name": "version_v1_1_0_fix",
+      "value": "\u2460 清理上游残留链接与 GitHub Issue 自动分派配置，统一指向本项目仓库，确保开源仓库整洁且无任何本地签名信息泄露。"
     }
   ]
 }

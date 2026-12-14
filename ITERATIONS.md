@@ -394,3 +394,14 @@
   - 均完成透明抠图（含艾莲齿轮镂空与桌椅间隙精抠）、居中对齐及柔和去饱和未选中态生成，深浅色模式下均无白边杂色。
 - **应用内空状态与异常提示看板娘全量替换（E05 ·《原神》芙宁娜草莓蛋糕）** (`entry/src/main/resources/base/media/*.png`):
   - 全量替换课表、考试、待办、叠课与恢复模式等 17 处插画（含清理旧 `.webp` 避免同名冲突与移除底面灰影，深色模式通透贴合）。
+
+---
+
+## V1.1.0 — GitHub 首个正式开源里程碑发布
+
+- **「关于」页面与开源信息完善** (`About.ets`、`WantAbility.ets`、`string.json`、`TermsOfUse.html`、`IconThumbnail.png`):
+  - 新增结构化「开发者与交流」卡片，展示开发者 GitHub 名称 `tht1619009395-code`、开源项目地址 `https://github.com/tht1619009395-code/TongJiDaily`（支持点击打开与一键复制），以及交流反馈 QQ 号 `1619009395`（点击一键复制并弹窗提示）。
+  - 统一将「项目主页」「GitHub 点星」「联系开发者」与系统分享卡片链接指向本仓库，并更新分享缩略图 `IconThumbnail.png` 为新版星见雅图标。
+- **GitHub 开源工程化整理** (`README.md`、`build-profile.json5.example`、`.gitignore`、`.github/workflows/automate-issue.yaml`、`GitHub Page.url`):
+  - 撰写面向同济师生与鸿蒙开发者的完整 `README.md`（功能全览、隐私安全、构建步骤、目录结构、交流方式与 GPLv3 致谢）。
+  - 提供无敏感信息的 `build-profile.json5.example` 模板并加固 `.gitignore`，清理上游残留链接与维护者指派配置，正式以 `V1.1.0` 发布。

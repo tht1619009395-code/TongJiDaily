@@ -1271,6 +1271,42 @@
     {
       "name": "immersion_appearance_setting",
       "value": "沉浸光感与粒子"
+    },
+    {
+      "name": "author_github_label",
+      "value": "开发者 GitHub"
+    },
+    {
+      "name": "author_github_name",
+      "value": "tht1619009395-code"
+    },
+    {
+      "name": "project_repo_label",
+      "value": "项目开源地址"
+    },
+    {
+      "name": "project_repo_display",
+      "value": "github.com/tht1619009395-code/TongJiDaily"
+    },
+    {
+      "name": "contact_qq_label",
+      "value": "交流反馈 QQ"
+    },
+    {
+      "name": "contact_qq_number",
+      "value": "1619009395"
+    },
+    {
+      "name": "tap_to_copy",
+      "value": "点击复制"
+    },
+    {
+      "name": "qq_copied_toast",
+      "value": "已复制交流 QQ 号：1619009395"
+    },
+    {
+      "name": "repo_copied_toast",
+      "value": "已复制项目地址"
     }
   ]
 }

@@ -13,6 +13,7 @@
 **/.test
 /.appanalyzer
 /build-profile.json5
+/build-profile.json5.bak
 /GitHub Page - Forked.url
 github
 github.pub
