@@ -105,7 +105,12 @@ struct CanvasHistoryPage {
               .padding(10)
               .width('100%')
               .borderRadius(12)
-              .backgroundColor($r('app.color.grid_background'))
+              .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+              .backgroundColor(BackgroundImage.cardBgColor)
+              .border({
+                width: BackgroundImage.cardBorderWidth,
+                color: BackgroundImage.cardBorderColor
+              })
             }
           }, (acc: CanvasHistoryAccountItem, index: number) => `${index}_${acc.name}_${acc.status}`)
         }
@@ -210,7 +215,12 @@ struct CanvasHistoryPage {
                 .padding(14)
                 .width('100%')
                 .borderRadius(16)
-                .backgroundColor($r('app.color.grid_background'))
+                .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+                .backgroundColor(BackgroundImage.cardBgColor)
+                .border({
+                  width: BackgroundImage.cardBorderWidth,
+                  color: BackgroundImage.cardBorderColor
+                })
                 .onClick(() => {
                   this.selectedRun = run;
                   this.showDetailSheet = true;
@@ -232,8 +242,8 @@ struct CanvasHistoryPage {
       })
     }
     .title('签到历史（最近 50 条）', {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent
+      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .menus([
       {

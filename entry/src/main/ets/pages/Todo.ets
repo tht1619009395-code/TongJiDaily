@@ -716,8 +716,12 @@ struct TodoPage {
     .width('100%')
     .padding({ left: 16, right: 14, top: 14, bottom: 14 })
     .borderRadius(16)
-    .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : undefined)
-    .backgroundBlurStyle(BackgroundImage.blurLevel)
+    .backgroundColor(BackgroundImage.cardBgColor)
+    .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+    .border({
+      width: BackgroundImage.cardBorderWidth,
+      color: BackgroundImage.cardBorderColor
+    })
     .onClick(() => this.openEditor(indexed))
   }
 
@@ -1144,8 +1148,8 @@ struct TodoPage {
         }
         .padding(8)
         .borderRadius(28)
-        .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : undefined)
-        .backgroundBlurStyle(BackgroundImage.blurLevel)
+        .backgroundColor(BackgroundImage.cardBgColor)
+        .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
         .width('100%')
 
         if (this.todoList.length === 0) {
@@ -1161,8 +1165,8 @@ struct TodoPage {
                 .textAlign(TextAlign.Center)
             }
             .justifyContent(FlexAlign.Center)
-            .backgroundBlurStyle(BackgroundImage.blurLevel)
-            .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.normal_background') : undefined)
+            .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+            .backgroundColor(BackgroundImage.subtleBgColor)
             .padding({
               top: 5,
               left: 10,
@@ -1208,8 +1212,8 @@ struct TodoPage {
       })
     }
     .title({ main: $r('app.string.todo_card_title'), sub: '尝鲜版' }, {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : undefined
+      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
     .menus(this.menuItems)

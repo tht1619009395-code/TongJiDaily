@@ -790,11 +790,12 @@ struct Webview {
       .layoutWeight(1)
     }
     .title(this.customTitle(), {
-      backgroundColor: (BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent)
+      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .hideBackButton(true)
-    .backgroundBlurStyle(BackgroundImage.blurLevel)
-    .backgroundColor(BackgroundImage.blurLevel === undefined ? undefined : Color.Transparent)
+    .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+    .backgroundColor(BackgroundImage.pageBgColor)
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
       this.currentHost = extractDisplayHost(this.url);

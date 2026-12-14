@@ -227,8 +227,8 @@ class BackgroundImage {
   @Trace imgPath: string = ''; // 图片路径
   basicDir: string = '/data/storage/el2/base/files';
   @Trace blurLevel: BlurStyle | undefined = undefined;
-  @Trace opacityLevel: number = 1;
-  @Trace backgroundBlur: boolean = true; // 选择背景模糊
+  @Trace opacityLevel: number = 0.52;
+  @Trace backgroundBlur: boolean = true; // 兼容旧配置键
   @Trace themeColor: number = 0;
   @Trace autoDecBright: boolean = true; // 深色模式自动降低背景亮度
   @Trace brightness: number = 1;
@@ -238,6 +238,65 @@ class BackgroundImage {
   @Trace colorMode: number = ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
   @Trace immersionLevel: number = IMMERSION_BALANCED; // 沉浸光感强度：0弱 / 1均衡 / 2强
   @Trace particleEnabled: boolean = true; // 鸿蒙原生粒子特效开关
+
+  private toAlphaColor(alpha: number, rgbHex: string): string {
+    const clamped = Math.max(0.06, Math.min(0.96, alpha));
+    const byteVal = Math.round(clamped * 255);
+    const hex = byteVal.toString(16).toUpperCase().padStart(2, '0');
+    return `#${hex}${rgbHex}`;
+  }
+
+  /** 全局卡片底色：未设背景图时为标准主题白/深灰；启用背景图后转为通透液态毛玻璃底色 */
+  get cardBgColor(): ResourceColor {
+    if (!this.showImage) {
+      return $r('app.color.grid_background');
+    }
+    return this.toAlphaColor(this.opacityLevel, this.darkMode ? '101A2C' : 'FFFFFF');
+  }
+
+  /** 二级嵌套卡片底色（工作台 Bento 小格 / 外观选项格） */
+  get innerCardBgColor(): ResourceColor {
+    if (!this.showImage) {
+      return this.darkMode ? '#16243A' : '#F4F8FF';
+    }
+    return this.toAlphaColor(Math.max(0.14, this.opacityLevel * 0.65), this.darkMode ? '182842' : 'FFFFFF');
+  }
+
+  /** 卡片内浅色信息区底色（状态栏 / 提示条 / 分组内框） */
+  get subtleBgColor(): ResourceColor {
+    if (!this.showImage) {
+      return $r('app.color.normal_background');
+    }
+    return this.toAlphaColor(Math.max(0.12, this.opacityLevel * 0.48), this.darkMode ? '0D1524' : 'FFFFFF');
+  }
+
+  /** 卡片毛玻璃模糊等级：仅在开启自定义背景且模糊非 NONE 时启用 */
+  get cardBlurStyle(): BlurStyle | undefined {
+    if (!this.showImage || this.blurLevel === undefined || this.blurLevel === BlurStyle.NONE) {
+      return undefined;
+    }
+    return this.blurLevel;
+  }
+
+  /** 液态玻璃高光细描边颜色（提升毛玻璃卡片在多彩壁纸上的边界立体感） */
+  get cardBorderColor(): ResourceColor {
+    if (!this.showImage) {
+      return Color.Transparent;
+    }
+    return this.darkMode ? '#33FFFFFF' : '#85FFFFFF';
+  }
+
+  get cardBorderWidth(): number {
+    return this.showImage ? 0.8 : 0;
+  }
+
+  get pageBgColor(): ResourceColor {
+    return this.showImage ? Color.Transparent : $r('app.color.normal_background');
+  }
+
+  get navTitleBgColor(): ResourceColor {
+    return this.showImage ? Color.Transparent : this.titleBackgroundColor;
+  }
 
   getHdsMaterialLevel(): hdsMaterial.MaterialLevel {
     if (this.immersionLevel === IMMERSION_STRONG) {
@@ -333,14 +392,13 @@ class BackgroundImage {
   refreshDisplay() {
     if (this.showImage) {
       this.pic = fileUri.getUriFromPath(this.imgPath);
-      if (this.backgroundBlur) { // 如果选择背景模糊
-        this.blurLevel = UnifiedPreferences.getNumberSync('BlurLevel', BlurStyle.COMPONENT_REGULAR);
-        this.opacityLevel = 1;
-      } else { // 如果选择背景透明
-        this.blurLevel = undefined;
-        this.opacityLevel = UnifiedPreferences.getNumberSync('OpacityLevel', 100) / 100;
-      }
-      this.brightness = UnifiedPreferences.getNumberSync('BackgroundBrightness', 100) / 100;
+      const savedBlur = UnifiedPreferences.getNumberSync('BlurLevel', BlurStyle.COMPONENT_THIN);
+      this.blurLevel = savedBlur === BlurStyle.NONE ? undefined : savedBlur;
+      const savedOpacity = UnifiedPreferences.getNumberSync('OpacityLevel', 52);
+      // 兼容旧版默认 100% 不透明存储值：开启自定义背景时钳制在通透玻璃区间 [15%, 88%]
+      const clampedOpacity = savedOpacity >= 95 ? 52 : Math.max(15, Math.min(88, savedOpacity));
+      this.opacityLevel = clampedOpacity / 100;
+      this.brightness = UnifiedPreferences.getNumberSync('BackgroundBrightness', 92) / 100;
       this.effectiveBrightness = this.brightness * this.autoBrightFactor(this.avgBrightness, this.autoDecBright);
     } else {
       this.pic = undefined;

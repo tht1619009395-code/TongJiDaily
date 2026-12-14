@@ -11,25 +11,26 @@ export struct ImmersiveAtmosphere {
   @Prop particleEnabled: boolean = true;
   @Prop isDark: boolean = false;
   @Prop previewMode: boolean = false;
+  @Prop hasWallpaper: boolean = false;
 
   private primaryGlowOpacity(): number {
+    let base: number = this.isDark ? 0.30 : 0.14;
     if (this.level === IMMERSION_STRONG) {
-      return this.isDark ? 0.52 : 0.24;
+      base = this.isDark ? 0.52 : 0.24;
+    } else if (this.level === IMMERSION_WEAK) {
+      base = this.isDark ? 0.14 : 0.07;
     }
-    if (this.level === IMMERSION_WEAK) {
-      return this.isDark ? 0.14 : 0.07;
-    }
-    return this.isDark ? 0.30 : 0.14;
+    return this.hasWallpaper ? base * 0.35 : base;
   }
 
   private secondaryGlowOpacity(): number {
+    let base: number = this.isDark ? 0.22 : 0.10;
     if (this.level === IMMERSION_STRONG) {
-      return this.isDark ? 0.38 : 0.18;
+      base = this.isDark ? 0.38 : 0.18;
+    } else if (this.level === IMMERSION_WEAK) {
+      base = this.isDark ? 0.09 : 0.04;
     }
-    if (this.level === IMMERSION_WEAK) {
-      return this.isDark ? 0.09 : 0.04;
-    }
-    return this.isDark ? 0.22 : 0.10;
+    return this.hasWallpaper ? base * 0.35 : base;
   }
 
   private topGradientHeight(): string {

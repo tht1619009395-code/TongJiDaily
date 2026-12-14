@@ -276,7 +276,7 @@ struct CanvasHomePage {
     .height(40)
     .layoutWeight(1)
     .borderRadius(12)
-    .backgroundColor($r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.subtleBgColor)
     .onClick(() => onTap())
   }
 
@@ -496,7 +496,7 @@ struct CanvasHomePage {
             .padding(12)
             .width('100%')
             .borderRadius(10)
-            .backgroundColor($r('app.color.grid_background'))
+            .backgroundColor(BackgroundImage.cardBgColor)
         }
 
         Row({ space: 8 }) {
@@ -661,7 +661,7 @@ struct CanvasHomePage {
               .width('100%')
               .padding({ left: 14, right: 12, top: 12, bottom: 12 })
               .borderRadius(14)
-              .backgroundColor($r('app.color.normal_background'))
+              .backgroundColor(BackgroundImage.subtleBgColor)
 
               // 2×2 快捷操作格：文字完整展示，绝不截断
               Column({ space: 8 }) {
@@ -688,7 +688,12 @@ struct CanvasHomePage {
             .padding(16)
             .width('100%')
             .borderRadius(18)
-            .backgroundColor($r('app.color.grid_background'))
+            .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+            .backgroundColor(BackgroundImage.cardBgColor)
+            .border({
+              width: BackgroundImage.cardBorderWidth,
+              color: BackgroundImage.cardBorderColor
+            })
 
             // 课程分组卡片
             if (this.courses.length > 0) {
@@ -761,7 +766,12 @@ struct CanvasHomePage {
               .padding({ left: 16, right: 16, top: 14, bottom: 8 })
               .width('100%')
               .borderRadius(18)
-              .backgroundColor($r('app.color.grid_background'))
+              .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+              .backgroundColor(BackgroundImage.cardBgColor)
+              .border({
+                width: BackgroundImage.cardBorderWidth,
+                color: BackgroundImage.cardBorderColor
+              })
             }
 
             // 全部账号卡片（现代化分组列表 + 首字头像 + 状态点）
@@ -886,7 +896,12 @@ struct CanvasHomePage {
             .padding({ left: 16, right: 16, top: 14, bottom: 8 })
             .width('100%')
             .borderRadius(18)
-            .backgroundColor($r('app.color.grid_background'))
+            .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+            .backgroundColor(BackgroundImage.cardBgColor)
+            .border({
+              width: BackgroundImage.cardBorderWidth,
+              color: BackgroundImage.cardBorderColor
+            })
           }
           .padding({ left: 14, right: 14, top: 12, bottom: 20 })
           .width('100%')
@@ -928,8 +943,8 @@ struct CanvasHomePage {
         }
         .padding({ left: 14, right: 14, top: 10, bottom: 16 })
         .width('100%')
-        .backgroundBlurStyle(BackgroundImage.blurLevel)
-        .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.normal_background') : undefined)
+        .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+        .backgroundColor(BackgroundImage.cardBgColor)
       }
       .width('100%')
       .height('100%')
@@ -955,8 +970,8 @@ struct CanvasHomePage {
       })
     }
     .title('Canvas 课堂签到', {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent
+      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .menus([
       {

@@ -284,7 +284,12 @@ struct CanvasBatchSignPage {
         .padding(14)
         .margin({ left: 12, right: 12, top: 8, bottom: 8 })
         .borderRadius(18)
-        .backgroundColor($r('app.color.grid_background'))
+        .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+        .backgroundColor(BackgroundImage.cardBgColor)
+        .border({
+          width: BackgroundImage.cardBorderWidth,
+          color: BackgroundImage.cardBorderColor
+        })
 
         // 逐账号结果列表
         List({ space: 8 }) {
@@ -354,7 +359,12 @@ struct CanvasBatchSignPage {
               .padding(12)
               .width('100%')
               .borderRadius(16)
-              .backgroundColor($r('app.color.grid_background'))
+              .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+          .backgroundColor(BackgroundImage.cardBgColor)
+          .border({
+            width: BackgroundImage.cardBorderWidth,
+            color: BackgroundImage.cardBorderColor
+          })
             }
           }, (item: CanvasSignOutcome) => `${item.accountId}_${item.status}_${item.elapsedMs}_${this.previewHtmlAccountId === item.accountId}`)
         }
@@ -393,15 +403,15 @@ struct CanvasBatchSignPage {
         }
         .padding({ left: 12, right: 12, top: 8, bottom: 14 })
         .width('100%')
-        .backgroundBlurStyle(BackgroundImage.blurLevel)
-        .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.normal_background') : undefined)
+        .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+        .backgroundColor(BackgroundImage.cardBgColor)
       }
       .width('100%')
       .height('100%')
     }
     .title('批量签到执行', {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent
+      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
     .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))

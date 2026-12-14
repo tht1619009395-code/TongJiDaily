@@ -165,7 +165,7 @@ struct HuaweiAccountPage {
             .padding(12)
             .width('100%')
             .borderRadius(14)
-            .backgroundColor($r('app.color.normal_background'))
+            .backgroundColor(BackgroundImage.subtleBgColor)
 
             Row() {
               Column({ space: 2 }) {
@@ -241,7 +241,7 @@ struct HuaweiAccountPage {
                 .width('100%')
                 .padding(10)
                 .borderRadius(10)
-                .backgroundColor($r('app.color.normal_background'))
+                .backgroundColor(BackgroundImage.subtleBgColor)
             }
 
             Button('清除云端已保存凭据')
@@ -259,7 +259,12 @@ struct HuaweiAccountPage {
           .padding(16)
           .width('100%')
           .borderRadius(18)
-          .backgroundColor($r('app.color.grid_background'))
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+          .backgroundColor(BackgroundImage.cardBgColor)
+          .border({
+            width: BackgroundImage.cardBorderWidth,
+            color: BackgroundImage.cardBorderColor
+          })
 
           // 2. 华为云空间加密文件备份（.tjvault）
           Column({ space: 10 }) {
@@ -322,7 +327,12 @@ struct HuaweiAccountPage {
           .padding(16)
           .width('100%')
           .borderRadius(18)
-          .backgroundColor($r('app.color.grid_background'))
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+          .backgroundColor(BackgroundImage.cardBgColor)
+          .border({
+            width: BackgroundImage.cardBorderWidth,
+            color: BackgroundImage.cardBorderColor
+          })
         }
         .padding({ left: 14, right: 14, top: 12, bottom: 24 })
         .width('100%')
@@ -334,11 +344,11 @@ struct HuaweiAccountPage {
       .height('100%')
     }
     .title('华为云凭据同步', {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent
+      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
       this.refresh();

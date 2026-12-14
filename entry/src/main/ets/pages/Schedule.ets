@@ -1062,8 +1062,8 @@ struct Schedule {
             .rowEnd(12)
             .columnStart(0)
             .columnEnd(0)
-            .backgroundBlurStyle(BackgroundImage.blurLevel)
-            .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : undefined)
+            .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+            .backgroundColor(BackgroundImage.cardBgColor)
 
             /**
              * 课程内容
@@ -1077,8 +1077,12 @@ struct Schedule {
                     .draggable(false)
                   Text($r('app.string.no_class_this_week')).fontSize(18).textAlign(TextAlign.Center)
                 }
-                .backgroundBlurStyle(BackgroundImage.blurLevel)
-                .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.normal_background') : undefined)
+                .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+                .backgroundColor(BackgroundImage.cardBgColor)
+                .border({
+                  width: BackgroundImage.cardBorderWidth,
+                  color: BackgroundImage.cardBorderColor
+                })
                 .padding({
                   top: 5,
                   left: 10,
@@ -1228,11 +1232,11 @@ struct Schedule {
         .onActionEnd(() => UnifiedPreferences.putSync('GridHeight', this.gridHeight))
       )
     }
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
     .hideBackButton(true)
     .title({ builder: this.customTitle(), height: 98 }, {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: (BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent)
+      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
@@ -1519,7 +1523,7 @@ struct Schedule {
       }
       .width('100%')
       .height(25)
-      .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : undefined)
+      .backgroundColor(BackgroundImage.subtleBgColor)
       .border({
         width: { bottom: 0.6 },
         color: $r('app.color.grid_border')

@@ -427,7 +427,12 @@ struct SyncSettings {
             })
           }
           .width('100%')
-          .backgroundBlurStyle(BackgroundImage.blurLevel)
+          .backgroundColor(BackgroundImage.cardBgColor)
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+          .border({
+            width: BackgroundImage.cardBorderWidth,
+            color: BackgroundImage.cardBorderColor
+          })
           .borderRadius(23)
 
           // 更新间隔
@@ -469,7 +474,12 @@ struct SyncSettings {
             })
           }
           .width('100%')
-          .backgroundBlurStyle(BackgroundImage.blurLevel)
+          .backgroundColor(BackgroundImage.cardBgColor)
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+          .border({
+            width: BackgroundImage.cardBorderWidth,
+            color: BackgroundImage.cardBorderColor
+          })
           .borderRadius(23)
 
           Column() {
@@ -524,7 +534,12 @@ struct SyncSettings {
             })
           }
           .width('100%')
-          .backgroundBlurStyle(BackgroundImage.blurLevel)
+          .backgroundColor(BackgroundImage.cardBgColor)
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+          .border({
+            width: BackgroundImage.cardBorderWidth,
+            color: BackgroundImage.cardBorderColor
+          })
           .borderRadius(23)
 
           // 操作
@@ -552,12 +567,12 @@ struct SyncSettings {
       .align(Alignment.Top)
     }
     .title({ main: $r('app.string.auto_update'), sub: this.lastRunAt > 0 ? `上次运行：${this.formatTime(this.lastRunAt)}` : '尚未运行' }, {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: (BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent)
+      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
     .menus(this.menuItems)
-    .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.normal_background') : Color.Transparent)
+    .backgroundColor(BackgroundImage.pageBgColor)
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
     })

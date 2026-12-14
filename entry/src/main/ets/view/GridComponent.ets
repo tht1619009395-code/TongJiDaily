@@ -43,7 +43,7 @@ export struct GridComponent {
 
   build() {
     if (this.gridIndex === 0) {
-      // 1. 快捷工具：顶部同济蓝渐变 Bento Hero 卡片（3×1 满行）
+      // 1. 快捷工具：顶部同济蓝渐变 Bento Hero 卡片（自适应高度，背景图开启时呈半透明蓝玻璃质感）
       Column({ space: 12 }) {
         Row({ space: 8 }) {
           Column({ space: 2 }) {
@@ -83,7 +83,9 @@ export struct GridComponent {
                 .width('44vp')
                 .height('44vp')
                 .borderRadius(14)
-                .backgroundColor(BackgroundImage.darkMode ? '#223656' : '#EBF3FF')
+                .backgroundColor(BackgroundImage.showImage
+                  ? (BackgroundImage.darkMode ? '#66223656' : '#B8EBF3FF')
+                  : (BackgroundImage.darkMode ? '#223656' : '#EBF3FF'))
 
                 Text(item.title)
                   .fontSize('13fp')
@@ -104,12 +106,14 @@ export struct GridComponent {
                 }
               }
               .width('100%')
-              .height('100%')
+              .constraintSize({ minHeight: 102 })
               .padding({ left: 6, right: 6, top: 12, bottom: 11 })
               .justifyContent(FlexAlign.Center)
               .alignItems(HorizontalAlign.Center)
               .borderRadius(16)
-              .backgroundColor(BackgroundImage.darkMode ? '#142033' : '#FFFFFF')
+              .backgroundColor(BackgroundImage.showImage
+                ? (BackgroundImage.darkMode ? '#A8142033' : '#CCFFFFFF')
+                : (BackgroundImage.darkMode ? '#142033' : '#FFFFFF'))
               .shadow(ShadowStyle.OUTER_DEFAULT_XS)
               .stateStyles({
                 normal: { .scale({ x: 1, y: 1 }) },
@@ -117,7 +121,6 @@ export struct GridComponent {
               })
             }
             .focusable(false)
-            .height('108vp')
             .onClick(() => this.openItemAt(index))
           }, (item: MultiLink, index: number) => `hero_${index}_${JSON.stringify(item.title)}`)
         }
@@ -128,15 +131,24 @@ export struct GridComponent {
       .padding({ left: 14, right: 14, top: 15, bottom: 15 })
       .margin({ bottom: '12vp' })
       .borderRadius(22)
+      .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
       .linearGradient({
         angle: 135,
-        colors: BackgroundImage.darkMode
-          ? [['#164488', 0.0], ['#0B2752', 1.0]]
-          : [['#2078F0', 0.0], ['#0B4EA2', 1.0]]
+        colors: BackgroundImage.showImage
+          ? (BackgroundImage.darkMode
+            ? [['#B8164488', 0.0], ['#B80B2752', 1.0]]
+            : [['#CC2078F0', 0.0], ['#CC0B4EA2', 1.0]])
+          : (BackgroundImage.darkMode
+            ? [['#164488', 0.0], ['#0B2752', 1.0]]
+            : [['#2078F0', 0.0], ['#0B4EA2', 1.0]])
+      })
+      .border({
+        width: BackgroundImage.cardBorderWidth,
+        color: BackgroundImage.cardBorderColor
       })
       .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_SM)
     } else if (this.gridData.set.length === 4) {
-      // 3 & 4. 信息化服务 / 图书与生活：2×2 横排精致 Bento 双列卡片（4/4 满行）
+      // 2×2 横排精致 Bento 双列卡片（自适应高度 + 液态毛玻璃）
       Column() {
         Row({ space: 8 }) {
           Column()
@@ -177,7 +189,9 @@ export struct GridComponent {
                 .width('42vp')
                 .height('42vp')
                 .borderRadius(13)
-                .backgroundColor(BackgroundImage.darkMode ? '#1F314D' : '#FFFFFF')
+                .backgroundColor(BackgroundImage.showImage
+                  ? (BackgroundImage.darkMode ? '#701F314D' : '#CCFFFFFF')
+                  : (BackgroundImage.darkMode ? '#1F314D' : '#FFFFFF'))
                 .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
 
                 Column({ space: 2 }) {
@@ -199,14 +213,16 @@ export struct GridComponent {
                 .layoutWeight(1)
               }
               .width('100%')
-              .height('100%')
-              .padding({ left: 11, right: 10 })
+              .constraintSize({ minHeight: 66 })
+              .padding({ left: 11, right: 10, top: 10, bottom: 10 })
               .alignItems(VerticalAlign.Center)
               .borderRadius(16)
-              .backgroundColor(BackgroundImage.darkMode ? '#16243A' : '#F4F8FF')
+              .backgroundColor(BackgroundImage.innerCardBgColor)
               .border({
                 width: 0.8,
-                color: BackgroundImage.darkMode ? '#265CA4FF' : '#140B4EA2'
+                color: BackgroundImage.showImage
+                  ? BackgroundImage.cardBorderColor
+                  : (BackgroundImage.darkMode ? '#265CA4FF' : '#140B4EA2')
               })
               .stateStyles({
                 normal: { .scale({ x: 1, y: 1 }) },
@@ -214,7 +230,6 @@ export struct GridComponent {
               })
             }
             .focusable(false)
-            .height('68vp')
             .onClick(() => this.openItemAt(index))
           }, (item: MultiLink, index: number) => `bento2_${this.gridIndex}_${index}_${JSON.stringify(item.title)}`)
         }
@@ -226,11 +241,15 @@ export struct GridComponent {
       }
       .margin({ bottom: '12vp' })
       .borderRadius(20)
-      .backgroundBlurStyle(BackgroundImage.blurLevel)
-      .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : Color.Transparent)
+      .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+      .backgroundColor(BackgroundImage.cardBgColor)
+      .border({
+        width: BackgroundImage.cardBorderWidth,
+        color: BackgroundImage.cardBorderColor
+      })
       .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
     } else {
-      // 2. 教学服务：3×2 精致图文卡片矩阵（6/6 满行）
+      // 3 列精致图文卡片矩阵（自适应高度 + 液态毛玻璃）
       Column() {
         Row({ space: 8 }) {
           Column()
@@ -271,7 +290,9 @@ export struct GridComponent {
                 .width('44vp')
                 .height('44vp')
                 .borderRadius(14)
-                .backgroundColor(BackgroundImage.darkMode ? '#1F314D' : '#FFFFFF')
+                .backgroundColor(BackgroundImage.showImage
+                  ? (BackgroundImage.darkMode ? '#701F314D' : '#CCFFFFFF')
+                  : (BackgroundImage.darkMode ? '#1F314D' : '#FFFFFF'))
                 .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
 
                 Text(item.title)
@@ -293,15 +314,17 @@ export struct GridComponent {
                 }
               }
               .width('100%')
-              .height('100%')
+              .constraintSize({ minHeight: 98 })
               .padding({ left: 6, right: 6, top: 12, bottom: 10 })
               .justifyContent(FlexAlign.Center)
               .alignItems(HorizontalAlign.Center)
               .borderRadius(16)
-              .backgroundColor(BackgroundImage.darkMode ? '#16243A' : '#F4F8FF')
+              .backgroundColor(BackgroundImage.innerCardBgColor)
               .border({
                 width: 0.8,
-                color: BackgroundImage.darkMode ? '#265CA4FF' : '#140B4EA2'
+                color: BackgroundImage.showImage
+                  ? BackgroundImage.cardBorderColor
+                  : (BackgroundImage.darkMode ? '#265CA4FF' : '#140B4EA2')
               })
               .stateStyles({
                 normal: { .scale({ x: 1, y: 1 }) },
@@ -309,7 +332,6 @@ export struct GridComponent {
               })
             }
             .focusable(false)
-            .height('104vp')
             .onClick(() => this.openItemAt(index))
           }, (item: MultiLink, index: number) => `bento3_${this.gridIndex}_${index}_${JSON.stringify(item.title)}`)
         }
@@ -321,8 +343,12 @@ export struct GridComponent {
       }
       .margin({ bottom: '12vp' })
       .borderRadius(20)
-      .backgroundBlurStyle(BackgroundImage.blurLevel)
-      .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : Color.Transparent)
+      .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+      .backgroundColor(BackgroundImage.cardBgColor)
+      .border({
+        width: BackgroundImage.cardBorderWidth,
+        color: BackgroundImage.cardBorderColor
+      })
       .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
     }
   }

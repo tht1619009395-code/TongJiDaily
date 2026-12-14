@@ -618,10 +618,16 @@ struct Index {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
         .layoutWeight(1)
-        .height('34vp')
+        .constraintSize({ minHeight: 34 })
+        .padding({ top: 7, bottom: 7, left: 6, right: 6 })
         .justifyContent(FlexAlign.Center)
         .borderRadius(17)
-        .backgroundColor(this.currentListIndex === index ? Color.Transparent : $r('app.color.grid_background'))
+        .backgroundColor(this.currentListIndex === index ? Color.Transparent : BackgroundImage.cardBgColor)
+        .backgroundBlurStyle(this.currentListIndex === index ? undefined : BackgroundImage.cardBlurStyle)
+        .border({
+          width: this.currentListIndex === index ? 0 : BackgroundImage.cardBorderWidth,
+          color: BackgroundImage.cardBorderColor
+        })
         .linearGradient(this.currentListIndex === index ? {
           angle: 90,
           colors: [['#2078F0', 0.0], ['#0B4EA2', 1.0]]
@@ -658,8 +664,8 @@ struct Index {
           .width('100%')
           .height(40)
           .borderRadius(20)
-          .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : Color.Transparent)
-          .backgroundBlurStyle(BackgroundImage.blurLevel)
+          .backgroundColor(BackgroundImage.cardBgColor)
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
           .onChange((value: string) => {
             this.searchText = value;
             this.searchResults = doSearch(value);
@@ -1556,8 +1562,12 @@ struct Index {
         startMargin: '12vp',
         endMargin: '12vp'
       })
-      .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : Color.Transparent)
-      .backgroundBlurStyle(BackgroundImage.blurLevel)
+      .backgroundColor(BackgroundImage.cardBgColor)
+      .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+      .border({
+        width: BackgroundImage.cardBorderWidth,
+        color: BackgroundImage.cardBorderColor
+      })
       .borderRadius(20)
       .clip(true)
 
@@ -1589,8 +1599,12 @@ struct Index {
           startMargin: '12vp',
           endMargin: '12vp'
         })
-        .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : Color.Transparent)
-        .backgroundBlurStyle(BackgroundImage.blurLevel)
+        .backgroundColor(BackgroundImage.cardBgColor)
+        .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+        .border({
+          width: BackgroundImage.cardBorderWidth,
+          color: BackgroundImage.cardBorderColor
+        })
         .borderRadius(20)
         .clip(true)
 
@@ -1705,6 +1719,7 @@ struct Index {
         Image(BackgroundImage.pic)
           .height('100%')
           .width('100%')
+          .objectFit(ImageFit.Cover)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
           .autoResize(true)
           .opacity(BackgroundImage.effectiveBrightness)
@@ -1714,7 +1729,8 @@ struct Index {
         level: BackgroundImage.immersionLevel,
         particleEnabled: BackgroundImage.particleEnabled,
         isDark: BackgroundImage.darkMode,
-        previewMode: false
+        previewMode: false,
+        hasWallpaper: BackgroundImage.showImage
       })
 
       HdsNavigation(this.pageInfo) {
@@ -1839,20 +1855,10 @@ struct Index {
       })
       .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
       .backgroundColor(Color.Transparent)
-      .mode(this.adaptSplit)
+      .mode(NavigationMode.Auto)
       .onNavigationModeChange((mode: NavigationMode) => {
         this.isSplit = mode;
       })
-      // .splitPlaceholder(this.defPlaceholder)
-
-      if (BackgroundImage.opacityLevel !== 1 && BackgroundImage.showImage)
-        Image(BackgroundImage.pic)
-          .height('100%')
-          .width('100%')
-          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
-          .autoResize(true)
-          .opacity((1 - BackgroundImage.opacityLevel) * BackgroundImage.effectiveBrightness)
-          .hitTestBehavior(HitTestMode.None)
     }
     .height('100%')
     .width('100%')

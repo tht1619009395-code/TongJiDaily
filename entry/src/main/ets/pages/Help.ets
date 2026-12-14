@@ -81,8 +81,12 @@ struct Help {
                   .padding({ top: 10, bottom: 10, left: 20, right: 20 })
               }
             }
-            .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : undefined)
-            .backgroundBlurStyle(BackgroundImage.blurLevel)
+            .backgroundColor(BackgroundImage.cardBgColor)
+            .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+            .border({
+              width: BackgroundImage.cardBorderWidth,
+              color: BackgroundImage.cardBorderColor
+            })
             .width('100%')
             .margin({ top: 10 })
             .borderRadius(20);
@@ -97,12 +101,12 @@ struct Help {
       .width('100%');
     }
     .title($r('app.string.help'), {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : undefined
+      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .menus(this.menuItems)
     .backButtonIcon($r('app.media.close'))
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
     })

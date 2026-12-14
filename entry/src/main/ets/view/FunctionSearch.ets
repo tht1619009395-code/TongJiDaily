@@ -170,7 +170,11 @@ export struct SearchResultComponent {
     }
     .width('100%')
     .borderRadius(20)
-    .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : Color.Transparent)
-    .backgroundBlurStyle(BackgroundImage.blurLevel)
+    .backgroundColor(BackgroundImage.cardBgColor)
+    .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+    .border({
+      width: BackgroundImage.cardBorderWidth,
+      color: BackgroundImage.cardBorderColor
+    })
   }
 }

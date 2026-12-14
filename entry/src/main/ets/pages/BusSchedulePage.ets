@@ -108,10 +108,16 @@ struct BusSchedulePage {
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
               .layoutWeight(1)
-              .height('34vp')
+              .constraintSize({ minHeight: 34 })
+              .padding({ top: 7, bottom: 7, left: 6, right: 6 })
               .justifyContent(FlexAlign.Center)
               .borderRadius(17)
-              .backgroundColor(this.activeIndex === idx ? Color.Transparent : $r('app.color.grid_background'))
+              .backgroundColor(this.activeIndex === idx ? Color.Transparent : BackgroundImage.cardBgColor)
+              .backgroundBlurStyle(this.activeIndex === idx ? undefined : BackgroundImage.cardBlurStyle)
+              .border({
+                width: this.activeIndex === idx ? 0 : BackgroundImage.cardBorderWidth,
+                color: BackgroundImage.cardBorderColor
+              })
               .linearGradient(this.activeIndex === idx ? {
                 angle: 90,
                 colors: [['#2078F0', 0.0], ['#0B4EA2', 1.0]]
@@ -186,7 +192,7 @@ struct BusSchedulePage {
                   .width('100%')
                   .padding({ left: 10, right: 10, top: 7, bottom: 7 })
                   .borderRadius(10)
-                  .backgroundColor($r('app.color.normal_background'))
+                  .backgroundColor(BackgroundImage.subtleBgColor)
                   .alignItems(VerticalAlign.Center)
 
                   // 洁净版无水印时刻表（固定纯白内框，深色模式下表格依旧清晰锐利）
@@ -216,7 +222,12 @@ struct BusSchedulePage {
                 .padding({ left: 14, right: 14, top: 14, bottom: 12 })
                 .width('100%')
                 .borderRadius(20)
-                .backgroundColor($r('app.color.grid_background'))
+                .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+                .backgroundColor(BackgroundImage.cardBgColor)
+                .border({
+                  width: BackgroundImage.cardBorderWidth,
+                  color: BackgroundImage.cardBorderColor
+                })
                 .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
               }
             }, (item: BusTimetableItem) => `bus_card_${item.id}`)
@@ -344,11 +355,11 @@ struct BusSchedulePage {
       .height('100%')
     }
     .title('时刻表', {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent
+      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
     })

@@ -428,8 +428,12 @@ struct ExamDetail {
                 .draggable(false)
               Text($r('app.string.no_exam_info2')).fontSize(18).textAlign(TextAlign.Center);
             }
-            .backgroundBlurStyle(BackgroundImage.blurLevel)
-            .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.normal_background') : undefined)
+            .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+            .backgroundColor(BackgroundImage.cardBgColor)
+            .border({
+              width: BackgroundImage.cardBorderWidth,
+              color: BackgroundImage.cardBorderColor
+            })
             .padding({
               top: 5,
               left: 10,
@@ -516,8 +520,12 @@ struct ExamDetail {
               }
               .width('100%')
               .padding({ top: 10, bottom: 10, left: 16, right: 16 })
-              .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : undefined)
-              .backgroundBlurStyle(BackgroundImage.blurLevel)
+              .backgroundColor(BackgroundImage.cardBgColor)
+              .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+              .border({
+                width: BackgroundImage.cardBorderWidth,
+                color: BackgroundImage.cardBorderColor
+              })
               .borderRadius(20)
               .onClick(() => {
                 this.oriExamInfo = {
@@ -613,12 +621,12 @@ struct ExamDetail {
       })
     }
     .title({ main: $r('app.string.exam_detail'), sub: '\udb80\udfd5 '+ this.currentTime.toLocaleString('zh-cn', FULL_TIME_FORMAT)}, {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : undefined
+      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
     .menus(this.menuItems)
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
 

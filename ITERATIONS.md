@@ -218,3 +218,15 @@
   - 将 `ImmersiveAtmosphere` 下沉至 `HdsNavigation` 之后，并将 `TabContent` 与 `HdsNavigation` 背景设为透明，避免卡片发灰泛蓝或被前景元素遮挡。
 - **消除蓝色大圆点，升级为细腻星光微粒** (`particle_star.png`、`ImmersiveAtmosphere.ets`):
   - 移除导致粒子越变越大的 `scale.updater: ParticleUpdater.RANDOM` 与硬边蓝色 `ParticleType.POINT`，改用自定义柔光冰白四芒星 `particle_star.png`（`ParticleType.IMAGE` + 固定细腻尺寸），仅在顶部背景光感区微光闪烁。
+
+---
+
+## V1.0.18 — 全应用液态毛玻璃通透自定义背景 + 移除分栏模式 + 全组件自适应高度
+
+- **移除「分栏布局模式」与全界面自适应高度** (`ThemeSetting.ets`、`GridComponent.ets`、`Index.ets`、`BusSchedulePage.ets`):
+  - 删除「分栏布局模式」配置项（主导航固定自动响应）。
+  - 移除工作台 Bento 卡片、外观预览舞台与选项卡片的写死固定高度，全部改为内容驱动的自适应高度与最小高度约束，彻底杜绝大字号或不同屏幕下的截断。
+- **全应用液态毛玻璃自定义背景架构** (`BgImageManager.ets`、`CardContainer.ets`、`GridComponent.ets`、`ThemeSetting.ets`、`Index.ets`、`Schedule.ets`、`Todo.ets`、`Canvas*.ets`、`HuaweiAccountPage.ets`、`BusSchedulePage.ets`、`About.ets`):
+  - 移除旧版前景盖图假透明方案，升级为 HarmonyOS NEXT 原生 **液态玻璃架构**：`backgroundBlurStyle` 背景模糊 + 可调透明度玻璃底色 + `0.8vp` 玻璃高光描边。
+  - 在「个性化外观」提供 4 个一键透明风格预设（**晶莹全透 / 轻薄液态 / 柔和磨砂 / 护眼暗透**）及「卡片通透度」「毛玻璃模糊强度」「背景亮度」三滑块实时预览。
+  - 贯通首页、工作台、设置、课表、待办、Canvas 签到、时刻表、华为云同步与关于页，开启背景图后所有页面卡片均通透呈现底层壁纸且前景文字清晰锐利。

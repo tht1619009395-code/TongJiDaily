@@ -221,8 +221,12 @@ struct AddCard {
         }
         .width('100%')
         .padding(8)
-        .backgroundColor(BackgroundImage.showImage && BackgroundImage.blurLevel === undefined ? $r('app.color.normal_background') : undefined)
-        .backgroundBlurStyle(BackgroundImage.blurLevel)
+        .backgroundColor(BackgroundImage.cardBgColor)
+        .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+        .border({
+          width: BackgroundImage.cardBorderWidth,
+          color: BackgroundImage.cardBorderColor
+        })
         .borderRadius(23)
       }
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
@@ -230,11 +234,11 @@ struct AddCard {
       .padding(9)
     }
     .title($r('app.string.add_desktop_form'), {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: (BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent)
+      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
     })

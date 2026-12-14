@@ -133,8 +133,12 @@ struct CleanStorage {
           .width('100%')
           .padding(16)
           .borderRadius(20)
-          .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : undefined)
-          .backgroundBlurStyle(BackgroundImage.blurLevel)
+          .backgroundColor(BackgroundImage.cardBgColor)
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+          .border({
+            width: BackgroundImage.cardBorderWidth,
+            color: BackgroundImage.cardBorderColor
+          })
 
           Column() {
             Row({ space: 5 }) {
@@ -243,11 +247,15 @@ struct CleanStorage {
           .width('100%')
           .padding({ left: 16, right: 16})
           .borderRadius(23)
-          .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : undefined)
-          .backgroundBlurStyle(BackgroundImage.blurLevel)
+          .backgroundColor(BackgroundImage.cardBgColor)
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+          .border({
+            width: BackgroundImage.cardBorderWidth,
+            color: BackgroundImage.cardBorderColor
+          })
         }
         .padding(8)
-        .width('100$')
+        .width('100%')
       }
       .padding(9)
       .width('100%')
@@ -255,11 +263,11 @@ struct CleanStorage {
     }
     .onReady(() => this.getStorageSize())
     .title($r('app.string.storage_stat'), {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: (BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent)
+      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
   }
 }
 

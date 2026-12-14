@@ -156,8 +156,12 @@ struct About {
             .padding(16)
             .width('92%')
             .borderRadius(16)
-            .backgroundBlurStyle(BackgroundImage.blurLevel)
-            .backgroundColor(BackgroundImage.blurLevel === undefined ? $r('app.color.grid_background') : undefined)
+            .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+            .backgroundColor(BackgroundImage.cardBgColor)
+            .border({
+              width: BackgroundImage.cardBorderWidth,
+              color: BackgroundImage.cardBorderColor
+            })
           }
           .width('100%')
           .justifyContent(FlexAlign.Start)
@@ -178,7 +182,8 @@ struct About {
           }
           .height(42)
           .width(42)
-          .backgroundColor($r('app.color.grid_background'))
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+          .backgroundColor(BackgroundImage.cardBgColor)
           .onClick(() => {
             this.pathStack.pop();
           });
@@ -191,7 +196,8 @@ struct About {
           }
           .height(42)
           .width(42)
-          .backgroundColor($r('app.color.grid_background'))
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
+          .backgroundColor(BackgroundImage.cardBgColor)
           .onClick(() => {
             if (this.iconThumbnail === undefined) {
               this.iconThumbnail = ((this.context.getHostContext() as common.UIAbilityContext).resourceManager)
