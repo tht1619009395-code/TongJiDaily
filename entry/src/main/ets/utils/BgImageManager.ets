@@ -259,72 +259,43 @@ class BackgroundImage {
     return `#${hex}${rgbHex}`;
   }
 
-  /** 全局卡片底色：未设背景图时为标准主题白/深灰；启用壁纸后采用 75% 奶白 / 72% 暗夜通透毛玻璃底色 */
+  /** 全局卡片底色：统一原生主题底色 */
   get cardBgColor(): ResourceColor {
-    if (!this.showImage) {
-      return $r('app.color.grid_background');
-    }
-    return this.darkMode
-      ? this.toAlphaColor(0.72, '0D1729')
-      : this.toAlphaColor(this.opacityLevel, 'FFFFFF');
+    return $r('app.color.grid_background');
   }
 
   /** 二级嵌套卡片底色（工作台 Bento 小格 / 外观选项格） */
   get innerCardBgColor(): ResourceColor {
-    if (!this.showImage) {
-      return this.darkMode ? '#16243A' : '#F4F8FF';
-    }
-    return this.darkMode
-      ? this.toAlphaColor(0.62, '15233A')
-      : this.toAlphaColor(0.62, 'FFFFFF');
+    return this.darkMode ? '#16243A' : '#F4F8FF';
   }
 
   /** 卡片内浅色信息区底色（状态栏 / 搜索框 / 分组内框） */
   get subtleBgColor(): ResourceColor {
-    if (!this.showImage) {
-      return $r('app.color.normal_background');
-    }
-    return this.darkMode
-      ? this.toAlphaColor(0.54, '0B1322')
-      : this.toAlphaColor(0.54, 'FFFFFF');
+    return $r('app.color.normal_background');
   }
 
-  /** 卡片轻柔磨砂等级：使用最轻量的 COMPONENT_ULTRA_THIN 柔化底层插画线条干扰，兼顾通透美感与文字清晰度 */
   get cardBlurStyle(): BlurStyle | undefined {
-    if (!this.showImage) {
-      return undefined;
-    }
-    return BlurStyle.COMPONENT_ULTRA_THIN;
+    return undefined;
   }
 
-  /** 子页面标题栏模糊等级：保持无实时模糊，避免顶部出现暗灰横条 */
   get titleBarBlurStyle(): BlurStyle | undefined {
     return undefined;
   }
 
-  /** 晶莹玻璃高光细描边颜色（清晰勾勒卡片边界，防止在亮色壁纸上边缘融化） */
   get cardBorderColor(): ResourceColor {
-    if (!this.showImage) {
-      return Color.Transparent;
-    }
-    return this.darkMode ? '#47FFFFFF' : '#E0FFFFFF';
+    return Color.Transparent;
   }
 
   get cardBorderWidth(): number {
-    return this.showImage ? 0.9 : 0;
+    return 0;
   }
 
-  /** 子页面（NavDestination）不透明底色：开启壁纸时与 NavWallpaperBackdrop 配合彻底隔离下层页面 */
   get pageBgColor(): ResourceColor {
-    return this.showImage ? $r('app.color.pure_white_or_black') : $r('app.color.normal_background');
+    return $r('app.color.normal_background');
   }
 
-  /** 子页面标题栏底色：开启壁纸后使用清透高可读玻璃底色，无暗色横条且文字清晰 */
   get navTitleBgColor(): ResourceColor {
-    if (!this.showImage) {
-      return this.titleBackgroundColor;
-    }
-    return this.darkMode ? '#CC0D1729' : '#CCFFFFFF';
+    return this.titleBackgroundColor;
   }
 
   getHdsMaterialLevel(): hdsMaterial.MaterialLevel {
@@ -368,11 +339,11 @@ class BackgroundImage {
    * @param context 传入上下文
    */
   async init(context: Context) {
-    // 变量初始化
-    this.showImage = UnifiedPreferences.getBoolSync('ShowImage', false);
-    this.imgPath = UnifiedPreferences.getSync('ImagePath', '');
-    this.backgroundBlur = UnifiedPreferences.getBoolSync('BackgroundBlur', true);
-    // 统一锁定为同济蓝默认主题色，确保全应用视觉风格高度一致
+    // 自定义背景功能已移除，强制关闭并清理历史残留壁纸文件
+    this.basicDir = context.filesDir;
+    this.showImage = false;
+    this.imgPath = '';
+    this.backgroundBlur = false;
     this.themeColor = 0;
     this.immersionLevel = Math.max(
       IMMERSION_WEAK,
@@ -380,28 +351,22 @@ class BackgroundImage {
     );
     this.particleEnabled = UnifiedPreferences.getBoolSync('ParticleEnabled', true);
     this.restoreCustomPreset();
-    this.autoDecBright = UnifiedPreferences.getBoolSync('AutoDecBright', true);
-    this.avgBrightness = UnifiedPreferences.getNumberSync('ImageAvgBrightness', -1);
+    this.autoDecBright = true;
+    this.avgBrightness = -1;
     this.colorMode = UnifiedPreferences.getNumberSync('ColorMode', ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
     this.avatarPath = UnifiedPreferences.getSync('AvatarPath', '');
 
-    // 路径检验
-    try {
-      if (this.imgPath === '' || !fileIo.accessSync(this.imgPath))
-        this.showImage = false;
-    } catch {
-      this.showImage = false;
+    if (UnifiedPreferences.getBoolSync('ShowImage', false) || UnifiedPreferences.getSync('ImagePath', '') !== '') {
+      this.cleanBackgroundFiles('');
+      UnifiedPreferences.putSync('ShowImage', false, false);
+      UnifiedPreferences.putSync('ImagePath', '', false);
+      UnifiedPreferences.flush();
     }
     this.syncDarkMode(context);
-    if (this.showImage && this.avgBrightness < 0) {
-      // 旧版本设置的图片没有亮度记录，后台补测一次并缓存
-      this.updateAvgBrightness(this.imgPath);
-    }
 
     if (this.avatarPath !== '') {
       this.avatar = fileUri.getUriFromPath(this.avatarPath);
     }
-    this.basicDir = context.filesDir;
     this.refreshDisplay();
   }
 
@@ -421,21 +386,12 @@ class BackgroundImage {
    * 依据当前字段值重算显示状态并预解码屏幕尺寸 PixelMap，消除二级页面切入时的白屏延迟与掉帧。
    */
   refreshDisplay() {
-    if (this.showImage && this.imgPath !== '') {
-      this.pic = fileUri.getUriFromPath(this.imgPath);
-      this.blurLevel = BlurStyle.COMPONENT_ULTRA_THIN;
-      this.backgroundBlur = true;
-      this.opacityLevel = WALLPAPER_CARD_OPACITY;
-      this.autoDecBright = true;
-      this.brightness = WALLPAPER_BASE_BRIGHTNESS;
-      this.effectiveBrightness = this.brightness * this.autoBrightFactor(this.avgBrightness, true);
-      void this.preloadWallpaperPixelMap(this.imgPath);
-    } else {
-      this.pic = undefined;
-      this.releaseWallpaperPixelMap();
-      this.blurLevel = undefined;
-      this.opacityLevel = 1;
-    }
+    this.showImage = false;
+    this.pic = undefined;
+    this.releaseWallpaperPixelMap();
+    this.blurLevel = undefined;
+    this.backgroundBlur = false;
+    this.opacityLevel = 1;
   }
 
   private releaseWallpaperPixelMap(): void {

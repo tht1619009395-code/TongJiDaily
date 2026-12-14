@@ -703,6 +703,22 @@
     {
       "name": "version_v1_0_23_fix",
       "value": "\u2460 修复全部 25 个 NavDestination 子页面底部仍出现 79~80px 白条的问题：为 .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS) 显式传入 ignoresLayoutSafeAreaEdges(TOP, BOTTOM)，并为 HdsNavigation 补齐底部安全区忽略。\n\u2461 修复 GetHomework.ets 在 addItem() 后对共享缓存数组多执行一次 existing.push() 导致每条 Canvas 作业被重复写入两次的问题，并补充按 Canvas 资源 URL 与分钟级时间戳的双重去重。"
+    },
+    {
+      "name": "version_v1_0_24_date",
+      "value": "\uDB81\uDEC4 V1.0.24 (1.0.24)  |  彻底精简移除自定义背景 + 首页卡片快捷设置 + 抬高底部悬浮胶囊"
+    },
+    {
+      "name": "version_v1_0_24_extra",
+      "value": "回归纯净流畅的鸿蒙原生界面，将首页 4 项卡片开关移至首页右上角快捷弹窗，并参考华为应用市场抬高底部悬浮导航胶囊。"
+    },
+    {
+      "name": "version_v1_0_24_feat",
+      "value": "\u2460 彻底移除全部自定义背景图片功能与相关存储清理项，启动时自动清理历史壁纸文件，全应用回归纯净稳定的原生深浅色 + 同济蓝沉浸光感与星光粒子视觉。\n\u2461 从「设置」页移除「显示今明两日课程」「显示考试信息」「显示待办事项」「显示 Canvas 课堂签到卡片」四项，改在「首页」右上角新增设置入口，弹出半模态面板即时开关。\n\u2462 参考华为应用市场视觉规范，将底部悬浮胶囊 barBottomMargin 抬高至 18vp 并恢复系统底部安全区留白，观感更轻盈顺手。"
+    },
+    {
+      "name": "version_v1_0_24_fix",
+      "value": "\u2460 彻底消除自定义壁纸带来的子页面安全区白条与切页渲染负担，回归 120fps 纯净流畅体验。"
     }
   ]
 }

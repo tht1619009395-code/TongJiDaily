@@ -57,12 +57,6 @@ export class SettingsData {
     let settingListData: ItemData[][] = [
       [
         new ItemData(SettingId.ThemeSetting, $r('app.string.theme_setting'), $r('app.media.penshape')),
-        new ItemData(SettingId.ShowRecentCourse, $r('app.string.show_schedule_on_start_page'), $r('app.media.list_square_bill'), $r("app.string.setting_toggle")),
-        new ItemData(SettingId.ShowExamDetail, $r('app.string.show_exam_info_on_start_page'), $r('app.media.doc_plaintext_and_pencil'), $r("app.string.setting_toggle")),
-        new ItemData(SettingId.ShowTodo, $r('app.string.show_todo_on_start_page'), $r('app.media.checkmark_clipboard'), $r("app.string.setting_toggle")),
-        new ItemData(SettingId.ShowCanvasSignIn, $r('app.string.show_canvas_on_start_page'), $r('app.media.bbJiaoXuePingTai'), $r("app.string.setting_toggle"))
-      ],
-      [
         new ItemData(SettingId.AddDesktopForm, $r('app.string.add_desktop_form'), $r('app.media.heart_square_stack_fill')),
         new ItemData(SettingId.WebAutoDarkMode, $r('app.string.web_auto_dark_mode'), $r('app.media.moon'), $r('app.string.setting_toggle')),
         new ItemData(SettingId.WebBackPress, $r('app.string.web_back_press'), $r('app.media.house'), $r('app.string.setting_toggle')),

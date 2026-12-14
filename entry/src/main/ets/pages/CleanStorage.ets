@@ -187,29 +187,6 @@ struct CleanStorage {
                 .height(22)
                 .width(22)
                 .margin({ right: 12, left: 6 })
-              Text($r('app.string.delete_background_image'))
-                .layoutWeight(1)
-                .fontSize(16)
-            }
-            .width('100%')
-            .height(42)
-            .opacity(this.delBackgroundDisabled ? 0.4 : 1)
-            .onClick(() => {
-              if (!this.delBackgroundDisabled) {
-                this.delBackgroundDisabled = true;
-                BackgroundImage.deleteBackgroundImage();
-                this.getUIContext().getPromptAction().showToast({ message: $r('app.string.clear_success') });
-                this.getStorageSize();
-              }
-            })
-
-            Divider();
-
-            Row({ space: 5 }) {
-              Image($r('app.media.picture_damage'))
-                .height(22)
-                .width(22)
-                .margin({ right: 12, left: 6 })
               Text($r('app.string.delete_avatar_image'))
                 .layoutWeight(1)
                 .fontSize(16)

@@ -187,6 +187,7 @@ struct Index {
   @State notifications: IndexNotice[] = [];
   @State notificationCount: number = 0;
   @State showNotifications: boolean = false;
+  @State showHomeSettings: boolean = false;
   @State webAutoDarkMode: boolean = UnifiedPreferences.getBoolSync('webAutoDarkMode', true);
   @State webBackPress: boolean = UnifiedPreferences.getBoolSync('webBackPress', true);
   @State currentTime: Date = new Date();
@@ -1008,6 +1009,106 @@ struct Index {
     .padding({ left: 16, right: 16, top: 16, bottom: 24 })
   }
 
+  /** 首页右上角快捷设置面板：自由开关首页 4 大卡片显示 */
+  @Builder homeSettingsSheet() {
+    Column({ space: 12 }) {
+      Row({ space: 8 }) {
+        Text('首页卡片设置')
+          .fontWeight(FontWeight.Bold)
+          .fontSize(22)
+          .fontColor($r('app.color.normal_text'))
+          .layoutWeight(1)
+          .margin({ left: 4 })
+
+        Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
+          Image($r('app.media.close'))
+            .height(22)
+            .width(22)
+            .draggable(false)
+        }
+        .width(40)
+        .height(40)
+        .onClick(() => {
+          this.showHomeSettings = false;
+        })
+      }
+      .width('100%')
+
+      Column() {
+        Row({ space: 12 }) {
+          Image($r('app.media.list_square_bill'))
+            .width(22)
+            .height(22)
+          Text($r('app.string.show_schedule_on_start_page'))
+            .fontSize(15)
+            .fontColor($r('app.color.normal_text'))
+            .layoutWeight(1)
+          Toggle({ type: ToggleType.Switch, isOn: $$this.showRecentCourse })
+            .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+            .onChange((value: boolean) => this.saveToggle(SettingId.ShowRecentCourse, value))
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 13, bottom: 13 })
+
+        Divider().margin({ left: 16, right: 16 })
+
+        Row({ space: 12 }) {
+          Image($r('app.media.doc_plaintext_and_pencil'))
+            .width(22)
+            .height(22)
+          Text($r('app.string.show_exam_info_on_start_page'))
+            .fontSize(15)
+            .fontColor($r('app.color.normal_text'))
+            .layoutWeight(1)
+          Toggle({ type: ToggleType.Switch, isOn: $$this.showExamDetail })
+            .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+            .onChange((value: boolean) => this.saveToggle(SettingId.ShowExamDetail, value))
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 13, bottom: 13 })
+
+        Divider().margin({ left: 16, right: 16 })
+
+        Row({ space: 12 }) {
+          Image($r('app.media.checkmark_clipboard'))
+            .width(22)
+            .height(22)
+          Text($r('app.string.show_todo_on_start_page'))
+            .fontSize(15)
+            .fontColor($r('app.color.normal_text'))
+            .layoutWeight(1)
+          Toggle({ type: ToggleType.Switch, isOn: $$this.showTodo })
+            .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+            .onChange((value: boolean) => this.saveToggle(SettingId.ShowTodo, value))
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 13, bottom: 13 })
+
+        Divider().margin({ left: 16, right: 16 })
+
+        Row({ space: 12 }) {
+          Image($r('app.media.bbJiaoXuePingTai'))
+            .width(22)
+            .height(22)
+          Text($r('app.string.show_canvas_on_start_page'))
+            .fontSize(15)
+            .fontColor($r('app.color.normal_text'))
+            .layoutWeight(1)
+          Toggle({ type: ToggleType.Switch, isOn: $$this.showCanvasSignIn })
+            .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+            .onChange((value: boolean) => this.saveToggle(SettingId.ShowCanvasSignIn, value))
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 13, bottom: 13 })
+      }
+      .width('100%')
+      .borderRadius(20)
+      .backgroundColor($r('app.color.grid_background'))
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 16, bottom: 28 })
+  }
+
   /**
    * 页面: 首页
    */
@@ -1715,24 +1816,13 @@ struct Index {
 
   build() {
     Stack() {
-      if (BackgroundImage.showImage)
-        Image(BackgroundImage.displayPic)
-          .height('100%')
-          .width('100%')
-          .objectFit(ImageFit.Cover)
-          .syncLoad(BackgroundImage.picPixelMap !== undefined)
-          .interpolation(ImageInterpolation.Low)
-          .draggable(false)
-          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
-          .opacity(BackgroundImage.effectiveBrightness)
-
       // 鸿蒙原生沉浸光感与星光微粒底层（延伸至状态栏顶部且位于主内容卡片之后，无缝衔接状态栏、不遮挡卡片）
       ImmersiveAtmosphere({
         level: BackgroundImage.immersionLevel,
         particleEnabled: BackgroundImage.particleEnabled,
         isDark: BackgroundImage.darkMode,
         previewMode: false,
-        hasWallpaper: BackgroundImage.showImage
+        hasWallpaper: false
       })
 
       HdsNavigation(this.pageInfo) {
@@ -1797,7 +1887,7 @@ struct Index {
         })
         .barOverlap(true)
         .barFloatingStyle({
-          barBottomMargin: 5,
+          barBottomMargin: 18,
           systemMaterialEffect: {
             materialType: BackgroundImage.getHdsMaterialType(),
             materialLevel: BackgroundImage.getHdsMaterialLevel()
@@ -1815,15 +1905,25 @@ struct Index {
         content: {
           title: { mainTitle: this.tabTitle() },
           menu: this.currentIndex === 0 ? {
-            value: [{
-              content: {
-                icon: $r('app.media.bell'),
-                action: (): void => this.openNotifications()
+            value: [
+              {
+                content: {
+                  icon: $r('app.media.bell'),
+                  action: (): void => this.openNotifications()
+                },
+                badge: {
+                  count: this.notificationCount
+                }
               },
-              badge: {
-                count: this.notificationCount
+              {
+                content: {
+                  icon: $r('app.media.setting'),
+                  action: (): void => {
+                    this.showHomeSettings = true;
+                  }
+                }
               }
-            }]
+            ]
           } : (this.currentIndex === 1 ? {
             value: [{
               content: {
@@ -1855,18 +1955,26 @@ struct Index {
           }
         }
       })
-      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM])
-      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+      .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
       .backgroundColor(Color.Transparent)
       .mode(NavigationMode.Auto)
       .onNavigationModeChange((mode: NavigationMode) => {
         this.isSplit = mode;
       })
+      .bindSheet($$this.showHomeSettings, this.homeSettingsSheet(), {
+        detents: [SheetSize.FIT_CONTENT, SheetSize.MEDIUM],
+        preferType: SheetType.CENTER,
+        backgroundColor: Color.Transparent,
+        blurStyle: BlurStyle.Regular,
+        showClose: false,
+        enableFloatingDragBar: true,
+        mode: SheetMode.OVERLAY
+      })
     }
     .height('100%')
     .width('100%')
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
-    .backgroundColor(BackgroundImage.showImage ? $r('app.color.pure_white_or_black') : $r('app.color.normal_background'))
+    .backgroundColor($r('app.color.normal_background'))
     .bindSheet($$this.showNotifications, this.notificationSheet(), {
       detents: [SheetSize.MEDIUM, SheetSize.LARGE],
       preferType: SheetType.CENTER,

@@ -287,3 +287,16 @@
   - 在 JS 提取与 ArkTS 入库双端均改为按 **Canvas 资源唯一 URL（`/courses/<id>/assignments/<id>`）+ 分钟级 UTC 截止时间** 严格去重，并在 `TodoStorage.loadTodo()` 启动时自动去重清理已有重复条目。
 - **按 HarmonyOS NEXT 最佳实践微调毛玻璃透明度与可读性** (`BgImageManager.ets`、`ThemeSetting.ets`):
   - 恢复最轻量级系统柔焦 `BlurStyle.COMPONENT_ULTRA_THIN` 柔化卡片后方锐利插画线条，搭配 `75%` 奶白通透玻璃底色（`25%` 透度，深色模式 `72%`）、`82%` 壁纸基础亮度与 `0.9vp` 晶莹亮边，标题栏继续保持无暗色横条的清透玻璃配色。
+
+---
+
+## V1.0.24 — 移除全部自定义背景功能 + 首页右上角卡片设置 + 抬高底部悬浮胶囊
+
+- **彻底移除所有自定义背景相关功能** (`BgImageManager.ets`、`ThemeSetting.ets`、`CleanStorage.ets`、`NavWallpaperBackdrop.ets`、`Index.ets`):
+  - 删除「个性化外观」中的自定义背景图片卡片与图片选择器，删除「存储空间管理」中的「删除背景图片」项，并在启动初始化时自动清理历史壁纸文件。
+  - 全应用回归纯净稳定的 HarmonyOS 原生浅/深色卡片 + 同济蓝沉浸光感与星光粒子特效。
+- **首页卡片开关迁移至首页右上角** (`SettingsSources.ets`、`Index.ets`):
+  - 从「设置」页删除「显示今明两日课程」「显示考试信息」「显示待办事项」「显示 Canvas 课堂签到卡片」四项。
+  - 在「首页」右上角菜单栏新增设置按钮，点击弹出半模态面板（`homeSettingsSheet`）即可即时开启或关闭对应首页卡片。
+- **抬高底部悬浮胶囊** (`Index.ets`):
+  - 参考华为应用市场底部悬浮栏高度，恢复 `HdsNavigation` 底部安全区留白并将 `barFloatingStyle.barBottomMargin` 由 `5vp` 抬高至 `18vp`。

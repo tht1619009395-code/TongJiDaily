@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.23 version metadata are consistent', () => {
+test('Bundle name & V1.0.24 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.23');
-  assert.equal(appCfg.app.versionCode, 1000023);
+  assert.equal(appCfg.app.versionName, '1.0.24');
+  assert.equal(appCfg.app.versionCode, 1000024);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -81,6 +81,10 @@ test('Bundle name & V1.0.23 version metadata are consistent', () => {
 
   const indexSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'Index.ets'), 'utf8');
   assert.ok(!indexSrc.includes('MostRecentComponent'), 'MostRecentComponent should be removed from Workbench');
+  assert.ok(indexSrc.includes('homeSettingsSheet') && indexSrc.includes('barBottomMargin: 18'), 'Index.ets must provide Home top-right card settings sheet and elevated floating pill');
+
+  const settingsSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'constants', 'SettingsSources.ets'), 'utf8');
+  assert.ok(!settingsSrc.includes('show_schedule_on_start_page') && !settingsSrc.includes('show_canvas_on_start_page'), 'Home card toggles should be removed from Settings list');
 
   const linksSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'constants', 'Links.ets'), 'utf8');
   for (const removed of [
@@ -103,16 +107,14 @@ test('Bundle name & V1.0.23 version metadata are consistent', () => {
   const themeSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'ThemeSetting.ets'), 'utf8');
   assert.ok(!themeSrc.includes('custom_theme_color'), 'Theme color picker should be removed');
   assert.ok(!themeSrc.includes('分栏布局模式'), 'Split layout mode setting should be removed');
-  assert.ok(themeSrc.includes('沉浸光感强度') && themeSrc.includes('鸿蒙原生粒子特效') && themeSrc.includes('25%') && themeSrc.includes('82%'), 'ThemeSetting must include immersion levels, native particle toggle, and balanced frosted glass parameters');
+  assert.ok(!themeSrc.includes('custom_background') && !themeSrc.includes('pick_image'), 'Custom background UI should be completely removed');
+  assert.ok(themeSrc.includes('沉浸光感强度') && themeSrc.includes('鸿蒙原生粒子特效'), 'ThemeSetting must include immersion levels and native particle toggle');
 
   const atmoSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'view', 'ImmersiveAtmosphere.ets'), 'utf8');
   assert.ok(atmoSrc.includes('Particle(') && atmoSrc.includes('ParticleType.IMAGE') && atmoSrc.includes('expandSafeArea'), 'Native HarmonyOS starlight Particle must use IMAGE and expandSafeArea');
 
   const helpSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'Help.ets'), 'utf8');
-  assert.ok(helpSrc.includes('NAV_WALLPAPER_BG_OPTIONS') && !helpSrc.includes('.margin({ left: 12, right: 12 })'), 'Help.ets must use NAV_WALLPAPER_BG_OPTIONS and avoid horizontal margin overflow');
-
-  const backdropSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'view', 'NavWallpaperBackdrop.ets'), 'utf8');
-  assert.ok(backdropSrc.includes('BackgroundImage.displayPic') && backdropSrc.includes('.syncLoad(') && backdropSrc.includes('ignoresLayoutSafeAreaEdges'), 'NavWallpaperBackdrop must use pre-decoded displayPic, syncLoad, and ignoresLayoutSafeAreaEdges');
+  assert.ok(!helpSrc.includes('.margin({ left: 12, right: 12 })'), 'Help.ets must avoid horizontal margin overflow');
 
   const schedSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'Schedule.ets'), 'utf8');
   const examSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'ExamDetail.ets'), 'utf8');
@@ -191,9 +193,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_23..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_24..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }
