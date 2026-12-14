@@ -122,3 +122,10 @@
   - 完善全部 Account Kit 错误码（`1001502003`、`1001500001`、`1001502014`、`1001502012`、`1001502001`、`1001502005`、`1001500002`、`1001502009`）的清晰中文说明。
 - **云同步状态透明化** (`entry/src/main/ets/pages/HuaweiAccountPage.ets`):
   - 在「华为云凭据同步」卡片中新增「同步通道」显示（如 `华为账号云同步 (TRUSTED_ACCOUNT)`）与错误/成功语义着色提示横幅。
+
+---
+
+## V1.0.10 — 绑定正式华为 AGC OAuth 2.0 Client ID
+
+- **正式 Account Kit 配置** (`entry/src/main/module.json5`):
+  - 将 `module.metadata` 中的 `client_id` 更新为华为 AppGallery Connect 后台正式 OAuth 2.0 Client ID（`6917624410127454818`），并递增 `versionCode` 至 `1000010` 以刷新系统 Account Kit 鉴权缓存。
