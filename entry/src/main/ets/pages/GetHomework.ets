@@ -4,7 +4,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { ExceptionPrompt, MarginType } from '@kit.ArkUI';
 import { HdsSnackBar, SnackBarOperationType } from '@kit.UIDesignKit';
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
-import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import PasswordDialog from '../view/PasswordDialog';
 import accountInfoProvider from '../utils/Encryption';
 import { fillInformationJS } from '../utils/tools';
@@ -115,9 +115,17 @@ const CANVAS_NETWORK_HOOK_JS: string = `
 const CANVAS_HOMEWORK_EXTRACT_JS: string = `
 (async () => {
   const out = { source: '', items: [] };
-  const seen = new Set();
+  const seenKeys = new Set();
+  const seenUrls = new Set();
 
   const stripHtml = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\\s+/g, ' ').trim();
+
+  const canonicalCanvasUrl = (u) => {
+    const raw = String(u || '').trim();
+    const m = raw.match(/\/courses\/(\d+)\/(assignments|quizzes|discussion_topics)\/(\d+)/i);
+    if (m) return ('/courses/' + m[1] + '/' + m[2].toLowerCase() + '/' + m[3]);
+    return raw.replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase();
+  };
 
   const fetchCanvasJson = async (url) => {
     try {
@@ -138,9 +146,14 @@ const CANVAS_HOMEWORK_EXTRACT_JS: string = `
   const pushItem = (title, courseName, description, dueAt, htmlUrl) => {
     const cleanTitle = stripHtml(title);
     if (!cleanTitle) return;
-    const key = cleanTitle + '|' + String(dueAt || '').slice(0, 16);
-    if (seen.has(key)) return;
-    seen.add(key);
+    const normUrl = canonicalCanvasUrl(htmlUrl);
+    if (normUrl && seenUrls.has(normUrl)) return;
+    const dueMs = dueAt ? Date.parse(String(dueAt)) : 0;
+    const dueMin = (!isNaN(dueMs) && dueMs > 0) ? Math.floor(dueMs / 60000) : 0;
+    const key = cleanTitle.toLowerCase() + '|' + dueMin;
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+    if (normUrl) seenUrls.add(normUrl);
     out.items.push({
       title: cleanTitle,
       courseName: stripHtml(courseName),
@@ -445,16 +458,24 @@ struct HomeworkImportPage {
         this.toast('未检测到未提交的 Canvas 作业，也可进入具体课程的「作业」页后再点导入');
         return;
       }
-      const existing = getItems();
+      const existingSnapshot: TodoItem[] = getItems().slice();
       let addedCount = 0;
       for (let i = 0; i < parsed.length; i++) {
         const candidate: TodoItem = parsed[i];
-        const duplicated = existing.some((ex: TodoItem): boolean =>
-          ex.text === candidate.text && (ex.ddl ?? 0) === (candidate.ddl ?? 0)
-        );
+        const candUrl = extractCanvasResourceKey(candidate.description);
+        const duplicated = existingSnapshot.some((ex: TodoItem): boolean => {
+          const exUrl = extractCanvasResourceKey(ex.description);
+          if (candUrl !== '' && exUrl !== '' && candUrl === exUrl) {
+            return true;
+          }
+          const sameTitle = ex.text.trim() === candidate.text.trim();
+          const sameCourse = (ex.course ?? '').trim() === (candidate.course ?? '').trim();
+          const sameDdl = Math.abs((ex.ddl ?? 0) - (candidate.ddl ?? 0)) <= 120000;
+          return sameTitle && sameCourse && sameDdl;
+        });
         if (!duplicated) {
           addItem(candidate);
-          existing.push(candidate);
+          existingSnapshot.push(candidate);
           addedCount++;
         }
       }
@@ -740,7 +761,7 @@ struct HomeworkImportPage {
     })
     .hideBackButton(true)
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
@@ -754,6 +775,17 @@ struct HomeworkImportPage {
       return false;
     })
   }
+}
+
+function extractCanvasResourceKey(description?: string): string {
+  if (!description) {
+    return '';
+  }
+  const m = /\/courses\/(\d+)\/(assignments|quizzes|discussion_topics)\/(\d+)/i.exec(description);
+  if (m !== null) {
+    return `/courses/${m[1]}/${m[2].toLowerCase()}/${m[3]}`;
+  }
+  return '';
 }
 
 function getDownloadPathFromPicker(): Promise<string> {

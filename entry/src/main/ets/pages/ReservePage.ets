@@ -1,5 +1,5 @@
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
-import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import { CasSession, SyncError, SyncErrorKind } from '../utils/sync/CasSession';
 import { FallbackRequest, FallbackResult } from '../utils/sync/SyncTypes';
 import { IC_ORIGIN, ReserveApiError, ReserveClient, ReserveOutcomeUnknownError } from '../utils/reserve/ReserveClient';
@@ -1831,7 +1831,7 @@ struct ReservePage {
     })
     .backButtonIcon($r('app.media.close'))
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .menus(this.menuItems)
     .onReady((context: NavDestinationContext) => {

@@ -3,7 +3,7 @@ import * as tools from '../utils/tools'
 import examManager, { areExamAttributesEqual } from '../utils/ExamManager';
 import { examAttribute } from '../utils/ExamStorage';
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
-import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import { FULL_TIME_FORMAT, hostContext } from '../constants/BasicConstants';
 import { AUTO_SYNC_UPDATED_EVENT } from '../utils/sync/AutoSyncManager';
 import MessageDialog from '../view/MessageDialog';
@@ -628,7 +628,7 @@ struct ExamDetail {
     .backButtonIcon($r('app.media.close'))
     .menus(this.menuItems)
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;

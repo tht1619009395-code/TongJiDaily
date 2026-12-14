@@ -1,6 +1,6 @@
 import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import BackgroundImage from '../../utils/BgImageManager';
-import { NavWallpaperBackdrop } from '../../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../../view/NavWallpaperBackdrop';
 import canvasHistoryStore, {
   formatRunDiagnostics,
   formatRunSummary,
@@ -274,7 +274,7 @@ struct CanvasHistoryPage {
     ])
     .backButtonIcon($r('app.media.close'))
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;

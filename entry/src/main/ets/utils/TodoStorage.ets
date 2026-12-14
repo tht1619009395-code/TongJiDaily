@@ -130,6 +130,52 @@ export function deleteImage(path: string): void {
   }
 }
 
+function canvasKeyOf(item: TodoItem): string {
+  if (item.description) {
+    const m = /\/courses\/(\d+)\/(assignments|quizzes|discussion_topics)\/(\d+)/i.exec(item.description);
+    if (m !== null) {
+      return `/courses/${m[1]}/${m[2].toLowerCase()}/${m[3]}`;
+    }
+  }
+  return '';
+}
+
+function deduplicateInPlace(items: TodoItem[]): boolean {
+  const kept: TodoItem[] = [];
+  let changed = false;
+  for (let i = 0; i < items.length; i++) {
+    const cur = items[i];
+    const curUrl = canvasKeyOf(cur);
+    const isDup = kept.some((ex: TodoItem): boolean => {
+      if (cur.type !== ex.type) {
+        return false;
+      }
+      const exUrl = canvasKeyOf(ex);
+      if (curUrl !== '' && exUrl !== '' && curUrl === exUrl) {
+        return true;
+      }
+      if (cur.type === TodoType.Assignment && curUrl !== '') {
+        return ex.text.trim() === cur.text.trim() &&
+          (ex.course ?? '').trim() === (cur.course ?? '').trim() &&
+          Math.abs((ex.ddl ?? 0) - (cur.ddl ?? 0)) <= 120000;
+      }
+      return false;
+    });
+    if (isDup) {
+      changed = true;
+    } else {
+      kept.push(cur);
+    }
+  }
+  if (changed) {
+    items.length = 0;
+    for (let i = 0; i < kept.length; i++) {
+      items.push(kept[i]);
+    }
+  }
+  return changed;
+}
+
 function loadTodo(): TodoItem[] {
   if (todoCache !== null) {
     return todoCache;
@@ -139,6 +185,9 @@ function loadTodo(): TodoItem[] {
       const parsed = JSON.parse(fileIo.readTextSync(todoFilePath)) as TodoItem[];
       if (Array.isArray(parsed)) {
         todoCache = parsed;
+        if (deduplicateInPlace(todoCache)) {
+          flushTodo();
+        }
       }
     }
   } catch (e) {

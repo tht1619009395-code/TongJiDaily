@@ -5,7 +5,7 @@ import {
   SecondClassClause, SecondClassRule, SecondClassWeekWindow, SECOND_CLASS_REMIND_UPDATED_EVENT
 } from '../utils/SecondClassReminder';
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
-import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import { hostContext } from '../constants/BasicConstants';
 import MessageDialog from '../view/MessageDialog';
 
@@ -1105,7 +1105,7 @@ struct SecondClassRulePage {
     .backButtonIcon($r('app.media.close'))
     .menus(this.menuItems)
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

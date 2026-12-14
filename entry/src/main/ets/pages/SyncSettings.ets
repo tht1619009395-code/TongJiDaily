@@ -10,7 +10,7 @@ import { intervalLabelFor, intervalMsFor, intervalOptionsFor, setIntervalMsFor }
 import TgcStore from '../utils/sync/TgcStore';
 import { clearAllLoginState } from '../utils/sync/CookieBridge';
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
-import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import accountInfoProvider from '../utils/Encryption';
 import * as SecondClassReminder from '../utils/SecondClassReminder';
 import { SECOND_CLASS_REMIND_UPDATED_EVENT } from '../utils/SecondClassReminder';
@@ -574,7 +574,7 @@ struct SyncSettings {
     .backButtonIcon($r('app.media.close'))
     .menus(this.menuItems)
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;

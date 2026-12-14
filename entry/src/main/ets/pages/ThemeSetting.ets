@@ -14,7 +14,7 @@ import BackgroundImage, {
   WALLPAPER_CARD_OPACITY
 } from '../utils/BgImageManager';
 import { ImmersiveAtmosphere } from '../view/ImmersiveAtmosphere';
-import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 
 @Builder
 export function ThemeBuilder(_name: string, param?: number[]) {
@@ -110,7 +110,7 @@ struct ThemeSetting {
   }
 
   private previewGlassBg(): string {
-    return this.previewIsDark() ? '#BD0E192B' : '#B3FFFFFF';
+    return this.previewIsDark() ? '#B80D1729' : '#BFFFFFFF';
   }
 
   private handleApply(): void {
@@ -248,7 +248,7 @@ struct ThemeSetting {
                     .fontWeight(FontWeight.Bold)
                     .fontColor(this.isShown ? $r('app.color.normal_text') : Color.White)
                   Text(this.isShown
-                    ? '30% 晶莹通透 · 无模糊 · 87% 亮度 · 深色护眼'
+                    ? '25% 轻柔毛玻璃 · 超薄柔焦 · 82% 亮度 · 深色护眼'
                     : (this.particleEnabled ? '鸿蒙原生星光微粒与沉浸光感已开启' : '仅保留同济蓝沉浸光感'))
                     .fontSize('11.5fp')
                     .fontColor(this.isShown ? $r('app.color.transparent_text') : '#E6FFFFFF')
@@ -267,6 +267,7 @@ struct ThemeSetting {
               .width('100%')
               .padding({ left: 14, right: 14, top: 14, bottom: 14 })
               .borderRadius(16)
+              .backgroundBlurStyle(this.isShown ? BlurStyle.COMPONENT_ULTRA_THIN : BlurStyle.COMPONENT_THIN)
               .backgroundColor(this.isShown ? this.previewGlassBg() : '#26FFFFFF')
               .border({
                 width: 0.9,
@@ -364,6 +365,7 @@ struct ThemeSetting {
           .padding(16)
           .width('100%')
           .borderRadius(20)
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
           .backgroundColor(BackgroundImage.cardBgColor)
           .border({
             width: BackgroundImage.cardBorderWidth,
@@ -384,7 +386,7 @@ struct ThemeSetting {
                   .fontSize('15fp')
                   .fontWeight(FontWeight.Bold)
                   .fontColor($r('app.color.normal_text'))
-                Text('开启后全应用卡片切换为 30% 晶莹通透玻璃，清晰流畅呈现壁纸')
+                Text('开启后全应用卡片切换为轻柔毛玻璃，兼顾壁纸通透与文字清晰可读')
                   .fontSize('11fp')
                   .fontColor($r('app.color.transparent_text'))
               }
@@ -435,9 +437,9 @@ struct ThemeSetting {
             if (this.isShown) {
               Column({ space: 8 }) {
                 Row({ space: 8 }) {
-                  this.paramChip('卡片通透', '30%')
-                  this.paramChip('毛玻璃模糊', '无模糊')
-                  this.paramChip('基础亮度', '87%')
+                  this.paramChip('卡片透度', '25%')
+                  this.paramChip('毛玻璃', '轻柔超薄')
+                  this.paramChip('基础亮度', '82%')
                   this.paramChip('深色降亮', '已开启')
                 }
                 .width('100%')
@@ -458,6 +460,7 @@ struct ThemeSetting {
           .padding(16)
           .width('100%')
           .borderRadius(20)
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
           .backgroundColor(BackgroundImage.cardBgColor)
           .border({
             width: BackgroundImage.cardBorderWidth,
@@ -519,6 +522,7 @@ struct ThemeSetting {
           .padding(16)
           .width('100%')
           .borderRadius(20)
+          .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
           .backgroundColor(BackgroundImage.cardBgColor)
           .border({
             width: BackgroundImage.cardBorderWidth,
@@ -559,7 +563,7 @@ struct ThemeSetting {
     .backButtonIcon($r('app.media.close'))
     .menus(this.menuItems)
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
@@ -606,15 +610,15 @@ struct ThemeSetting {
     }
 
     BackgroundImage.showImage = this.isShown;
-    BackgroundImage.backgroundBlur = false;
+    BackgroundImage.backgroundBlur = true;
     BackgroundImage.themeColor = 0;
     BackgroundImage.autoDecBright = true;
     BackgroundImage.immersionLevel = this.immersionLevel;
     BackgroundImage.particleEnabled = this.particleEnabled;
 
     UnifiedPreferences.putSync('ShowImage', this.isShown, false);
-    UnifiedPreferences.putSync('BackgroundBlur', false, false);
-    UnifiedPreferences.putSync('BlurLevel', BlurStyle.NONE, false);
+    UnifiedPreferences.putSync('BackgroundBlur', true, false);
+    UnifiedPreferences.putSync('BlurLevel', BlurStyle.COMPONENT_ULTRA_THIN, false);
     UnifiedPreferences.putSync('OpacityLevel', Math.round(WALLPAPER_CARD_OPACITY * 100), false);
     UnifiedPreferences.putSync('ThemeColor', 0, false);
     UnifiedPreferences.putSync('BackgroundBrightness', Math.round(WALLPAPER_BASE_BRIGHTNESS * 100), false);

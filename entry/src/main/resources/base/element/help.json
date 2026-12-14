@@ -687,6 +687,22 @@
     {
       "name": "version_v1_0_22_fix",
       "value": "\u2460 修复「考试信息」「本地课表」等高标题栏子页面底部出现与标题栏等高白条的问题：NavWallpaperBackdrop 改为按真实屏幕高度从顶部 (0, 0) 全屏铺满并监听尺寸变化。\n\u2461 修复待办事项导入 Canvas 课程作业时因 ArkWeb runJavaScript 无法等待 async Promise 及 Canvas while(1); 前缀导致的「导入失败」。"
+    },
+    {
+      "name": "version_v1_0_23_date",
+      "value": "\uDB81\uDEC4 V1.0.23 (1.0.23)  |  根除全部子页面底部白条 + 修复 Canvas 作业重复写入 + 毛玻璃可读性精调"
+    },
+    {
+      "name": "version_v1_0_23_extra",
+      "value": "使用 ArkUI 官方 ignoresLayoutSafeAreaEdges 根治底部 80px 白条，修复作业写入两次的缓存引用 Bug，并按 HarmonyOS NEXT 最佳实践微调毛玻璃透明度与轻柔模糊。"
+    },
+    {
+      "name": "version_v1_0_23_feat",
+      "value": "\u2460 参考 HarmonyOS NEXT 官方毛玻璃可读性规范精调壁纸视觉参数：启用最轻量的 COMPONENT_ULTRA_THIN 卡片柔焦压制底层锐利线条干扰，搭配 75% 奶白通透玻璃底色（25% 透度）、82% 壁纸亮度与 0.9vp 晶莹亮边，标题栏保持清透无暗条。\n\u2461 待办存储新增自动去重机制，启动时自动清理历史重复导入的 Canvas 作业。"
+    },
+    {
+      "name": "version_v1_0_23_fix",
+      "value": "\u2460 修复全部 25 个 NavDestination 子页面底部仍出现 79~80px 白条的问题：为 .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS) 显式传入 ignoresLayoutSafeAreaEdges(TOP, BOTTOM)，并为 HdsNavigation 补齐底部安全区忽略。\n\u2461 修复 GetHomework.ets 在 addItem() 后对共享缓存数组多执行一次 existing.push() 导致每条 Canvas 作业被重复写入两次的问题，并补充按 Canvas 资源 URL 与分钟级时间戳的双重去重。"
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { webview } from '@kit.ArkWeb';
 import BackgroundImage from '../utils/BgImageManager';
-import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import PasswordDialog from '../view/PasswordDialog';
 import MessageDialog from '../view/MessageDialog';
 import accountInfoProvider from '../utils/Encryption';
@@ -296,7 +296,7 @@ struct LibraryImportPage {
     })
     .hideBackButton(true)
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;

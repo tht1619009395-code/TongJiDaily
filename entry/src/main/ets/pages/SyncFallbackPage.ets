@@ -3,7 +3,7 @@ import { rcp } from '@kit.RemoteCommunicationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import accountInfoProvider from '../utils/Encryption';
 import BackgroundImage from '../utils/BgImageManager';
-import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import UnifiedPreferences, { PASSWORD_KEY, UID_KEY } from '../utils/UnifyPreference';
 import { fillInformationJS } from '../utils/tools';
 import { CAS_ORIGIN } from '../utils/sync/CasSession';
@@ -262,7 +262,7 @@ struct SyncFallbackPage {
     })
     .hideBackButton(true)
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;

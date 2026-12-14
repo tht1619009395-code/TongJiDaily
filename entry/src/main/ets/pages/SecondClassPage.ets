@@ -3,7 +3,7 @@ import * as SecondClassStorage from '../utils/SecondClassStorage';
 import * as SecondClassReminder from '../utils/SecondClassReminder';
 import { SecondClassRuleGroup, SECOND_CLASS_REMIND_UPDATED_EVENT } from '../utils/SecondClassReminder';
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
-import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import { FULL_TIME_FORMAT, hostContext } from '../constants/BasicConstants';
 import UnifiedPreferences, { SECOND_CLASS_REMIND_KEY } from '../utils/UnifyPreference';
 import { AUTO_SYNC_UPDATED_EVENT } from '../utils/sync/AutoSyncManager';
@@ -460,7 +460,7 @@ struct SecondClassPage {
     })
     .backButtonIcon($r('app.media.close'))
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .menus(this.menuItems)
     .onReady((context: NavDestinationContext) => {

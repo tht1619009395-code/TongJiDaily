@@ -275,3 +275,15 @@
 - **重构 Canvas 课程作业多源异步导入引擎** (`entry/src/main/ets/pages/GetHomework.ets`):
   - 改用 `javaScriptProxy` (`infoProvider.onHomeworkResult`) 替代无法等待 Promise 的 `runJavaScript` 回调，并统一剥离 Canvas API 的 `while(1);` 防劫持前缀。
   - 并发覆盖 Canvas `/api/v1/planner/items`、`/users/self/todo`、`/users/self/upcoming_events`、`/users/self/missing_submissions`、在修课程近期/未交作业、单作业/课程作业页及页面 DOM 兜底，导入成功后自动返回待办页并刷新列表。
+
+---
+
+## V1.0.23 — 根治子页面底部 80px 白条 + 修复 Canvas 作业重复写入 + 毛玻璃可读性精调
+
+- **彻底根除全部 25 个子页面底部白条** (`NavWallpaperBackdrop.ets`、`Index.ets` 及全部 `NavDestination` 页面):
+  - 使用 HarmonyOS ArkUI API 20+ 官方 `BackgroundOptions.ignoresLayoutSafeAreaEdges: [LayoutSafeAreaEdge.TOP, LayoutSafeAreaEdge.BOTTOM]`（导出 `NAV_WALLPAPER_BG_OPTIONS`）并同步补齐 `HdsNavigation` 的上下安全区忽略，彻底解决 `.background(CustomBuilder)` 被系统底部安全区裁切 79~80px 露出白条的问题。
+- **修复 Canvas 作业重复导入并自动清理已有重复项** (`GetHomework.ets`、`TodoStorage.ets`):
+  - 修复 `TodoStorage.getItems()` 返回共享缓存数组引用、`addItem(candidate)` 后又重复 `existing.push(candidate)` 导致每条作业被写入两次的缺陷。
+  - 在 JS 提取与 ArkTS 入库双端均改为按 **Canvas 资源唯一 URL（`/courses/<id>/assignments/<id>`）+ 分钟级 UTC 截止时间** 严格去重，并在 `TodoStorage.loadTodo()` 启动时自动去重清理已有重复条目。
+- **按 HarmonyOS NEXT 最佳实践微调毛玻璃透明度与可读性** (`BgImageManager.ets`、`ThemeSetting.ets`):
+  - 恢复最轻量级系统柔焦 `BlurStyle.COMPONENT_ULTRA_THIN` 柔化卡片后方锐利插画线条，搭配 `75%` 奶白通透玻璃底色（`25%` 透度，深色模式 `72%`）、`82%` 壁纸基础亮度与 `0.9vp` 晶莹亮边，标题栏继续保持无暗色横条的清透玻璃配色。

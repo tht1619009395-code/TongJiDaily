@@ -1,6 +1,6 @@
 import { webview } from '@kit.ArkWeb';
 import BackgroundImage, { presetColor } from '../../utils/BgImageManager';
-import { NavWallpaperBackdrop } from '../../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../../view/NavWallpaperBackdrop';
 import accountInfoProvider from '../../utils/Encryption';
 import { fillInformationJS } from '../../utils/tools';
 import canvasAccountStore from '../../utils/canvas/CanvasAccountStore';
@@ -238,7 +238,7 @@ struct CanvasLoginPage {
     })
     .backButtonIcon($r('app.media.close'))
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;

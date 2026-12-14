@@ -3,7 +3,7 @@ import { scanBarcode, scanCore } from '@kit.ScanKit';
 import { webview } from '@kit.ArkWeb';
 import { hostContext } from '../../constants/BasicConstants';
 import BackgroundImage, { presetColor } from '../../utils/BgImageManager';
-import { NavWallpaperBackdrop } from '../../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../../view/NavWallpaperBackdrop';
 import canvasAccountStore from '../../utils/canvas/CanvasAccountStore';
 import canvasHistoryStore, {
   formatRunDiagnostics,
@@ -416,7 +416,7 @@ struct CanvasBatchSignPage {
     })
     .backButtonIcon($r('app.media.close'))
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;

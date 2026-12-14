@@ -4,7 +4,7 @@ import { getContArray } from '../utils/tools';
 import BackgroundImage from '../utils/BgImageManager';
 import { common } from '@kit.AbilityKit';
 import { WantAbility } from '../utils/WantAbility';
-import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 
 @Builder
 export function HelpBuilder(name: string, param?: Object) {
@@ -102,7 +102,7 @@ struct Help {
     .menus(this.menuItems)
     .backButtonIcon($r('app.media.close'))
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;

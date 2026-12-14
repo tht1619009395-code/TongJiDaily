@@ -12,9 +12,9 @@ export const IMMERSION_WEAK: number = 0;
 export const IMMERSION_BALANCED: number = 1;
 export const IMMERSION_STRONG: number = 2;
 
-// 锁定并优化后的自定义壁纸渲染参数（30% 通透度 / 无模糊 / 87% 基础亮度 / 深色模式自动降亮）
-export const WALLPAPER_CARD_OPACITY: number = 0.70;
-export const WALLPAPER_BASE_BRIGHTNESS: number = 0.87;
+// 锁定并精调后的自定义壁纸毛玻璃参数（25% 透度 / 轻柔超薄磨砂 / 82% 基础亮度 / 深色模式自动降亮）
+export const WALLPAPER_CARD_OPACITY: number = 0.75;
+export const WALLPAPER_BASE_BRIGHTNESS: number = 0.82;
 const WALLPAPER_MAX_LONG_EDGE: number = 1440;
 
 export interface iPresetColor {
@@ -259,13 +259,13 @@ class BackgroundImage {
     return `#${hex}${rgbHex}`;
   }
 
-  /** 全局卡片底色：未设背景图时为标准主题白/深灰；启用壁纸后采用 30% 晶莹通透玻璃底色 */
+  /** 全局卡片底色：未设背景图时为标准主题白/深灰；启用壁纸后采用 75% 奶白 / 72% 暗夜通透毛玻璃底色 */
   get cardBgColor(): ResourceColor {
     if (!this.showImage) {
       return $r('app.color.grid_background');
     }
     return this.darkMode
-      ? this.toAlphaColor(Math.min(0.80, this.opacityLevel + 0.04), '0E192B')
+      ? this.toAlphaColor(0.72, '0D1729')
       : this.toAlphaColor(this.opacityLevel, 'FFFFFF');
   }
 
@@ -275,40 +275,43 @@ class BackgroundImage {
       return this.darkMode ? '#16243A' : '#F4F8FF';
     }
     return this.darkMode
-      ? this.toAlphaColor(0.56, '16243A')
-      : this.toAlphaColor(0.52, 'FFFFFF');
+      ? this.toAlphaColor(0.62, '15233A')
+      : this.toAlphaColor(0.62, 'FFFFFF');
   }
 
-  /** 卡片内浅色信息区底色（状态栏 / 提示条 / 分组内框） */
+  /** 卡片内浅色信息区底色（状态栏 / 搜索框 / 分组内框） */
   get subtleBgColor(): ResourceColor {
     if (!this.showImage) {
       return $r('app.color.normal_background');
     }
     return this.darkMode
-      ? this.toAlphaColor(0.46, '0D1524')
-      : this.toAlphaColor(0.42, 'FFFFFF');
+      ? this.toAlphaColor(0.54, '0B1322')
+      : this.toAlphaColor(0.54, 'FFFFFF');
   }
 
-  /** 卡片模糊等级：固定无模糊以保持壁纸清晰与 120fps 丝滑流畅 */
+  /** 卡片轻柔磨砂等级：使用最轻量的 COMPONENT_ULTRA_THIN 柔化底层插画线条干扰，兼顾通透美感与文字清晰度 */
   get cardBlurStyle(): BlurStyle | undefined {
-    return undefined;
+    if (!this.showImage) {
+      return undefined;
+    }
+    return BlurStyle.COMPONENT_ULTRA_THIN;
   }
 
-  /** 子页面标题栏模糊等级：取消实时 GPU 模糊，改用清透玻璃底色彻底消除顶部暗色横条与切页掉帧 */
+  /** 子页面标题栏模糊等级：保持无实时模糊，避免顶部出现暗灰横条 */
   get titleBarBlurStyle(): BlurStyle | undefined {
     return undefined;
   }
 
-  /** 晶莹玻璃高光细描边颜色（提升 30% 通透卡片在多彩壁纸上的边界清晰度） */
+  /** 晶莹玻璃高光细描边颜色（清晰勾勒卡片边界，防止在亮色壁纸上边缘融化） */
   get cardBorderColor(): ResourceColor {
     if (!this.showImage) {
       return Color.Transparent;
     }
-    return this.darkMode ? '#3DFFFFFF' : '#CCFFFFFF';
+    return this.darkMode ? '#47FFFFFF' : '#E0FFFFFF';
   }
 
   get cardBorderWidth(): number {
-    return this.showImage ? 0.85 : 0;
+    return this.showImage ? 0.9 : 0;
   }
 
   /** 子页面（NavDestination）不透明底色：开启壁纸时与 NavWallpaperBackdrop 配合彻底隔离下层页面 */
@@ -316,12 +319,12 @@ class BackgroundImage {
     return this.showImage ? $r('app.color.pure_white_or_black') : $r('app.color.normal_background');
   }
 
-  /** 子页面标题栏底色：开启壁纸后使用与卡片统一的晶莹通透底色，兼顾滚动清晰度与视觉一体感 */
+  /** 子页面标题栏底色：开启壁纸后使用清透高可读玻璃底色，无暗色横条且文字清晰 */
   get navTitleBgColor(): ResourceColor {
     if (!this.showImage) {
       return this.titleBackgroundColor;
     }
-    return this.darkMode ? '#C20E192B' : '#B8FFFFFF';
+    return this.darkMode ? '#CC0D1729' : '#CCFFFFFF';
   }
 
   getHdsMaterialLevel(): hdsMaterial.MaterialLevel {
@@ -420,8 +423,8 @@ class BackgroundImage {
   refreshDisplay() {
     if (this.showImage && this.imgPath !== '') {
       this.pic = fileUri.getUriFromPath(this.imgPath);
-      this.blurLevel = undefined;
-      this.backgroundBlur = false;
+      this.blurLevel = BlurStyle.COMPONENT_ULTRA_THIN;
+      this.backgroundBlur = true;
       this.opacityLevel = WALLPAPER_CARD_OPACITY;
       this.autoDecBright = true;
       this.brightness = WALLPAPER_BASE_BRIGHTNESS;

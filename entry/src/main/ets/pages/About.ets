@@ -5,7 +5,7 @@ import { systemShare } from '@kit.ShareKit';
 import { currentAppVersion } from '../constants/BasicConstants';
 import { SimpleLink } from '../constants/Links';
 import BackgroundImage from '../utils/BgImageManager';
-import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
+import { NAV_WALLPAPER_BG_OPTIONS, NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import { WantAbility } from '../utils/WantAbility';
 import UpdateInfo from '../view/UpdateInfo';
 
@@ -230,7 +230,7 @@ struct About {
     }
     .hideTitleBar(true)
     .backgroundColor(BackgroundImage.pageBgColor)
-    .background(NavWallpaperBackdrop())
+    .background(NavWallpaperBackdrop(), NAV_WALLPAPER_BG_OPTIONS)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
