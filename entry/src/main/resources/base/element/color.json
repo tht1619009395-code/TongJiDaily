@@ -10,15 +10,15 @@
     },
     {
       "name": "help_context",
-      "value": "#ddd"
+      "value": "#F4F7FC"
     },
     {
       "name": "normal_background",
-      "value": "#EFF4FB"
+      "value": "#F2F5FA"
     },
     {
       "name": "normal_background_transparent",
-      "value": "#AAEFF4FB"
+      "value": "#CCF2F5FA"
     },
     {
       "name": "grid_background",
@@ -26,11 +26,11 @@
     },
     {
       "name": "normal_text",
-      "value": "#000000"
+      "value": "#111827"
     },
     {
       "name": "transparent_text",
-      "value": "#99000000"
+      "value": "#85111827"
     },
     {
       "name": "active_text",
@@ -38,43 +38,43 @@
     },
     {
       "name": "list_item_count_background",
-      "value": "#1A0B4EA2"
+      "value": "#140B4EA2"
     },
     {
       "name": "grid_border",
-      "value": "#E7E7E7"
+      "value": "#E5EBF3"
     },
     {
       "name": "invert",
-      "value": "#fff"
+      "value": "#FFFFFF"
     },
     {
       "name": "pink",
-      "value": "#E2ADC3"
+      "value": "#0B4EA2"
     },
     {
       "name": "red",
-      "value": "#FF0000"
+      "value": "#E11D48"
     },
     {
       "name": "green",
-      "value": "#549159"
+      "value": "#16A34A"
     },
     {
       "name": "bright_blue",
-      "value": "#65CCE1"
+      "value": "#2563EB"
     },
     {
       "name": "hour",
-      "value": "#7A73C9"
+      "value": "#4F46E5"
     },
     {
       "name": "minute",
-      "value": "#D674C1"
+      "value": "#0EA5E9"
     },
     {
       "name": "press_background",
-      "value": "#1000"
+      "value": "#0F0B4EA2"
     }
   ]
 }

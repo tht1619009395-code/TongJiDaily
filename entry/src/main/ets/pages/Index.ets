@@ -25,7 +25,7 @@ import AutoSyncManager, { AUTO_SYNC_UPDATED_EVENT } from '../utils/sync/AutoSync
 import * as SyncStatusStorage from '../utils/sync/SyncStatusStorage'
 import { SourceStatus, SyncSourceId } from '../utils/sync/SyncTypes'
 import WriteCalendar from '../utils/WriteCalendar'
-import { TodoItem, TodoType, IndexedTodoItem, filterItems, getEffectiveTime, todoTimeDescription } from '../utils/TodoStorage'
+import { TodoItem, TodoType, IndexedTodoItem, filterItems, getEffectiveTime, todoTimeDescription, updateItem } from '../utils/TodoStorage'
 import * as SecondClassStorage from '../utils/SecondClassStorage';
 import { SecondClassActivity } from '../utils/SecondClassStorage';
 import * as SecondClassReminder from '../utils/SecondClassReminder';
@@ -833,53 +833,120 @@ struct Index {
    * 日历权限相关
    */
 
-  /** 首页卡片通用头部：居中标题 + 右箭头 + 整行按压高亮；传入 onRefresh 时左侧显示刷新按钮 */
+  private todayOverviewSubtitle(): string {
+    const d = this.currentTime;
+    const weekDays: string[] = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const datePart = `${d.getMonth() + 1}月${d.getDate()}日 ${weekDays[d.getDay()]}`;
+    if (this.termState >= 1 && this.termState <= 3) {
+      return `${datePart} · 第 ${this.currentWeek} 周`;
+    }
+    if (this.termState === 0) {
+      return `${datePart} · 假期中`;
+    }
+    return datePart;
+  }
+
+  private examDaysLeft(beginTs: number): number {
+    return Math.max(0, tools.formatTimeDiff(this.currentTime.getTime(), beginTs, 0));
+  }
+
+  private examUrgencyColor(beginTs: number): ResourceColor {
+    const days = this.examDaysLeft(beginTs);
+    if (days <= 3) {
+      return $r('app.color.red');
+    }
+    if (days <= 7) {
+      return '#D97706';
+    }
+    return BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor;
+  }
+
+  private examUrgencyBg(beginTs: number): string {
+    const days = this.examDaysLeft(beginTs);
+    if (days <= 3) {
+      return BackgroundImage.darkMode ? '#2AE11D48' : '#14E11D48';
+    }
+    if (days <= 7) {
+      return BackgroundImage.darkMode ? '#2AD97706' : '#16F59E0B';
+    }
+    return BackgroundImage.darkMode ? '#2460A5FA' : '#120B4EA2';
+  }
+
+  private toggleHomeTodoDone(entry: IndexedTodoItem): void {
+    const nextItem: TodoItem = {
+      type: entry.item.type,
+      text: entry.item.text,
+      description: entry.item.description,
+      course: entry.item.course,
+      beginTime: entry.item.beginTime,
+      endTime: entry.item.endTime,
+      ddl: entry.item.ddl,
+      done: true,
+      submitted: entry.item.submitted,
+      channels: entry.item.channels,
+      priority: entry.item.priority,
+      imagePaths: entry.item.imagePaths
+    };
+    updateItem(entry.index, nextItem);
+    this.refreshTodo();
+    this.showMessage(`已完成「${tools.truncateString(entry.item.text, 14)}」`, 1500);
+  }
+
+  private settingsGroupTitle(groupIndex: number): string {
+    const titles: string[] = ['外观与浏览', '系统日历提醒', '存储与关于'];
+    return groupIndex < titles.length ? titles[groupIndex] : '';
+  }
+
+  /** 首页卡片现代头部：左侧同济蓝竖条 + 左对齐标题 + 计数徽章 + 轻巧右箭头 */
   @Builder
   cardHeader(title: ResourceStr, onTap: () => void, onRefresh?: () => void, refreshVisible: boolean = true,
     badgeCount: number = 0) {
-    Row() {
-      if (onRefresh !== undefined) {
-        Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
-          Image($r('app.media.refresh'))
-            .height(20)
-            .width(20)
-            .draggable(false)
-        }
-        .height(36)
-        .width(36)
-        .visibility(refreshVisible ? Visibility.Visible : Visibility.Hidden)
-        .onClick(() => onRefresh())
-      }
+    Row({ space: 8 }) {
+      Column()
+        .width(3.5)
+        .height(15)
+        .borderRadius(2)
+        .backgroundColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
 
       Text(title)
-        .textAlign(TextAlign.Center)
-        .margin({ left: onRefresh === undefined ? 36 : 0 })
+        .textAlign(TextAlign.Start)
         .layoutWeight(1)
-        .fontSize(18)
+        .fontSize(16)
         .fontWeight(FontWeight.Bold)
         .fontColor($r('app.color.normal_text'))
 
       if (badgeCount > 0) {
         Text(badgeCount > 99 ? '99+' : badgeCount.toString())
           .fontSize(11)
+          .fontWeight(FontWeight.Bold)
           .fontColor(Color.White)
           .backgroundColor($r('app.color.red'))
           .borderRadius(9)
-          .padding({ left: 6, right: 6, top: 1, bottom: 1 })
-          .margin({ left: 6 })
+          .padding({ left: 7, right: 7, top: 1.5, bottom: 1.5 })
       }
 
-      Image($r('app.media.right_arrow'))
-        .height(28)
-        .width(28)
-        .margin({ left: 8 })
+      if (onRefresh !== undefined && refreshVisible) {
+        Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
+          Image($r('app.media.refresh'))
+            .height(16)
+            .width(16)
+            .draggable(false)
+        }
+        .height(30)
+        .width(30)
+        .onClick(() => onRefresh())
+      }
+
+      Image($r('app.media.chevron_right'))
+        .height(16)
+        .width(16)
+        .opacity(0.45)
         .objectFit(ImageFit.Contain)
         .draggable(false)
     }
-    .height(52)
     .width('100%')
-    .padding(8)
-    .justifyContent(FlexAlign.SpaceBetween)
+    .padding({ left: 16, right: 14, top: 14, bottom: 12 })
+    .alignItems(VerticalAlign.Center)
     .stateStyles({
       normal: { .backgroundColor(Color.Transparent) },
       clicked: { .backgroundColor($r('app.color.press_background')) }
@@ -887,19 +954,118 @@ struct Index {
     .onClick(() => onTap())
   }
 
-  /** 首页卡片通用空态：图片 + 文案 */
+  /** 紧凑现代空状态：清晰文案 + 直达操作按钮，减少大块留白 */
   @Builder
-  emptyHint(image: Resource, text: ResourceStr) {
-    Column() {
-      Image(image)
-        .height(100)
-        .draggable(false)
+  compactEmptyState(title: ResourceStr, actionLabel: string, onAction: () => void) {
+    Row({ space: 10 }) {
+      Text(title)
+        .fontSize(13.5)
+        .fontColor($r('app.color.transparent_text'))
+        .layoutWeight(1)
+        .maxLines(2)
 
-      Text(text)
-        .textAlign(TextAlign.Center)
+      if (actionLabel !== '') {
+        Text(actionLabel)
+          .fontSize(12.5)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+          .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+          .borderRadius(14)
+          .backgroundColor(BackgroundImage.darkMode ? '#2260A5FA' : '#120B4EA2')
+          .onClick(() => onAction())
+      }
     }
     .width('100%')
-    .margin({ top: 12, bottom: 12 })
+    .padding({ left: 16, right: 16, top: 12, bottom: 16 })
+    .alignItems(VerticalAlign.Center)
+  }
+
+  /** 首页顶部「今日概览」快捷四联入口 */
+  @Builder
+  homeQuickHub() {
+    CardContainer() {
+      Column({ space: 10 }) {
+        Row({ space: 8 }) {
+          Text(this.todayOverviewSubtitle())
+            .fontSize(12.5)
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.transparent_text'))
+            .layoutWeight(1)
+
+          Text('快捷直达')
+            .fontSize(11)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+            .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+            .borderRadius(8)
+            .backgroundColor(BackgroundImage.darkMode ? '#2260A5FA' : '#120B4EA2')
+        }
+        .width('100%')
+
+        Row({ space: 8 }) {
+          this.quickMetricTile(
+            '今日课程',
+            this.termState >= 1 && this.termState <= 3 ? `${this.todayCourse.length} 节` : '假期',
+            BackgroundImage.darkMode ? '#60A5FA' : '#0B4EA2',
+            (): void => {
+              pushIndexPage(this.pageInfo, 'Schedule',
+                UnifiedPreferences.getNumberSync('GridHeight', px2vp(this.windowRect.height) - 75));
+            }
+          )
+          this.quickMetricTile(
+            '待考',
+            `${this.exams.length} 场`,
+            this.exams.length > 0 && this.examDaysLeft(this.exams[0].beginTimeStamp) <= 7 ? '#D97706' : (BackgroundImage.darkMode ? '#818CF8' : '#4F46E5'),
+            (): void => {
+              pushIndexPage(this.pageInfo, 'ExamDetail');
+            }
+          )
+          this.quickMetricTile(
+            '待办',
+            `${this.todoList.length} 项`,
+            this.todoList.length > 0 ? '#16A34A' : (BackgroundImage.darkMode ? '#94A3B8' : '#64748B'),
+            (): void => {
+              pushIndexPage(this.pageInfo, 'Todo');
+            }
+          )
+          this.quickMetricTile(
+            '扫码签到',
+            this.canvasSelectedCount > 0 ? `${this.canvasSelectedCount} 人` : '去配置',
+            BackgroundImage.darkMode ? '#38BDF8' : '#0284C7',
+            (): void => {
+              this.quickCanvasQrScan();
+            }
+          )
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .padding({ left: 14, right: 14, top: 12, bottom: 14 })
+    }
+  }
+
+  @Builder
+  quickMetricTile(label: string, value: string, valueColor: ResourceColor, onTap: () => void) {
+    Column({ space: 4 }) {
+      Text(value)
+        .fontSize(15)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(valueColor)
+        .maxLines(1)
+      Text(label)
+        .fontSize(11)
+        .fontColor($r('app.color.transparent_text'))
+        .maxLines(1)
+    }
+    .layoutWeight(1)
+    .padding({ top: 10, bottom: 10, left: 4, right: 4 })
+    .borderRadius(14)
+    .backgroundColor(BackgroundImage.innerCardBgColor)
+    .stateStyles({
+      normal: { .opacity(1) },
+      clicked: { .opacity(0.72) }
+    })
+    .onClick(() => onTap())
   }
 
   /**
@@ -1113,54 +1279,81 @@ struct Index {
    * 页面: 首页
    */
   @Builder pageStart() {
-    List({ space: 10 }) {
+    List({ space: 12 }) {
+      // 顶部今日概览与四联快捷直达条
+      ListItem() {
+        this.homeQuickHub()
+      }
+      .width('100%')
+
       // Canvas 课堂批量签到快捷卡片
       if (this.showCanvasSignIn) {
         ListItem() {
           CardContainer() {
-            Column({ space: 8 }) {
+            Column({ space: 10 }) {
               this.cardHeader($r('app.string.CanvasSignIn'), (): void => {
                 pushIndexPage(this.pageInfo, 'CanvasSignIn');
               })
 
-              Divider();
-
-              Row() {
-                Column({ space: 4 }) {
-                  Text(`已选 ${this.canvasSelectedCount} / 共 ${this.canvasAccountCount} 个账号`)
-                    .fontSize(15)
-                    .fontWeight(FontWeight.Bold)
-                  Text(this.canvasLastSummary)
-                    .fontSize(12)
-                    .fontColor($r('app.color.transparent_text'))
-                    .maxLines(2)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
-              }
-              .width('92%')
-
-              Row({ space: 10 }) {
-                Button('账号与分组')
-                  .buttonStyle(ButtonStyleMode.NORMAL)
-                  .height(36)
+              Column({ space: 10 }) {
+                Row({ space: 8 }) {
+                  Column({ space: 3 }) {
+                    Text(`已选 ${this.canvasSelectedCount} / 共 ${this.canvasAccountCount} 个账号`)
+                      .fontSize(14.5)
+                      .fontWeight(FontWeight.Bold)
+                      .fontColor($r('app.color.normal_text'))
+                    Text(this.canvasLastSummary)
+                      .fontSize(12)
+                      .fontColor($r('app.color.transparent_text'))
+                      .maxLines(2)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  }
+                  .alignItems(HorizontalAlign.Start)
                   .layoutWeight(1)
-                  .onClick(() => {
-                    pushIndexPage(this.pageInfo, 'CanvasSignIn');
-                  })
 
-                Button(this.canvasSelectedCount > 0 ? `直接扫码 (${this.canvasSelectedCount})` : '去添加账号')
-                  .height(36)
-                  .layoutWeight(1.2)
-                  .fontColor(Color.White)
-                  .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
-                  .onClick(() => {
-                    this.quickCanvasQrScan();
-                  })
+                  Text(this.canvasSelectedCount > 0 ? '已就绪' : '待配置')
+                    .fontSize(11)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(this.canvasSelectedCount > 0 ? $r('app.color.green') : $r('app.color.transparent_text'))
+                    .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+                    .borderRadius(9)
+                    .backgroundColor(this.canvasSelectedCount > 0
+                      ? (BackgroundImage.darkMode ? '#244ADE80' : '#1616A34A')
+                      : BackgroundImage.innerCardBgColor)
+                }
+                .width('100%')
+
+                Row({ space: 10 }) {
+                  Button('账号与分组')
+                    .buttonStyle(ButtonStyleMode.NORMAL)
+                    .fontSize(13.5)
+                    .height(38)
+                    .layoutWeight(1)
+                    .borderRadius(19)
+                    .onClick(() => {
+                      pushIndexPage(this.pageInfo, 'CanvasSignIn');
+                    })
+
+                  Button(this.canvasSelectedCount > 0 ? `一键扫码签到 (${this.canvasSelectedCount})` : '去添加账号')
+                    .fontSize(13.5)
+                    .fontWeight(FontWeight.Medium)
+                    .height(38)
+                    .layoutWeight(1.35)
+                    .fontColor(Color.White)
+                    .backgroundColor(Color.Transparent)
+                    .linearGradient({
+                      angle: 90,
+                      colors: [['#2078F0', 0.0], ['#0B4EA2', 1.0]]
+                    })
+                    .borderRadius(19)
+                    .onClick(() => {
+                      this.quickCanvasQrScan();
+                    })
+                }
+                .width('100%')
               }
-              .width('92%')
-              .margin({ bottom: 8 })
+              .width('100%')
+              .padding({ left: 16, right: 16, bottom: 16 })
             }
             .width('100%')
           }
@@ -1168,316 +1361,342 @@ struct Index {
         .width('100%');
       }
 
-      // 你的课表
-      ListItem() {
-        CardContainer() {
-          Column() {
-            this.cardHeader($r('app.string.local_schedule'), (): void => {
-              pushIndexPage(this.pageInfo, 'Schedule',
-                UnifiedPreferences.getNumberSync('GridHeight', px2vp(this.windowRect.height) - 75));
-            })
+      // 今明两日课程卡片（在首页设置中关闭后彻底隐藏）
+      if (this.showRecentCourse) {
+        ListItem() {
+          CardContainer() {
+            Column() {
+              this.cardHeader($r('app.string.local_schedule'), (): void => {
+                pushIndexPage(this.pageInfo, 'Schedule',
+                  UnifiedPreferences.getNumberSync('GridHeight', px2vp(this.windowRect.height) - 75));
+              })
 
-            if (this.showRecentCourse) {
-              Divider();
+              Divider().color($r('app.color.grid_border')).margin({ left: 16, right: 16 });
 
               if (this.termState === 0) {
-                this.emptyHint($r('app.media.no_course_term_not_start'), $r('app.string.no_class_term_not_start'));
-              } else if (this.termState === 2) {
-                this.emptyHint($r('app.media.no_course_today'), $r('app.string.no_class_today'));
-              } else if (this.termState === 4) {
-                this.emptyHint($r('app.media.no_course_term_end'), $r('app.string.no_class_term_end'));
-              } else {
-                ForEach(this.todayCourse, (course: ScheduleSources.classAttribute, index: number) => {
-                  if (this.currentTime.getTime() < this.todayBeginTime +
-                  ScheduleSources.commonClassStamp[course.timeSpan[course.timeSpan.length - 1]][1] + 1800000) {
-                    Row() {
-                      Column() {
-                        Line()
-                          .stroke((course.color.length === 9) ? `#${course.color.slice(3)}` :
-                            ((course.color.length === 5) ? `#${course.color.slice(2)}` : course.color))
-                          .width(6)
-                          .height(20)
-                          .strokeLineCap(LineCapStyle.Round)
-                          .strokeWidth(6)
-                          .startPoint([3, 0])
-                          .endPoint([3, 20])
-                          .margin({ right: 4 });
-                      }
-                      .alignItems(HorizontalAlign.End)
-                      .width('5%');
-
-                      Column() {
-                        Text(course.name)
-                          .textAlign(TextAlign.Start)
-                          .fontSize(17)
-                          .fontWeight(FontWeight.Bold)
-                          .maxLines(2)
-                          .textOverflow({ overflow: TextOverflow.Ellipsis });
-
-                        if (this.currentTime.getTime() <
-                          this.todayBeginTime + ScheduleSources.commonClassStamp[ScheduleSources.clampPeriodIndex(course.timeSpan[0])][0] &&
-                          this.currentTime.getTime() >
-                            this.todayBeginTime + ScheduleSources.commonClassStamp[ScheduleSources.clampPeriodIndex(course.timeSpan[0])][0] - 1800000) {
-                          Text($r('app.string.class_soon',
-                            Math.ceil((this.todayBeginTime +
-                              ScheduleSources.commonClassStamp[ScheduleSources.clampPeriodIndex(course.timeSpan[0])][0] - this.currentTime.getTime()) / 60000)))
-                            .fontSize(13)
-                            .fontColor($r('app.color.green'));
-                        } else if (this.currentTime.getTime() >
-                          this.todayBeginTime + ScheduleSources.commonClassStamp[ScheduleSources.clampPeriodIndex(course.timeSpan[0])][0] &&
-                          this.currentTime.getTime() < this.todayBeginTime +
-                          ScheduleSources.commonClassStamp[ScheduleSources.clampPeriodIndex(course.timeSpan[course.timeSpan.length - 1])][1]) {
-                          Text($r('app.string.class_in_session'))
-                            .fontSize(13)
-                            .fontColor($r('app.color.bright_blue'));
-                        } else if (this.currentTime.getTime() >
-                          this.todayBeginTime + ScheduleSources.commonClassStamp[ScheduleSources.clampPeriodIndex(course.timeSpan[course.timeSpan.length - 1])][1]) {
-                          Text($r('app.string.class_end'))
-                            .fontSize(13)
-                            .fontColor($r('app.color.red'));
-                        } else {
-                          Text($r('app.string.class_not_start'))
-                            .fontSize(13)
-                            .fontColor($r('app.color.green'));
-                        }
-                      }
-                      .width('50%')
-                      .alignItems(HorizontalAlign.Start)
-                      .padding({ right: 10 });
-
-                      Column() {
-                        Text(`\udb81\uddf3 ${course.teacher}`)
-                          .fontSize(14)
-                          .maxLines(1)
-                          .textOverflow({ overflow: TextOverflow.Ellipsis })
-                          .visibility(course.teacher === '' ? Visibility.None : Visibility.Visible);
-
-                        Text(`\udb80\uddb8 ${course.location}`)
-                          .fontSize(14)
-                          .maxLines(1)
-                          .textOverflow({ overflow: TextOverflow.Ellipsis })
-                          .visibility(course.location === '' ? Visibility.None : Visibility.Visible);
-
-                        Text(`\udb80\udfdc ${ScheduleSources.commonClassTime[ScheduleSources.clampPeriodIndex(course.timeSpan[0])][0]}~${ScheduleSources.commonClassTime[ScheduleSources.clampPeriodIndex(course.timeSpan[course.timeSpan.length -
-                          1])][1]}`)
-                          .fontSize(14)
-                          .maxLines(1)
-                          .textOverflow({ overflow: TextOverflow.Ellipsis });
-                      }
-                      .width('40%')
-                      .alignItems(HorizontalAlign.Start);
-                    }
-                    .width('100%')
-                    .justifyContent(FlexAlign.Start)
-                    .margin({ top: 7, bottom: 7 });
-
-                    if (index < this.todayCourse.length - 1) {
-                      Divider()
-                        .width('90%');
-                    }
-                  }
+                this.compactEmptyState($r('app.string.no_class_term_not_start'), '查看课表', (): void => {
+                  pushIndexPage(this.pageInfo, 'Schedule',
+                    UnifiedPreferences.getNumberSync('GridHeight', px2vp(this.windowRect.height) - 75));
                 });
-                if (this.termState === 3) {
-                  this.emptyHint($r('app.media.course_finish_today'), $r('app.string.class_finish_today'));
+              } else if (this.termState === 2) {
+                this.compactEmptyState($r('app.string.no_class_today'), '查看本周课表', (): void => {
+                  pushIndexPage(this.pageInfo, 'Schedule',
+                    UnifiedPreferences.getNumberSync('GridHeight', px2vp(this.windowRect.height) - 75));
+                });
+              } else if (this.termState === 4) {
+                this.compactEmptyState($r('app.string.no_class_term_end'), '导入新学期', (): void => {
+                  pushIndexPage(this.pageInfo, 'Schedule',
+                    UnifiedPreferences.getNumberSync('GridHeight', px2vp(this.windowRect.height) - 75));
+                });
+              } else {
+                Column({ space: 8 }) {
+                  ForEach(this.todayCourse, (course: ScheduleSources.classAttribute) => {
+                    if (this.currentTime.getTime() < this.todayBeginTime +
+                      ScheduleSources.commonClassStamp[ScheduleSources.clampPeriodIndex(course.timeSpan[course.timeSpan.length - 1])][1] + 1800000) {
+                      Row({ space: 12 }) {
+                        Column({ space: 2 }) {
+                          Text(ScheduleSources.commonClassTime[ScheduleSources.clampPeriodIndex(course.timeSpan[0])][0])
+                            .fontSize(13)
+                            .fontWeight(FontWeight.Bold)
+                            .fontColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+                          Text(ScheduleSources.commonClassTime[ScheduleSources.clampPeriodIndex(course.timeSpan[course.timeSpan.length - 1])][1])
+                            .fontSize(11)
+                            .fontColor($r('app.color.transparent_text'))
+                        }
+                        .width(52)
+                        .padding({ top: 6, bottom: 6 })
+                        .borderRadius(10)
+                        .backgroundColor(BackgroundImage.innerCardBgColor)
+                        .alignItems(HorizontalAlign.Center)
+
+                        Column({ space: 4 }) {
+                          Row({ space: 6 }) {
+                            Text(course.name)
+                              .fontSize(15)
+                              .fontWeight(FontWeight.Bold)
+                              .fontColor($r('app.color.normal_text'))
+                              .layoutWeight(1)
+                              .maxLines(1)
+                              .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                            if (this.currentTime.getTime() <
+                              this.todayBeginTime + ScheduleSources.commonClassStamp[ScheduleSources.clampPeriodIndex(course.timeSpan[0])][0] &&
+                              this.currentTime.getTime() >
+                              this.todayBeginTime + ScheduleSources.commonClassStamp[ScheduleSources.clampPeriodIndex(course.timeSpan[0])][0] - 1800000) {
+                              Text($r('app.string.class_soon',
+                                Math.ceil((this.todayBeginTime +
+                                  ScheduleSources.commonClassStamp[ScheduleSources.clampPeriodIndex(course.timeSpan[0])][0] - this.currentTime.getTime()) / 60000)))
+                                .fontSize(11)
+                                .fontWeight(FontWeight.Medium)
+                                .fontColor($r('app.color.green'))
+                            } else if (this.currentTime.getTime() >
+                              this.todayBeginTime + ScheduleSources.commonClassStamp[ScheduleSources.clampPeriodIndex(course.timeSpan[0])][0] &&
+                              this.currentTime.getTime() < this.todayBeginTime +
+                              ScheduleSources.commonClassStamp[ScheduleSources.clampPeriodIndex(course.timeSpan[course.timeSpan.length - 1])][1]) {
+                              Text('上课中')
+                                .fontSize(11)
+                                .fontWeight(FontWeight.Medium)
+                                .fontColor(Color.White)
+                                .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+                                .borderRadius(7)
+                                .backgroundColor(presetColor[0].accentColor)
+                            } else if (this.currentTime.getTime() >
+                              this.todayBeginTime + ScheduleSources.commonClassStamp[ScheduleSources.clampPeriodIndex(course.timeSpan[course.timeSpan.length - 1])][1]) {
+                              Text($r('app.string.class_end'))
+                                .fontSize(11)
+                                .fontColor($r('app.color.transparent_text'))
+                            }
+                          }
+                          .width('100%')
+
+                          Text(`${course.location || '待定教室'}${course.teacher ? ' · ' + course.teacher : ''}`)
+                            .fontSize(12.5)
+                            .fontColor($r('app.color.transparent_text'))
+                            .maxLines(1)
+                            .textOverflow({ overflow: TextOverflow.Ellipsis })
+                        }
+                        .layoutWeight(1)
+                        .alignItems(HorizontalAlign.Start)
+                      }
+                      .width('100%')
+                      .padding({ left: 16, right: 16, top: 4, bottom: 4 })
+                      .alignItems(VerticalAlign.Center)
+                    }
+                  })
+
+                  if (this.termState === 3) {
+                    this.compactEmptyState($r('app.string.class_finish_today'), '', (): void => {});
+                  }
                 }
+                .width('100%')
+                .padding({ top: 8, bottom: 10 })
               }
 
               if (this.tomorrowCourse.length > 0) {
-                Row() {
-                  Text($r('app.string.tomorrow_class'))
-                    .fontSize(15)
-                    .margin({left: 10, right: 10})
-                    .fontColor($r('app.color.pink'));
-                  Divider();
-                }
-
-                ForEach(this.tomorrowCourse, (course: ScheduleSources.classAttribute, index) => {
-                  if (index > 0) {
-                    Divider()
-                      .width('90%');
+                Column({ space: 6 }) {
+                  Row({ space: 8 }) {
+                    Text('明日预告')
+                      .fontSize(12)
+                      .fontWeight(FontWeight.Bold)
+                      .fontColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+                    Divider().layoutWeight(1).color($r('app.color.grid_border'))
                   }
-                  Row() {
-                    Column() {
-                      Text(course.name)
-                        .textAlign(TextAlign.Start)
-                        .fontSize(17)
-                        .fontWeight(FontWeight.Bold)
-                        .maxLines(2)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis });
-                    }
-                    .width('55%')
-                    .alignItems(HorizontalAlign.Start)
-                    .padding({ right: 10 });
+                  .width('100%')
+                  .padding({ left: 16, right: 16 })
 
-                    Column() {
-                      Text(`\udb81\uddf3 ${course.teacher}`)
-                        .fontSize(14)
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                        .visibility(course.teacher === '' ? Visibility.None : Visibility.Visible);
-
-                      Text(`\udb80\uddb8 ${course.location}`)
-                        .fontSize(14)
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                        .visibility(course.location === '' ? Visibility.None : Visibility.Visible);
-
-                      Text(`\udb80\udfdc ${ScheduleSources.commonClassTime[ScheduleSources.clampPeriodIndex(course.timeSpan[0])][0]}~${ScheduleSources.commonClassTime[ScheduleSources.clampPeriodIndex(course.timeSpan[course.timeSpan.length - 1])][1]}`)
-                        .fontSize(14)
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    }
-                    .width('45%')
-                    .alignItems(HorizontalAlign.Start);
-                  }
-                  .width('90%')
-                  .margin({ top: 7, bottom: 7 })
-                });
-              }
-            }
-          }
-          .justifyContent(FlexAlign.Center)
-        }
-      }
-      .width('100%')
-      .margin({ top: 5 });
-
-      // 考试信息
-      ListItem() {
-        CardContainer() {
-          Column() {
-            this.cardHeader($r('app.string.exam_detail'), (): void => {
-              pushIndexPage(this.pageInfo, 'ExamDetail');
-            })
-
-            if (this.showExamDetail) {
-              Divider();
-              if (this.exams.length === 0) {
-                this.emptyHint($r('app.media.no_exam1'), $r('app.string.no_exam_info1'));
-              } else {
-                ForEach(this.exams, (singleExam: examAttribute, index: number) => {
-                  Column() {
-                    Row() {
-                      Text(singleExam.name)
-                        .layoutWeight(1)
-                        .fontSize(18)
-                        .fontWeight(FontWeight.Bold)
-                        .maxLines(2)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                        .margin({ right: 5 })
-
-                      if (this.currentTime.getTime() < singleExam.beginTimeStamp) {
-                        Text() {
-                          Span(tools.formatTimeDiff(this.currentTime.getTime(), singleExam.beginTimeStamp, 0).toString())
-                            .fontColor($r('app.color.green'))
-                            .fontSize(22)
-                          Span('天')
-                          Span(tools.formatTimeDiff(this.currentTime.getTime(), singleExam.beginTimeStamp, 1).toString())
-                            .fontColor($r('app.color.hour'))
-                            .fontSize(22)
-                          Span('时')
-                          Span(tools.formatTimeDiff(this.currentTime.getTime(), singleExam.beginTimeStamp, 2).toString())
-                            .fontColor($r('app.color.minute'))
-                            .fontSize(22)
-                          Span('分')
-                        }
-                        .fontSize(14)
+                  ForEach(this.tomorrowCourse, (course: ScheduleSources.classAttribute) => {
+                    Row({ space: 10 }) {
+                      Text(`${ScheduleSources.commonClassTime[ScheduleSources.clampPeriodIndex(course.timeSpan[0])][0]}`)
+                        .fontSize(12)
+                        .fontWeight(FontWeight.Medium)
                         .fontColor($r('app.color.transparent_text'))
-                      } else {
-                        Text($r('app.string.exam_processing'))
-                          .layoutWeight(1)
-                          .fontSize(18)
-                          .margin({ bottom: 4 })
-                          .fontColor($r('app.color.transparent_text'))
-                          .textAlign(TextAlign.End);
-                      }
-                    }
-                    .alignItems(VerticalAlign.Top)
-                    .width('100%')
-
-                    Text('\udb81\ude5a ' + singleExam.type)
-                      .fontSize(15)
-                    Text('\udb80\udfdc ' + singleExam.date)
-                      .fontSize(15)
-                      .visibility(singleExam.date === '' ? Visibility.None : Visibility.Visible);
-                    Text('\udb80\uddb8 ' + singleExam.campus + singleExam.building + singleExam.classroom)
-                      .fontSize(15)
-                      .visibility(singleExam.campus + singleExam.building + singleExam.classroom === '' ? Visibility.None : Visibility.Visible);
-                  }
-                  .padding({ left: 15, right: 15 })
-                  .margin({ top: 7, bottom: 7 })
-                  .alignItems(HorizontalAlign.Start)
-                  .borderRadius(20);
-
-                  if (index < this.exams.length - 1) {
-                    Divider().padding({ left: 15, right: 15 });
-                  }
-                })
-              }
-            }
-          }
-        }
-      }
-      .width('100%')
-      .margin({ top: 5 });
-
-
-      ListItem() {
-        CardContainer() {
-          Column() {
-            this.cardHeader($r('app.string.todo_card_title'), (): void => {
-              pushIndexPage(this.pageInfo, 'Todo');
-            }, (): void => this.refreshTodo(), this.showTodo)
-
-            if (this.showTodo) {
-              Divider();
-              if (this.todoList.length === 0) {
-                this.emptyHint($r('app.media.lying_on_lounge'), $r('app.string.no_todo_info1'));
-              } else {
-                ForEach(this.todoList, (entry: IndexedTodoItem, index: number) => {
-                  Column() {
-                    Row() {
-                      Text((entry.item.course ? entry.item.course + '：' : '') + entry.item.text)
+                        .width(42)
+                      Text(course.name)
+                        .fontSize(14)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor($r('app.color.normal_text'))
                         .layoutWeight(1)
-                        .fontSize(16)
-                        .fontWeight(FontWeight.Bold)
-                        .maxLines(2)
+                        .maxLines(1)
                         .textOverflow({ overflow: TextOverflow.Ellipsis })
-                        .decoration({ type: entry.item.done ? TextDecorationType.LineThrough : TextDecorationType.None })
-
-                      if (entry.item.type === TodoType.Assignment) {
-                        Text('作业')
-                          .fontSize(12)
-                          .fontColor($r('app.color.bright_blue'))
-                          .margin({ left: 6 })
-                      }
+                      Text(course.location)
+                        .fontSize(12)
+                        .fontColor($r('app.color.transparent_text'))
+                        .maxLines(1)
                     }
                     .width('100%')
-                    .alignItems(VerticalAlign.Top)
-
-                    if (todoTimeDescription(entry.item, 'DDL') !== '') {
-                      Text(todoTimeDescription(entry.item, 'DDL'))
-                        .fontSize(13)
-                        .fontColor(getEffectiveTime(entry.item) < this.currentTime.getTime()
-                          ? $r('app.color.red') : $r('app.color.transparent_text'))
-                        .margin({ top: 2 })
-                    }
-                  }
-                  .padding({ left: 15, right: 15 })
-                  .margin({ top: 7, bottom: 7 })
-                  .alignItems(HorizontalAlign.Start)
-
-                  if (index < this.todoList.length - 1) {
-                    Divider().padding({ left: 15, right: 15 });
-                  }
-                })
+                    .padding({ left: 16, right: 16, top: 3, bottom: 3 })
+                  })
+                }
+                .width('100%')
+                .padding({ top: 4, bottom: 14 })
               }
             }
           }
         }
+        .width('100%');
       }
-      .width('100%')
-      .margin({ top: 5 });
+
+      // 考试信息卡片（在首页设置中关闭后彻底隐藏；最多预览前 3 场避免刷屏）
+      if (this.showExamDetail) {
+        ListItem() {
+          CardContainer() {
+            Column() {
+              this.cardHeader($r('app.string.exam_detail'), (): void => {
+                pushIndexPage(this.pageInfo, 'ExamDetail');
+              }, undefined, false, this.exams.length)
+
+              Divider().color($r('app.color.grid_border')).margin({ left: 16, right: 16 });
+
+              if (this.exams.length === 0) {
+                this.compactEmptyState($r('app.string.no_exam_info1'), '在线导入', (): void => {
+                  pushIndexPage(this.pageInfo, 'ExamDetail');
+                });
+              } else {
+                Column({ space: 10 }) {
+                  ForEach(this.exams.slice(0, 3), (singleExam: examAttribute) => {
+                    Row({ space: 12 }) {
+                      Column({ space: 1 }) {
+                        if (this.currentTime.getTime() < singleExam.beginTimeStamp) {
+                          Text(`${this.examDaysLeft(singleExam.beginTimeStamp)}天`)
+                            .fontSize(15)
+                            .fontWeight(FontWeight.Bold)
+                            .fontColor(this.examUrgencyColor(singleExam.beginTimeStamp))
+                          Text(`${tools.formatTimeDiff(this.currentTime.getTime(), singleExam.beginTimeStamp, 1)}时`)
+                            .fontSize(10.5)
+                            .fontColor($r('app.color.transparent_text'))
+                        } else {
+                          Text('进行中')
+                            .fontSize(12)
+                            .fontWeight(FontWeight.Bold)
+                            .fontColor($r('app.color.red'))
+                        }
+                      }
+                      .width(56)
+                      .padding({ top: 7, bottom: 7 })
+                      .borderRadius(12)
+                      .backgroundColor(this.examUrgencyBg(singleExam.beginTimeStamp))
+                      .alignItems(HorizontalAlign.Center)
+
+                      Column({ space: 3 }) {
+                        Text(singleExam.name)
+                          .fontSize(15)
+                          .fontWeight(FontWeight.Bold)
+                          .fontColor($r('app.color.normal_text'))
+                          .maxLines(1)
+                          .textOverflow({ overflow: TextOverflow.Ellipsis })
+                          .width('100%')
+
+                        Text(`${singleExam.date}${singleExam.classroom ? ' · ' + singleExam.campus + singleExam.building + singleExam.classroom : ''}`)
+                          .fontSize(12)
+                          .fontColor($r('app.color.transparent_text'))
+                          .maxLines(1)
+                          .textOverflow({ overflow: TextOverflow.Ellipsis })
+                          .width('100%')
+                      }
+                      .layoutWeight(1)
+                      .alignItems(HorizontalAlign.Start)
+                    }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Center)
+                    .onClick(() => pushIndexPage(this.pageInfo, 'ExamDetail'))
+                  })
+
+                  if (this.exams.length > 3) {
+                    Text(`查看全部 ${this.exams.length} 场考试 →`)
+                      .fontSize(12.5)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+                      .width('100%')
+                      .textAlign(TextAlign.Center)
+                      .padding({ top: 4 })
+                      .onClick(() => pushIndexPage(this.pageInfo, 'ExamDetail'))
+                  }
+                }
+                .width('100%')
+                .padding({ left: 16, right: 16, top: 12, bottom: 14 })
+              }
+            }
+          }
+        }
+        .width('100%');
+      }
+
+      // 待办事项卡片（支持首页一键勾选完成；关闭后彻底隐藏）
+      if (this.showTodo) {
+        ListItem() {
+          CardContainer() {
+            Column() {
+              this.cardHeader($r('app.string.todo_card_title'), (): void => {
+                pushIndexPage(this.pageInfo, 'Todo');
+              }, (): void => this.refreshTodo(), true, this.todoList.length)
+
+              Divider().color($r('app.color.grid_border')).margin({ left: 16, right: 16 });
+
+              if (this.todoList.length === 0) {
+                this.compactEmptyState($r('app.string.no_todo_info1'), '添加 / 导入作业', (): void => {
+                  pushIndexPage(this.pageInfo, 'Todo');
+                });
+              } else {
+                Column({ space: 10 }) {
+                  ForEach(this.todoList.slice(0, 5), (entry: IndexedTodoItem) => {
+                    Row({ space: 10 }) {
+                      Column()
+                        .width(20)
+                        .height(20)
+                        .borderRadius(10)
+                        .border({
+                          width: 1.6,
+                          color: BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor
+                        })
+                        .onClick(() => this.toggleHomeTodoDone(entry))
+
+                      Column({ space: 3 }) {
+                        Row({ space: 6 }) {
+                          Text((entry.item.course ? `${entry.item.course} · ` : '') + entry.item.text)
+                            .layoutWeight(1)
+                            .fontSize(14.5)
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor($r('app.color.normal_text'))
+                            .maxLines(1)
+                            .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                          if (entry.item.type === TodoType.Assignment) {
+                            Text('作业')
+                              .fontSize(10.5)
+                              .fontWeight(FontWeight.Medium)
+                              .fontColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+                              .padding({ left: 6, right: 6, top: 1.5, bottom: 1.5 })
+                              .borderRadius(6)
+                              .backgroundColor(BackgroundImage.darkMode ? '#2260A5FA' : '#120B4EA2')
+                          }
+                        }
+                        .width('100%')
+
+                        if (todoTimeDescription(entry.item, '截止') !== '') {
+                          Text(todoTimeDescription(entry.item, '截止'))
+                            .fontSize(12)
+                            .fontColor(getEffectiveTime(entry.item) < this.currentTime.getTime()
+                              ? $r('app.color.red') : $r('app.color.transparent_text'))
+                        }
+                      }
+                      .layoutWeight(1)
+                      .alignItems(HorizontalAlign.Start)
+                      .onClick(() => pushIndexPage(this.pageInfo, 'Todo'))
+                    }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Center)
+                  })
+
+                  if (this.todoList.length > 5) {
+                    Text(`查看全部 ${this.todoList.length} 项待办 →`)
+                      .fontSize(12.5)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+                      .width('100%')
+                      .textAlign(TextAlign.Center)
+                      .padding({ top: 4 })
+                      .onClick(() => pushIndexPage(this.pageInfo, 'Todo'))
+                  }
+                }
+                .width('100%')
+                .padding({ left: 16, right: 16, top: 12, bottom: 14 })
+              }
+            }
+          }
+        }
+        .width('100%');
+      }
+
+      if (!this.showCanvasSignIn && !this.showRecentCourse && !this.showExamDetail && !this.showTodo) {
+        ListItem() {
+          CardContainer() {
+            this.compactEmptyState('已隐藏全部首页卡片', '恢复显示', (): void => {
+              this.showHomeSettings = true;
+            })
+          }
+        }
+        .width('100%')
+      }
 
       if (this.showSecondClass) {
         ListItem() {
@@ -1487,20 +1706,19 @@ struct Index {
                 pushIndexPage(this.pageInfo, 'SecondClassPage');
               }, undefined, true, this.secondClassHitCount)
 
-              Divider();
+              Divider().color($r('app.color.grid_border')).margin({ left: 16, right: 16 });
 
               Column({ space: 6 }) {
                 if (this.secondClassItems.length === 0) {
                   Text('暂无未结束的已报名活动')
-                    .fontSize(15)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor($r('app.color.normal_text'))
+                    .fontSize(14)
+                    .fontColor($r('app.color.transparent_text'))
                     .width('100%')
                 } else {
                   ForEach(this.secondClassItems, (item: SecondClassActivity, index: number) => {
-                    Column({ space: 6 }) {
+                    Column({ space: 4 }) {
                       Text(item.title)
-                        .fontSize(15)
+                        .fontSize(14.5)
                         .fontWeight(FontWeight.Bold)
                         .fontColor($r('app.color.normal_text'))
                         .width('100%')
@@ -1515,7 +1733,7 @@ struct Index {
                             .fontColor($r('app.color.transparent_text'))
                         }
                         .width('100%')
-                        .fontSize(13)
+                        .fontSize(12.5)
                         .maxLines(1)
                         .textOverflow({ overflow: TextOverflow.Ellipsis })
                       }
@@ -1524,33 +1742,26 @@ struct Index {
                     .alignItems(HorizontalAlign.Start)
 
                     if (index < this.secondClassItems.length - 1) {
-                      Divider().margin({ top: 2, bottom: 2 });
+                      Divider().color($r('app.color.grid_border')).margin({ top: 2, bottom: 2 });
                     }
                   }, (item: SecondClassActivity) => item.id)
                 }
               }
               .width('100%')
-              .padding({ left: 16, right: 16, top: 8, bottom: 12 })
+              .padding({ left: 16, right: 16, top: 10, bottom: 14 })
               .alignItems(HorizontalAlign.Start)
             }
           }
         }
-        .width('100%')
-        .margin({ top: 5 });
-      }
-
-      ListItem() {
-        Text($r('app.string.not_newest'))
-          .fontColor($r('app.color.transparent_text'))
-          .fontSize(12)
+        .width('100%');
       }
     }
     .width('100%')
     .height('100%')
     .scrollBar(BarState.Off)
     .padding({ left: 12, right: 12 })
-    .margin({ top: 8 })
-    .contentEndOffset(90)
+    .margin({ top: 6 })
+    .contentEndOffset(118)
     .clip(false) // 不裁剪越界内容，使上滑时列表穿到标题栏下方
     .cachedCount(3, true) // 缓存移出屏幕的列表项，穿透到标题栏下方时不消失
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
@@ -1595,61 +1806,66 @@ struct Index {
     .height('100%')
     .margin({ top: 8 })
     .padding({ left: '12vp', right: '12vp' })
-    .contentEndOffset(90)
+    .contentEndOffset(118)
     .clip(false) // 不裁剪越界内容，使上滑时列表穿到标题栏下方
     .cachedCount(3, true) // 缓存移出屏幕的列表项，穿透到标题栏下方时不消失
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 
   /**
-   * 页面: 设置
+   * 页面: 设置（现代分组卡片 + 清晰个人资料头 + 52vp 舒适点按行高）
    */
   @State avatar: ResourceStr | undefined = undefined;
   @Builder pageSettings() {
-    List({ space: 12 }) {
+    List({ space: 14 }) {
       ListItemGroup() {
         ListItem() {
-          // new ItemData(0, $r('app.string.set_account_info'), $r('app.media.key_horizontal'))
-          Row({ space: 6 }) {
+          Row({ space: 12 }) {
             Image(this.avatar)
-              .width(60)
-              .height(60)
-              .borderRadius(30)
+              .width(58)
+              .height(58)
+              .borderRadius(29)
+              .border({
+                width: 1.5,
+                color: BackgroundImage.darkMode ? '#4060A5FA' : '#260B4EA2'
+              })
               .autoResize(true)
               .onClick(() => BackgroundImage.pickAvatar().then(() => {
                 this.avatar = BackgroundImage.avatar;
               }))
-            Column() {
-              Text(this.nickname || this.stuID)
+
+            Column({ space: 4 }) {
+              Text(this.nickname || this.stuID || '同济同学')
                 .fontSize(18)
                 .fontWeight(FontWeight.Bold)
+                .fontColor($r('app.color.normal_text'))
                 .wordBreak(WordBreak.BREAK_ALL)
                 .width('100%')
-                .margin({ bottom: 3 })
-              Text(this.nickname === '' ? $r('app.string.welcome_to_app') : this.stuID)
-                .fontSize(13)
-                .width('100%')
+
+              Text(this.stuID !== '' ? `同济学号 ${this.stuID}` : '未绑定同济统一认证账号')
+                .fontSize(12.5)
                 .fontColor($r('app.color.transparent_text'))
+                .width('100%')
             }
             .layoutWeight(1)
 
-            Button({ buttonStyle: ButtonStyleMode.NORMAL, type: ButtonType.Circle }) {
-              Image($r('app.media.key_horizontal'))
-                .height(20)
-                .width(20)
-            }
-            .width(36)
-            .height(36)
-            .onClick(() => this.dialogController.open())
+            Text('编辑账号')
+              .fontSize(12.5)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+              .padding({ left: 12, right: 12, top: 7, bottom: 7 })
+              .borderRadius(16)
+              .backgroundColor(BackgroundImage.darkMode ? '#2260A5FA' : '#120B4EA2')
+              .onClick(() => this.dialogController.open())
           }
           .width('100%')
-          .padding(12)
+          .padding({ left: 16, right: 14, top: 16, bottom: 16 })
         }
 
         ListItem() {
           this.settingCell(new ItemData(SettingId.HuaweiCloud, $r('app.string.huawei_account_cloud'), $r('app.media.cloud_sync')))
         }
-        .height('48vp')
+        .height('52vp')
         .stateStyles({
           normal: { .backgroundColor(Color.Transparent) },
           clicked: { .backgroundColor($r('app.color.press_background')) }
@@ -1659,65 +1875,71 @@ struct Index {
       .width('100%')
       .divider({
         strokeWidth: '0.6vp',
-        color: $r('sys.color.comp_divider'),
-        startMargin: '12vp',
-        endMargin: '12vp'
+        color: $r('app.color.grid_border'),
+        startMargin: '16vp',
+        endMargin: '16vp'
       })
       .backgroundColor(BackgroundImage.cardBgColor)
-      .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
       .border({
-        width: BackgroundImage.cardBorderWidth,
-        color: BackgroundImage.cardBorderColor
+        width: 0.6,
+        color: BackgroundImage.darkMode ? '#1FFFFFFF' : '#100B4EA2'
       })
-      .borderRadius(20)
+      .borderRadius(22)
+      .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
       .clip(true)
 
-      ForEach(SettingsData.getSettingListData(), (item: ItemData[], _index: number) => {
-        ListItemGroup() {
-          ForEach(item, (cell: ItemData, _cellIndex) => {
-            if (cell.others === undefined) { // 仅带箭头的跳转行加按压高亮（开关行点击无效果）
-              ListItem() {
-                this.settingCell(cell)
-              }
-              .height('48vp')
-              .stateStyles({
-                normal: { .backgroundColor(Color.Transparent) },
-                clicked: { .backgroundColor($r('app.color.press_background')) }
-              })
-              .onClick(() => this.settingAction(cell.id))
-            } else {
-              ListItem() {
-                this.settingCell(cell)
-              }
-              .height('48vp')
-              .onClick(() => this.settingAction(cell.id))
+      ForEach(SettingsData.getSettingListData(), (item: ItemData[], groupIdx: number) => {
+        ListItem() {
+          Column({ space: 6 }) {
+            if (this.settingsGroupTitle(groupIdx) !== '') {
+              Text(this.settingsGroupTitle(groupIdx))
+                .fontSize(12.5)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.transparent_text'))
+                .padding({ left: 10 })
+                .width('100%')
             }
-          })
-        }
-        .divider({
-          strokeWidth: '0.6vp',
-          color: $r('sys.color.comp_divider'),
-          startMargin: '12vp',
-          endMargin: '12vp'
-        })
-        .backgroundColor(BackgroundImage.cardBgColor)
-        .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
-        .border({
-          width: BackgroundImage.cardBorderWidth,
-          color: BackgroundImage.cardBorderColor
-        })
-        .borderRadius(20)
-        .clip(true)
 
-      }/*, (item: ItemData) => JSON.stringify(item)*/)
+            Column() {
+              ForEach(item, (cell: ItemData, cellIdx: number) => {
+                if (cellIdx > 0) {
+                  Divider()
+                    .color($r('app.color.grid_border'))
+                    .margin({ left: 50, right: 16 })
+                }
+                Row() {
+                  this.settingCell(cell)
+                }
+                .height('52vp')
+                .width('100%')
+                .stateStyles({
+                  normal: { .backgroundColor(Color.Transparent) },
+                  clicked: { .backgroundColor(cell.others === undefined ? $r('app.color.press_background') : Color.Transparent) }
+                })
+                .onClick(() => this.settingAction(cell.id))
+              })
+            }
+            .width('100%')
+            .backgroundColor(BackgroundImage.cardBgColor)
+            .border({
+              width: 0.6,
+              color: BackgroundImage.darkMode ? '#1FFFFFFF' : '#100B4EA2'
+            })
+            .borderRadius(22)
+            .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
+            .clip(true)
+          }
+          .width('100%')
+        }
+      })
     }
     .height('100%')
     .width('100%')
     .padding({ left: 12, right: 12 })
-    .margin({ top: 8 })
+    .margin({ top: 6 })
     .scrollBar(BarState.Off)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
-    .contentEndOffset(80)
+    .contentEndOffset(118)
     .clip(false) // 不裁剪越界内容，使上滑时列表穿到标题栏下方
     .cachedCount(3, true) // 缓存移出屏幕的列表项，穿透到标题栏下方时不消失
   }

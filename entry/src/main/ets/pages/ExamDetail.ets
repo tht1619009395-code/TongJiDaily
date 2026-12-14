@@ -416,117 +416,234 @@ struct ExamDetail {
     }
   }
 
+  private examDays(beginTs: number): number {
+    return Math.max(0, tools.formatTimeDiff(this.currentTime.getTime(), beginTs, 0));
+  }
+
+  private examBadgeColor(beginTs: number, endTs: number): ResourceColor {
+    const now = this.currentTime.getTime();
+    if (now >= endTs) {
+      return $r('app.color.transparent_text');
+    }
+    if (now >= beginTs) {
+      return $r('app.color.red');
+    }
+    const days = this.examDays(beginTs);
+    if (days <= 3) {
+      return $r('app.color.red');
+    }
+    if (days <= 7) {
+      return '#D97706';
+    }
+    return BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor;
+  }
+
+  private examBadgeBg(beginTs: number, endTs: number): string {
+    const now = this.currentTime.getTime();
+    if (now >= endTs) {
+      return BackgroundImage.darkMode ? '#1E293B' : '#F1F5F9';
+    }
+    if (now >= beginTs) {
+      return BackgroundImage.darkMode ? '#2AE11D48' : '#14E11D48';
+    }
+    const days = this.examDays(beginTs);
+    if (days <= 3) {
+      return BackgroundImage.darkMode ? '#2AE11D48' : '#14E11D48';
+    }
+    if (days <= 7) {
+      return BackgroundImage.darkMode ? '#2AD97706' : '#16F59E0B';
+    }
+    return BackgroundImage.darkMode ? '#2460A5FA' : '#120B4EA2';
+  }
+
+  private examDisplayInfo(singleExam: examAttribute): string {
+    const parts: string[] = [];
+    const cleanId = singleExam.id.trim();
+    if (cleanId !== '' && !cleanId.startsWith('TJ_EXAM_') && !cleanId.startsWith('DOM_')) {
+      parts.push(cleanId);
+    }
+    if (singleExam.info.trim() !== '') {
+      parts.push(singleExam.info.trim());
+    }
+    return parts.join(' · ');
+  }
+
+  private upcomingExamCount(): number {
+    const now = this.currentTime.getTime();
+    return this.examInfo.filter((e: examAttribute): boolean => now <= e.endTimeStamp).length;
+  }
+
+  private openOnlineExamImport(): void {
+    this.pathStack.pushPath({
+      name: 'GetSchedule',
+      param: [$r('app.string.online_exam_info'), 'https://1.tongji.edu.cn/', 'exam'],
+      onPop: (popInfo: PopInfo) => {
+        if (typeof popInfo.result === 'string' && popInfo.result !== '') {
+          examManager.storeExam(JSON.parse(popInfo.result));
+          examManager.readStoredExam();
+          this.currentTime = new Date();
+          this.examInfo = examManager.allExamInfo;
+        }
+      }
+    });
+  }
+
   pathStack: NavPathStack = new NavPathStack();
   build() {
     NavDestination() {
       Column() {
         if (this.examInfo.length === 0) {
-          Column() {
-            Column() {
+          Column({ space: 14 }) {
+            Column({ space: 12 }) {
               Image($r('app.media.no_exam2'))
-                .width(100)
+                .width(88)
                 .interpolation(ImageInterpolation.Medium)
                 .draggable(false)
-              Text($r('app.string.no_exam_info2')).fontSize(18).textAlign(TextAlign.Center);
+              Text($r('app.string.no_exam_info2'))
+                .fontSize(16)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.normal_text'))
+                .textAlign(TextAlign.Center)
+              Button('从同济 1 系统在线导入')
+                .height(40)
+                .padding({ left: 22, right: 22 })
+                .fontSize(14)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(Color.White)
+                .backgroundColor(presetColor[0].accentColor)
+                .borderRadius(20)
+                .onClick(() => this.openOnlineExamImport())
             }
-            .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
             .backgroundColor(BackgroundImage.cardBgColor)
             .border({
-              width: BackgroundImage.cardBorderWidth,
-              color: BackgroundImage.cardBorderColor
+              width: 0.6,
+              color: BackgroundImage.darkMode ? '#1FFFFFFF' : '#100B4EA2'
             })
-            .padding({
-              top: 5,
-              left: 10,
-              right: 10,
-              bottom: 10
-            })
-            .borderRadius(12);
+            .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
+            .padding({ top: 24, left: 28, right: 28, bottom: 24 })
+            .borderRadius(22);
           }
-          .height('80%')
-          .justifyContent(FlexAlign.Center);
+          .height('78%')
+          .width('100%')
+          .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Center);
         } else {
           List({ space: 12 }) {
-            ForEach(this.examInfo, (singleExam: examAttribute) => {
-              ListItem() {
-                Row() {
-                  if (this.currentTime.getTime() < singleExam.beginTimeStamp) {
-                    Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.End }) {
-                      Text() {
-                        Span(tools.formatTimeDiff(this.currentTime.getTime(), singleExam.beginTimeStamp, 0).toString())
-                          .fontSize(36)
-                        Span($r('app.string.day'))
-                          .fontSize(18)
-                      }
-                      .fontColor($r('app.color.green'))
-                      .fontWeight(FontWeight.Bold)
-
-                      Text() {
-                        Span(tools.formatTimeDiff(this.currentTime.getTime(), singleExam.beginTimeStamp, 1).toString())
-                          .fontSize(28)
-                        Span($r('app.string.hour'))
-                          .fontSize(14)
-                      }
-                      .fontWeight(FontWeight.Bold)
-                      .fontColor($r('app.color.hour'))
-
-                      Text() {
-                        Span(tools.formatTimeDiff(this.currentTime.getTime(), singleExam.beginTimeStamp, 2).toString())
-                          .fontSize(28)
-                        Span($r('app.string.minute'))
-                          .fontSize(14)
-                      }
-                      .fontWeight(FontWeight.Bold)
-                      .fontColor($r('app.color.minute'))
-                    }
-                    .width('30%');
-                  } else if (this.currentTime.getTime() < singleExam.endTimeStamp) {
-                    Text($r('app.string.exam_processing'))
-                      .fontSize(20)
-                      .fontColor($r('app.color.transparent_text'))
-                      .width('30%')
-                      .textAlign(TextAlign.Start);
-                  } else {
-                    Text($r('app.string.ended'))
-                      .fontSize(20)
-                      .fontColor($r('app.color.transparent_text'))
-                      .width('30%')
-                      .textAlign(TextAlign.Start);
-                  }
-
-                  Column() {
-                    Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.End }) {
-                      Text(singleExam.name + '  ')
-                        .fontSize(18)
-                        .fontWeight(FontWeight.Bold)
-                        .margin({ right: 5 })
-                      Text(singleExam.type)
-                        .fontSize(16)
-                    }
-                    .margin({ bottom: 5 })
-
-                    Text('\udb80\uddb8 ' + singleExam.campus + singleExam.building + singleExam.classroom)
-                      .visibility(singleExam.campus + singleExam.building + singleExam.classroom == '' ?
-                        Visibility.None :
-                        Visibility.Visible);
-                    Text('\udb80\udfdc ' + singleExam.date)
-                      .visibility(singleExam.date == '' ? Visibility.None : Visibility.Visible);
-                    Text(`\udb80\ude95 ${singleExam.id} ${singleExam.info}`)
-                      .visibility(singleExam.id + singleExam.info == '' ? Visibility.None : Visibility.Visible);
-                  }
-                  .width('70%')
-                  .alignItems(HorizontalAlign.Start)
-                  .padding({ left: 10 })
+            ListItem() {
+              Row({ space: 10 }) {
+                Column({ space: 2 }) {
+                  Text(`共 ${this.upcomingExamCount()} 场待考 · 全部 ${this.examInfo.length} 场`)
+                    .fontSize(14)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor($r('app.color.normal_text'))
+                  Text('点击卡片可编辑考场、座位或备注，右上角可重新导入')
+                    .fontSize(11.5)
+                    .fontColor($r('app.color.transparent_text'))
                 }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
               }
               .width('100%')
-              .padding({ top: 10, bottom: 10, left: 16, right: 16 })
+              .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+              .borderRadius(16)
+              .backgroundColor(BackgroundImage.innerCardBgColor)
+            }
+
+            ForEach(this.examInfo, (singleExam: examAttribute) => {
+              ListItem() {
+                Row({ space: 14 }) {
+                  Column({ space: 2 }) {
+                    if (this.currentTime.getTime() < singleExam.beginTimeStamp) {
+                      Text(`${this.examDays(singleExam.beginTimeStamp)}天`)
+                        .fontSize(20)
+                        .fontWeight(FontWeight.Bold)
+                        .fontColor(this.examBadgeColor(singleExam.beginTimeStamp, singleExam.endTimeStamp))
+                      Text(`${tools.formatTimeDiff(this.currentTime.getTime(), singleExam.beginTimeStamp, 1)}时${tools.formatTimeDiff(this.currentTime.getTime(), singleExam.beginTimeStamp, 2)}分`)
+                        .fontSize(11)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor($r('app.color.transparent_text'))
+                        .maxLines(1)
+                    } else if (this.currentTime.getTime() < singleExam.endTimeStamp) {
+                      Text('进行中')
+                        .fontSize(15)
+                        .fontWeight(FontWeight.Bold)
+                        .fontColor($r('app.color.red'))
+                    } else {
+                      Text('已结束')
+                        .fontSize(14)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor($r('app.color.transparent_text'))
+                    }
+                  }
+                  .width(78)
+                  .padding({ top: 12, bottom: 12, left: 6, right: 6 })
+                  .borderRadius(16)
+                  .backgroundColor(this.examBadgeBg(singleExam.beginTimeStamp, singleExam.endTimeStamp))
+                  .alignItems(HorizontalAlign.Center)
+                  .justifyContent(FlexAlign.Center)
+
+                  Column({ space: 5 }) {
+                    Row({ space: 6 }) {
+                      Text(singleExam.name)
+                        .fontSize(16)
+                        .fontWeight(FontWeight.Bold)
+                        .fontColor($r('app.color.normal_text'))
+                        .layoutWeight(1)
+                        .maxLines(2)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                      if (singleExam.type.trim() !== '') {
+                        Text(singleExam.type)
+                          .fontSize(11)
+                          .fontWeight(FontWeight.Medium)
+                          .fontColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+                          .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+                          .borderRadius(7)
+                          .backgroundColor(BackgroundImage.darkMode ? '#2260A5FA' : '#120B4EA2')
+                      }
+                    }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Center)
+
+                    if ((singleExam.campus + singleExam.building + singleExam.classroom).trim() !== '') {
+                      Text(`考场 · ${singleExam.campus}${singleExam.building}${singleExam.classroom}`)
+                        .fontSize(13)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor($r('app.color.normal_text'))
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    }
+
+                    if (singleExam.date.trim() !== '') {
+                      Text(`时间 · ${singleExam.date}`)
+                        .fontSize(12.5)
+                        .fontColor($r('app.color.transparent_text'))
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    }
+
+                    if (this.examDisplayInfo(singleExam) !== '') {
+                      Text(this.examDisplayInfo(singleExam))
+                        .fontSize(12)
+                        .fontColor($r('app.color.transparent_text'))
+                        .maxLines(2)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    }
+                  }
+                  .layoutWeight(1)
+                  .alignItems(HorizontalAlign.Start)
+                }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
+              }
+              .width('100%')
+              .padding({ top: 14, bottom: 14, left: 14, right: 16 })
               .backgroundColor(BackgroundImage.cardBgColor)
-              .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
               .border({
-                width: BackgroundImage.cardBorderWidth,
-                color: BackgroundImage.cardBorderColor
+                width: 0.6,
+                color: BackgroundImage.darkMode ? '#1FFFFFFF' : '#100B4EA2'
               })
+              .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
               .borderRadius(20)
               .onClick(() => {
                 this.oriExamInfo = {

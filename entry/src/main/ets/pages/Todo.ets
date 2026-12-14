@@ -19,6 +19,22 @@ import {
   SegmentButton, SegmentButtonOptions, SegmentButtonItemTuple, SymbolGlyphModifier
 } from '@kit.ArkUI';
 import { ImagePreview } from 'module_imagepreview';
+import { SimpleLink } from '../constants/Links';
+
+function extractHttpUrl(text?: string): string {
+  if (!text) {
+    return '';
+  }
+  const m = /https?:\/\/[^\s]+/i.exec(text);
+  return m !== null ? m[0] : '';
+}
+
+function stripHttpUrls(text?: string): string {
+  if (!text) {
+    return '';
+  }
+  return text.replace(/https?:\/\/[^\s]+/gi, '').replace(/\s+/g, ' ').trim();
+}
 
 /** 提交渠道显示名，下标与 SubmitChannel 枚举值对应 */
 const CHANNEL_NAMES: string[] = ['Canvas', 'QQ', '邮箱', '线上', '线下'];
@@ -615,13 +631,35 @@ struct TodoPage {
         }
         .fontSize(15)
 
-        if (indexed.item.description !== undefined && indexed.item.description !== '') {
-          Text(indexed.item.description)
-            .fontSize(12)
-            .fontColor($r('app.color.normal_text'))
-            .maxLines(3)
+        if (stripHttpUrls(indexed.item.description) !== '') {
+          Text(stripHttpUrls(indexed.item.description))
+            .fontSize(12.5)
+            .fontColor($r('app.color.transparent_text'))
+            .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
+        }
+
+        if (extractHttpUrl(indexed.item.description) !== '') {
+          Text(extractHttpUrl(indexed.item.description).includes('canvas.tongji.edu.cn') ? '打开 Canvas 作业详情 ↗' : '打开关联网页 ↗')
+            .fontSize(11.5)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+            .padding({ left: 9, right: 9, top: 3.5, bottom: 3.5 })
+            .borderRadius(8)
+            .backgroundColor(BackgroundImage.darkMode ? '#2260A5FA' : '#120B4EA2')
+            .onClick(() => {
+              const targetUrl = extractHttpUrl(indexed.item.description);
+              if (targetUrl !== '') {
+                this.pathStack.pushPath({
+                  name: 'Webview',
+                  param: {
+                    title: indexed.item.text || '作业详情',
+                    url: targetUrl
+                  } as SimpleLink
+                });
+              }
+            })
         }
 
         // 信息行：时间与徽章同行，左对齐
@@ -696,33 +734,33 @@ struct TodoPage {
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
 
-      // 作业提交：右侧竖排状态标记，避免与主信息抢视线
+      // 作业提交：右侧清透状态胶囊
       if (indexed.item.type === TodoType.Assignment) {
         Column() {
           Text(indexed.item.submitted ? '已提交' : '未提交')
-            .fontSize(11)
-            .fontColor(indexed.item.submitted ?
-              presetColor[BackgroundImage.themeColor].accentColor : $r('app.color.transparent_text'))
-            .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-            .borderRadius(6)
-            .border({
-              width: 1,
-              color: indexed.item.submitted ?
-                presetColor[BackgroundImage.themeColor].accentColor : $r('app.color.transparent_text')
-            })
+            .fontSize(11.5)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(indexed.item.submitted
+              ? $r('app.color.green')
+              : (BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor))
+            .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+            .borderRadius(10)
+            .backgroundColor(indexed.item.submitted
+              ? (BackgroundImage.darkMode ? '#244ADE80' : '#1616A34A')
+              : (BackgroundImage.darkMode ? '#2260A5FA' : '#120B4EA2'))
         }
         .onClick(() => this.toggleSubmitted(indexed))
       }
     }
     .width('100%')
-    .padding({ left: 16, right: 14, top: 14, bottom: 14 })
-    .borderRadius(16)
+    .padding({ left: 14, right: 14, top: 14, bottom: 14 })
+    .borderRadius(20)
     .backgroundColor(BackgroundImage.cardBgColor)
-    .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
     .border({
-      width: BackgroundImage.cardBorderWidth,
-      color: BackgroundImage.cardBorderColor
+      width: 0.6,
+      color: BackgroundImage.darkMode ? '#1FFFFFFF' : '#100B4EA2'
     })
+    .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
     .onClick(() => this.openEditor(indexed))
   }
 

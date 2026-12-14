@@ -1,7 +1,8 @@
 import BackgroundImage from '../../utils/BgImageManager'
 
 /**
- * 首页卡片外壳：自适应高度 + 液态毛玻璃半透明背景与玻璃高光边框。
+ * 现代卡片外壳：22vp 圆角 + 极细层次描边 + 浅色模式柔和投影，
+ * 保持全应用视觉统一、边界清晰、深浅色自适应。
  */
 @Component
 export struct CardContainer {
@@ -16,13 +17,13 @@ export struct CardContainer {
       this.content()
     }
     .width('100%')
-    .borderRadius(20)
+    .borderRadius(22)
     .clip(true)
     .backgroundColor(BackgroundImage.cardBgColor)
-    .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
     .border({
-      width: BackgroundImage.cardBorderWidth,
-      color: BackgroundImage.cardBorderColor
+      width: 0.6,
+      color: BackgroundImage.darkMode ? '#1FFFFFFF' : '#100B4EA2'
     })
+    .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
   }
 }
