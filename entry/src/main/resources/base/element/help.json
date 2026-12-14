@@ -543,6 +543,22 @@
     {
       "name": "version_v1_0_13_fix",
       "value": "\u2460 修复「四六级成绩」SVG 图标中 <text> 未被 ArkUI 渲染导致显示纯蓝圆点的问题（改为纯矢量 CET 路径）。"
+    },
+    {
+      "name": "version_v1_0_14_date",
+      "value": "\uDB81\uDEC4 V1.0.14 (1.0.14)  |  修复一卡通/空间预约/班车预约等全部同济网址与 WebView 兼容性"
+    },
+    {
+      "name": "version_v1_0_14_extra",
+      "value": "删除课程成绩、补办学生证、自习教室查询，全量实测修复 6 项同济官网地址并增强校内新窗口跳转支持。"
+    },
+    {
+      "name": "version_v1_0_14_feat",
+      "value": "\u2460 删除「课程成绩」「补办学生证」「自习教室查询」，工作台精简为 3+4+3+4（共 14 项）全满行 Bento 布局。\n\u2461 为 WebView 新增 mixedMode(All)、databaseAccess 与 onWindowNew 回调，完美承接同济一网通办、一卡通、图书馆中的 target=\"_blank\" 与 window.open 新窗口跳转。"
+    },
+    {
+      "name": "version_v1_0_14_fix",
+      "value": "\u2460 修复「一卡通」（ecard -> yikatong.tongji.edu.cn）、「同济云盘」（pan -> yunpan.tongji.edu.cn/anyshare/）、「空间预约」（失效旧路径 -> space.tongji.edu.cn/h5/）、「我的图书」（直达 www.lib.tongji.edu.cn/my/home/dashboard）、「体育场馆预约」（ty -> stadium.tongji.edu.cn）与「班车预约」（hq -> 一网通办 all.tongji.edu.cn + 嘉定校区时刻表 jiading.tongji.edu.cn）。\n\u2461 同步将设置页个人中心失效证书域名 myportal.tongji.edu.cn 替换为同济一网通办 all.tongji.edu.cn。"
     }
   ]
 }

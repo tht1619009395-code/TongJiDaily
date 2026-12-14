@@ -269,13 +269,30 @@ struct Webview {
             asyncMethodList: []
           })
           .domStorageAccess(true)
+          .databaseAccess(true)
+          .fileAccess(true)
+          .imageAccess(true)
+          .onlineImageAccess(true)
           .javaScriptAccess(true)
+          .mixedMode(MixedMode.All)
+          .multiWindowAccess(true)
           .width('100%')
           .height('100%')
           .backgroundColor(BackgroundImage.blurLevel === undefined ? undefined : Color.Transparent)
           .darkMode(this.webAutoDarkMode ? WebDarkMode.Auto : WebDarkMode.Off)
           .forceDarkAccess(this.webAutoDarkMode)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+          .onWindowNew((event) => {
+            // 承接同济一网通办 / 一卡通 / 图书馆等站点中的 target="_blank" 与 window.open 跳转
+            if (event) {
+              event.handler.setWebController(null);
+              if (event.targetUrl && event.targetUrl.trim() !== '') {
+                this.isLoadingPage = true;
+                this.loadingProgress = 10;
+                this.webviewController.loadUrl(event.targetUrl);
+              }
+            }
+          })
           .onPageBegin((event) => {
             const activeUrl = (event && event.url) ? event.url : this.webviewController.getUrl();
             if (activeUrl.startsWith("resource://"))

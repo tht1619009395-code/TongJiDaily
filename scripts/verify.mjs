@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.13 version metadata are consistent', () => {
+test('Bundle name & V1.0.14 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.13');
-  assert.equal(appCfg.app.versionCode, 1000013);
+  assert.equal(appCfg.app.versionName, '1.0.14');
+  assert.equal(appCfg.app.versionCode, 1000014);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -76,6 +76,7 @@ test('Bundle name & V1.0.13 version metadata are consistent', () => {
 
   const webSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'Webview.ets'), 'utf8');
   assert.ok(webSrc.includes('onFirstContentfulPaint'), 'Webview should use smooth first-paint loading transition');
+  assert.ok(webSrc.includes('onWindowNew(') && webSrc.includes('MixedMode.All'), 'Webview should support campus target=_blank and mixed content');
   assert.ok(!webSrc.includes("app.color.pink"), 'Legacy pink loading widgets should be replaced with Tongji Blue');
 
   const indexSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'Index.ets'), 'utf8');
@@ -87,9 +88,16 @@ test('Bundle name & V1.0.13 version metadata are consistent', () => {
     '学生成长档案', '就业应用', '创新创业服务', '济晓舍', '师生出国境', '一网通办',
     '校医院 / 疫苗', '实验室预约', '学习与计算工具', '考试倒计时', '学生课表',
     '考试安排', '评教评学', '学生离校申请', '学生电子证明', '教务与院系',
-    '同济消息中心', '统一身份认证', '校园地图', '卓越星'
+    '同济消息中心', '统一身份认证', '校园地图', '卓越星',
+    '课程成绩', '补办学生证', '自习教室查询'
   ]) {
     assert.ok(!linksSrc.includes(`title: '${removed}'`), `Removed item should not remain in Links.ets: ${removed}`);
+  }
+  for (const brokenHost of ['//ecard.tongji.edu.cn', '//pan.tongji.edu.cn', '//hq.tongji.edu.cn', '//ehall.tongji.edu.cn', 'kjyy.htm']) {
+    assert.ok(!linksSrc.includes(brokenHost), `Broken Tongji host should be replaced: ${brokenHost}`);
+  }
+  for (const fixedUrl of ['yikatong.tongji.edu.cn', 'space.tongji.edu.cn/h5/', 'yunpan.tongji.edu.cn/anyshare/', 'stadium.tongji.edu.cn', 'all.tongji.edu.cn']) {
+    assert.ok(linksSrc.includes(fixedUrl), `Verified Tongji URL missing: ${fixedUrl}`);
   }
 });
 
@@ -157,9 +165,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_13..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_14..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }

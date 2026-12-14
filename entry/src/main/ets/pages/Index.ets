@@ -1808,7 +1808,7 @@ struct Index {
             value: [{
               content: {
                 icon: $r('app.media.person'),
-                action: (): void => pushNewUrl($r('app.string.GeRenZhongXin'), 'https://myportal.tongji.edu.cn', this.pageInfo)
+                action: (): void => pushNewUrl($r('app.string.GeRenZhongXin'), 'https://all.tongji.edu.cn', this.pageInfo)
               }
             }]
           }),

@@ -167,3 +167,20 @@
   - 顶部分区栏重构为 **全宽 4 等分胶囊导航**，文字不再被右边界裁切。
   - 「快捷工具」升级为**同济蓝渐变主卡 + 3 列浮白小卡**；「教学服务」升级为 **3×2 带副标题卡片矩阵**；「信息化服务」与「图书与生活」升级为 **2×2 横排 Bento 卡片**。
   - 修复 `tj_cet.svg` 中 `<text>` 在 ArkUI 下不显示的问题，重写为纯 `<path>` 矢量 `CET` 图标。
+
+---
+
+## V1.0.14 — 再精简 3 项入口 + 实测修复全部同济服务网址与 WebView 兼容性
+
+- **精简工作台为 14 项（3 + 4 + 3 + 4 全满行）** (`entry/src/main/ets/constants/Links.ets`):
+  - 删除「课程成绩」「补办学生证」「自习教室查询」。
+- **全量实测修复失效/错配的同济服务网址** (`Links.ets`、`Index.ets`):
+  - **一卡通**：失效域名 `ecard.tongji.edu.cn` → **`https://yikatong.tongji.edu.cn/`**
+  - **空间预约**：失效旧路径 `www.lib.tongji.edu.cn/index/fw/kjyy.htm` → 原生 H5 **`https://space.tongji.edu.cn/h5/`**
+  - **我的图书**：切换为图书馆官网真实个人看板 **`https://www.lib.tongji.edu.cn/my/home/dashboard`**
+  - **班车预约**：失效域名 `hq.tongji.edu.cn` → 双入口（**同济一网通办 `https://all.tongji.edu.cn`** + **嘉定校区时刻表 `https://jiading.tongji.edu.cn`**）
+  - **同济云盘**：失效域名 `pan.tongji.edu.cn` → **`https://yunpan.tongji.edu.cn/anyshare/`**
+  - **体育场馆预约**：错指体锻 `ty.tongji.edu.cn` → **`https://stadium.tongji.edu.cn/`**
+  - **个人中心**：证书已过期的 `myportal.tongji.edu.cn` → **`https://all.tongji.edu.cn`**
+- **WebView 校园门户兼容性升级** (`entry/src/main/ets/pages/Webview.ets`):
+  - 开启 `mixedMode(MixedMode.All)`、`databaseAccess`、`fileAccess` 与 `multiWindowAccess` + `onWindowNew`，解决同济校内站点混载资源被拦截以及 `target="_blank"` / `window.open()` 点击无响应的问题。
