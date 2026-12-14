@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.30 version metadata are consistent', () => {
+test('Bundle name & V1.0.31 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.30');
-  assert.equal(appCfg.app.versionCode, 1000030);
+  assert.equal(appCfg.app.versionName, '1.0.31');
+  assert.equal(appCfg.app.versionCode, 1000031);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -200,9 +200,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_30..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_31..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25', 'v1_0_26', 'v1_0_27', 'v1_0_28', 'v1_0_29', 'v1_0_30']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25', 'v1_0_26', 'v1_0_27', 'v1_0_28', 'v1_0_29', 'v1_0_30', 'v1_0_31']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }

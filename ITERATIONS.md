@@ -380,3 +380,17 @@
   - 新增 `extractCourseRgb` / `courseTileBg` / `courseTileBorder` / `courseSolidAccent` 配色适配函数，自动兼容历史 `#80XXXXXX` 半透明配色与新配色。
   - 深色模式下移除 `.brightness(0.86)`，课程块采用鲜明微透彩色底（`#42RRGGBB`）+ 高亮彩色描边（`#99RRGGBB`）+ 纯白标题（`#F8FAFC`）与柔和白副标题（`#DCE6F5`），彻底解决深色模式下课程块灰暗与黑字难读问题；浅色模式保持柔和粉彩（`#D9RRGGBB`）+ 深墨文字。
   - 课程块增加 `1.5vp` 呼吸间距与居中文字排版；顶部 4 枚工具按钮微调为 `36vp`，为学期标题留出更多展示空间。
+
+---
+
+## V1.0.31 — 米哈游角色 Q 版深度定制（桌面图标 + 底部导航 + 空状态看板娘）
+
+- **桌面与启动图标深度定制（A19 ·《绝区零》星见雅）** (`AppScope/resources/base/media/`、`entry/src/main/resources/base/media/startIcon.jpg`):
+  - 全面替换 `icon.png`（972×972）、`icon_round.png`（圆形裁切）、`startIcon.jpg`（1024×1024）以及鸿蒙原生 `layered_image` 分层图标前景 `foreground.png` 与匹配渐变背景 `background.png`。
+- **底部悬浮导航三态角色小人定制** (`entry/src/main/resources/base/media/tab0~2_*.png`):
+  - **首页 (`tab0`)**：`B07`《原神》神里绫华（比心）；
+  - **工作台 (`tab1`)**：`C06`《原神》雷电将军（放大镜）；
+  - **设置 (`tab2`)**：`D16`《绝区零》艾莲·乔（课桌 + 彩色齿轮）；
+  - 均完成透明抠图（含艾莲齿轮镂空与桌椅间隙精抠）、居中对齐及柔和去饱和未选中态生成，深浅色模式下均无白边杂色。
+- **应用内空状态与异常提示看板娘全量替换（E05 ·《原神》芙宁娜草莓蛋糕）** (`entry/src/main/resources/base/media/*.png`):
+  - 全量替换课表、考试、待办、叠课与恢复模式等 17 处插画（含清理旧 `.webp` 避免同名冲突与移除底面灰影，深色模式通透贴合）。
