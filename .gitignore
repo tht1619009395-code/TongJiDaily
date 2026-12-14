@@ -22,3 +22,11 @@ desktop.ini
 /docs
 /dist
 /.sign
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+android/.idea
+android/*.jks
+android/*.keystore
+android/dist

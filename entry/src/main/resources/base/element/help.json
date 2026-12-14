@@ -863,6 +863,22 @@
     {
       "name": "version_v1_1_1_fix",
       "value": "\u2460 修复点击「用户协议 & 隐私政策」与「GPLv3 开源许可」时，内置浏览器对本地 $rawfile 资源对象调用字符串方法导致闪退的问题，现可丝滑离线浏览。"
+    },
+    {
+      "name": "version_v1_1_2_date",
+      "value": "\uDB81\uDEC4 V1.1.2 (1.1.2)  |  HarmonyOS NEXT + Android 双端同仓统一版本发布"
+    },
+    {
+      "name": "version_v1_1_2_extra",
+      "value": "济事通正式迈入 HarmonyOS NEXT & Android 双端统一时代！主仓库 main 分支同时托管鸿蒙原生端与安卓 Compose 原生端，版本号全面统一为 V1.1.2。"
+    },
+    {
+      "name": "version_v1_1_2_feat",
+      "value": "\u2460 新增原生 Android 客户端（位于仓库 android/ 目录，Kotlin + Jetpack Compose），1:1 复刻鸿蒙版视觉质感、米哈游 Q 版图标与导航栏、11 节次课表与校历、Canvas 批量扫码签到、同济 5.0 绩点、嘉定班车倒计时、专注自习与「我的手机」硬件识别。\n\u2461 配置 GitHub Actions 云端自动构建与发布流水线，每次打标自动跑单元测试并输出 APK 与 HAP 双端发布物。"
+    },
+    {
+      "name": "version_v1_1_2_fix",
+      "value": "\u2460 统一鸿蒙端与安卓端版本号（V1.1.2 / 1001002），合并单主干 main 管理并全面更新双端 README 与发行说明。"
     }
   ]
 }

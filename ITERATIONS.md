@@ -416,3 +416,14 @@
   - 展示 2×2 核心速览、处理器与性能详情、RAM/ROM 实时进度条、电池容量与温度/电压/电流遥测、屏幕与系统内核参数，支持一键刷新与一键复制参数摘要。
 - **修复「用户协议 & 隐私政策」点击闪退** (`Webview.ets`):
   - 修复 `Webview.ets` 将 `$rawfile('TermsOfUse.html')` / `$rawfile('OpenSourceLicense.html')` 的 `Resource` 对象强制当作 `string` 并调用 `.startsWith()` 引发运行时异常闪退的问题，现将 `url`/`title` 规范化为 `ResourceStr` 并安全区分本地离线文档与在线网页。
+
+---
+
+## V1.1.2 — HarmonyOS NEXT & Android 双端同仓统一版本发布
+
+- **单主干（`main`）双端一体化仓库架构** (`android/`、`.github/workflows/build-android-apk.yml`):
+  - 将原生 Android 客户端（Kotlin + Jetpack Compose）并入 `main` 分支的 `android/` 目录，移除独立分支，鸿蒙端与安卓端全面统一版本号为 **`V1.1.2`（`versionCode: 1001002`）**。
+  - Android 端完整复刻鸿蒙版体验：三层深浅色板、顶部三档沉浸光感与 120Hz 星光粒子、米哈游 Q 版悬浮导航栏与看板娘、同济 11 节次课表 + 官方校历 + 课表总览、Canvas CameraX/ML Kit 批量扫码签到（兼容 BatchTJ JSON）、同济 5.0 绩点计算器、嘉定班车实时倒计时、专注自习、「我的手机」硬件识别、Android Keystore 加密与 ZIP 备份恢复。
+- **GitHub Actions 云端出包与双端发行文档更新** (`README.md`、`build-android-apk.yml`):
+  - 配置基于 `main/android` 的 GitHub Actions 自动测试与 `.apk` 云编译工作流，打 `V*` 标签时自动发布 GitHub Release 并附带 `.apk` 安装包。
+  - 全面重写 `README.md` 为双端统一介绍、下载说明与构建指南。
