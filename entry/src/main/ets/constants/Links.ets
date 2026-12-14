@@ -1,6 +1,6 @@
 
 /**
- * --- 同济大学工作台链接表（极简 Bento 布局：3 + 4 + 3 + 4 全满行 · 全部网址经实测验证） ---
+ * --- 同济大学工作台链接表（极简 Bento 布局：3 + 4 + 3 + 3 全满行 · 全部网址经实测验证） ---
  */
 
 export interface LinkAddress {
@@ -58,21 +58,20 @@ export const LINK: LinkSet[] = [
       { title: '同济云盘', url: [{ url: 'https://yunpan.tongji.edu.cn/anyshare/', subtitle: '校园云端存储' }], icon: $r('app.media.tj_cloud'), alias: ['网盘', '文件同步', 'AnyShare'] }
     ]
   },
-  // 4. 图书与生活（2×2 横排 Bento 卡片 · 4/4 满行）
+  // 4. 校园生活（3×1 精致图文卡片 · 3/3 满行）
   {
-    title: '图书与生活',
+    title: '校园生活',
     set: [
-      { title: '空间预约', url: [{ url: 'https://space.tongji.edu.cn/h5/', subtitle: '研习室与座位' }], icon: $r('app.media.tj_space_book'), alias: ['研习室', '座位预约', '自习室'] },
-      { title: '我的图书', url: [{ url: 'https://www.lib.tongji.edu.cn/my/home/dashboard', subtitle: '借阅记录与续借' }], icon: $r('app.media.tj_my_books'), alias: ['借阅', '续借', '图书馆'] },
+      { title: '空间预约', url: [{ url: 'https://space.tongji.edu.cn/h5/', subtitle: '研习室与座位' }], icon: $r('app.media.tj_space_book'), alias: ['研习室', '座位预约', '自习室', '图书馆'] },
       { title: '体育场馆预约', url: [{ url: 'https://stadium.tongji.edu.cn/', subtitle: '运动场馆在线约' }], icon: $r('app.media.tj_gym'), alias: ['羽毛球', '游泳馆', '健身房', '智慧体育'] },
       {
         title: '班车预约',
         icon: $r('app.media.tj_bus'),
         url: [
           { url: 'https://all.tongji.edu.cn', subtitle: '一网通办预约' },
-          { url: 'https://jiading.tongji.edu.cn', subtitle: '嘉定校区时刻表' }
+          { url: 'BusSchedule', subtitle: '时刻表', notUrl: true }
         ],
-        alias: ['校车', '四平', '嘉定', '北安跨线', '短驳车']
+        alias: ['校车', '四平', '嘉定', '北安跨线', '短驳车', '时刻表', '11号线', '14号线']
       }
     ]
   }

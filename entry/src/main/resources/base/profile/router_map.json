@@ -134,6 +134,11 @@
       "name": "CanvasHistory",
       "pageSourceFile": "src/main/ets/pages/canvas/CanvasHistoryPage.ets",
       "buildFunction": "CanvasHistoryBuilder"
+    },
+    {
+      "name": "BusSchedule",
+      "pageSourceFile": "src/main/ets/pages/BusSchedulePage.ets",
+      "buildFunction": "BusScheduleBuilder"
     }
   ]
 }

@@ -70,27 +70,41 @@ export struct linkPickerDialog {
       }
       .width('100%')
 
-      ForEach(LINK[this.gridIndex].set[this.index].url, (item: LinkAddress, index: number) => {
-        Row({ space: 5 }) {
-          Text((index + 1).toString())
-            .width(30)
-            .fontSize(18)
-            .textAlign(TextAlign.Center)
-            .fontWeight(FontWeight.Bold)
-          Text(item.subtitle)
-            .layoutWeight(1)
-            .textAlign(TextAlign.Center)
-        }
-        .padding({ right: 30 })
-        .width('100%')
-        .height(40)
-        .onClick(() => {
-          pushRedirect(this.pageInfo, item, LINK[this.gridIndex].set[this.index].title as string);
-          this.controller.close();
-        })
+      Column({ space: 10 }) {
+        ForEach(LINK[this.gridIndex].set[this.index].url, (item: LinkAddress, index: number) => {
+          Row({ space: 12 }) {
+            Text((index + 1).toString())
+              .width(28)
+              .height(28)
+              .fontSize(13)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(Color.White)
+              .textAlign(TextAlign.Center)
+              .borderRadius(14)
+              .backgroundColor('#0B4EA2')
 
-        Divider()
-      })
+            Text(item.subtitle)
+              .fontSize(15)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.normal_text'))
+              .layoutWeight(1)
+
+            Text('进入')
+              .fontSize(12)
+              .fontColor('#0B4EA2')
+          }
+          .padding({ left: 12, right: 14, top: 10, bottom: 10 })
+          .width('100%')
+          .borderRadius(14)
+          .backgroundColor($r('app.color.normal_background'))
+          .onClick(() => {
+            pushRedirect(this.pageInfo, item, LINK[this.gridIndex].set[this.index].title as string);
+            this.controller.close();
+          })
+        })
+      }
+      .width('100%')
+      .margin({ top: 14, bottom: 4 })
 
       Text('󰊗 此处仅提供快捷入口，开发者不对其内容负责，不保证其有效性')
         .fontSize(10)

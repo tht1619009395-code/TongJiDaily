@@ -184,3 +184,14 @@
   - **个人中心**：证书已过期的 `myportal.tongji.edu.cn` → **`https://all.tongji.edu.cn`**
 - **WebView 校园门户兼容性升级** (`entry/src/main/ets/pages/Webview.ets`):
   - 开启 `mixedMode(MixedMode.All)`、`databaseAccess`、`fileAccess` 与 `multiWindowAccess` + `onWindowNew`，解决同济校内站点混载资源被拦截以及 `target="_blank"` / `window.open()` 点击无响应的问题。
+
+---
+
+## V1.0.15 — 删除「我的图书」+ 原生离线高清「时刻表」页面
+
+- **工作台再精简为 13 项（3 + 4 + 3 + 3 全满行）** (`entry/src/main/ets/constants/Links.ets`、`entry/src/main/ets/utils/PageRouter.ets`):
+  - 删除「我的图书」，第四分区精简为「校园生活」（空间预约、体育场馆预约、班车预约）。
+  - 将班车预约二级项「嘉定校区时刻表」更名为「时刻表」，并美化多入口选择弹窗为同济蓝圆角卡片风格。
+- **原生离线「时刻表」页面** (`entry/src/main/ets/pages/BusSchedulePage.ets`、`router_map.json`、`bus_schedule_1/2/3.png`):
+  - 精准裁切三张出行时刻表顶部二维码与原作者信息，按严格顺序内嵌：**① 轨交 11 号线 → ② 轨交 14 号线 → ③ 四平路校区**。
+  - 顶部提供 3 等分同济蓝胶囊快速跳转栏，每张卡片配置线路色强调条、线路列表、出行提示与纯白内框；点击任意时刻表可进入**全屏高清查看器**（支持双指缩放、双击放大/还原、拖拽平移与底部一键切换）。

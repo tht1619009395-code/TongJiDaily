@@ -559,6 +559,22 @@
     {
       "name": "version_v1_0_14_fix",
       "value": "\u2460 修复「一卡通」（ecard -> yikatong.tongji.edu.cn）、「同济云盘」（pan -> yunpan.tongji.edu.cn/anyshare/）、「空间预约」（失效旧路径 -> space.tongji.edu.cn/h5/）、「我的图书」（直达 www.lib.tongji.edu.cn/my/home/dashboard）、「体育场馆预约」（ty -> stadium.tongji.edu.cn）与「班车预约」（hq -> 一网通办 all.tongji.edu.cn + 嘉定校区时刻表 jiading.tongji.edu.cn）。\n\u2461 同步将设置页个人中心失效证书域名 myportal.tongji.edu.cn 替换为同济一网通办 all.tongji.edu.cn。"
+    },
+    {
+      "name": "version_v1_0_15_date",
+      "value": "\uDB81\uDEC4 V1.0.15 (1.0.15)  |  原生离线「时刻表」页面（无水印 3 线排版 + 全屏缩放）"
+    },
+    {
+      "name": "version_v1_0_15_extra",
+      "value": "删除「我的图书」，将班车「嘉定校区时刻表」升级为原生离线「时刻表」页面（按 11号线→14号线→四平路校区顺序排版）。"
+    },
+    {
+      "name": "version_v1_0_15_feat",
+      "value": "\u2460 删除「我的图书」，工作台精简为 3+4+3+3（共 13 项）全满行 Bento 布局（第四区更名为「校园生活」）。\n\u2461 新增原生离线「时刻表」页面（路由 BusSchedule）：内嵌三张已裁切移除原作者信息与二维码的高清时刻表（严格按 轨交 11 号线 → 轨交 14 号线 → 四平路校区 排序），支持顶部 3 胶囊快速定位、分色卡片排版与全屏双指缩放/双击放大/拖拽查看。\n\u2462 美化多入口选择弹窗（班车预约 → 一网通办预约 / 时刻表）。"
+    },
+    {
+      "name": "version_v1_0_15_fix",
+      "value": "\u2460 精准裁切三张时刻表顶部原作者署名、二维码与版本号区域，深色模式下仍采用纯白内框保证时刻表文字清晰锐利。"
     }
   ]
 }
