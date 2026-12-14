@@ -275,7 +275,7 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
                 }
                 val values = ContentValues().apply {
                     put(CalendarContract.Events.CALENDAR_ID, calId)
-                    put(CalendarContract.Events.TITLE, "[济事通] ${c.name}")
+                    put(CalendarContract.Events.TITLE, "[同济绳网] ${c.name}")
                     put(CalendarContract.Events.EVENT_LOCATION, c.location)
                     put(CalendarContract.Events.DESCRIPTION, "教师：${c.teacher} · 第 $w 周")
                     put(CalendarContract.Events.DTSTART, startCal.timeInMillis)
@@ -297,7 +297,7 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
             cr.delete(
                 CalendarContract.Events.CONTENT_URI,
                 "${CalendarContract.Events.TITLE} LIKE ?",
-                arrayOf("[济事通]%")
+                arrayOf("[同济绳网]%")
             )
         }.getOrDefault(0)
     }

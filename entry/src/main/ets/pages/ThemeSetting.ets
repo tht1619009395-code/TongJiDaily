@@ -188,7 +188,7 @@ struct ThemeSetting {
 
               Row({ space: 10 }) {
                 Column({ space: 3 }) {
-                  Text('同济蓝 · 济事通')
+                  Text('同济蓝 · 同济绳网')
                     .fontSize('14fp')
                     .fontWeight(FontWeight.Bold)
                     .fontColor(Color.White)

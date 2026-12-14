@@ -105,7 +105,7 @@ fun ScheduleScreen(
     ) {
         TopNavBar(
             title = calStatus.semesterName,
-            subtitle = "济事通 · 11 节次本地课表",
+            subtitle = "同济绳网 · 11 节次本地课表",
             onBack = onBack
         ) {
             IconButton(

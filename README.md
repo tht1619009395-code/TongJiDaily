@@ -1,10 +1,10 @@
 <div align="center">
-  <img src="AppScope/resources/base/media/icon_round.png" width="120" height="120" alt="济事通图标" />
-  <h1>济事通 · TongJiDaily</h1>
+  <img src="AppScope/resources/base/media/icon_round.png" width="120" height="120" alt="同济绳网图标" />
+  <h1>同济绳网 · TJ Inter-Knot</h1>
   <p><strong>面向同济大学师生的 HarmonyOS NEXT & Android 双端原生开源校园客户端</strong></p>
 
   <p>
-    <img src="https://img.shields.io/badge/Version-V1.1.2-0B4EA2?style=flat-square" alt="Version V1.1.2" />
+    <img src="https://img.shields.io/badge/Version-V1.1.3-0B4EA2?style=flat-square" alt="Version V1.1.3" />
     <img src="https://img.shields.io/badge/HarmonyOS-NEXT%20API%2018--23-0A59F7?style=flat-square" alt="HarmonyOS NEXT" />
     <img src="https://img.shields.io/badge/Android-8.0%2B%20Compose-3DDC84?style=flat-square" alt="Android Compose" />
     <img src="https://img.shields.io/badge/License-GPLv3-16A34A?style=flat-square" alt="GPLv3" />
@@ -24,7 +24,7 @@
 
 ## 简介
 
-**济事通（TongJiDaily）** 是一款专为**同济大学**师生打造的 **HarmonyOS NEXT（ArkTS）+ Android（Kotlin / Jetpack Compose）** 双端原生开源校园助手，双端代码统一托管在 `main` 分支并共享同一版本号（当前 **`V1.1.2`**）。项目坚持**完全本地运行、零自建后端、无广告无追踪**的原则，将课表、考试、Canvas 课堂批量签到、待办、绩点计算、嘉定班车与硬件检测融合于一体，双端视觉质感与数据格式高度统一。
+**同济绳网（TJ Inter-Knot）** 是一款专为**同济大学**师生打造的 **HarmonyOS NEXT（ArkTS）+ Android（Kotlin / Jetpack Compose）** 双端原生开源校园助手，双端代码统一托管在 `main` 分支并共享同一版本号（当前 **`V1.1.3`**）。项目坚持**完全本地运行、零自建后端、无广告无追踪**的原则，将课表、考试、Canvas 课堂批量签到、待办、绩点计算、嘉定班车与硬件检测融合于一体，双端视觉质感与数据格式高度统一。
 
 本项目基于以下两个优秀开源项目融合与深度重构：
 - **[Your-USTC/DailyNic_HMOS](https://github.com/Your-USTC/DailyNic_HMOS)**（GNU GPLv3）：提供 HarmonyOS 多端 UI 架构、本地课表、考试倒计时、待办事项、桌面服务卡片、系统日历同步与数据备份恢复底座。
@@ -38,8 +38,8 @@
 
 | 平台 | 文件名 | 安装说明 |
 | :--- | :--- | :--- |
-| **Android（8.0+）** | `TongJiDaily_Android_V1.1.2.apk` | 由 GitHub Actions 云端自动测试并编译，下载后即可在任意安卓手机直接安装。 |
-| **HarmonyOS NEXT（API 18–23）** | `TongJiDaily_HarmonyOS_V1.1.2-signed.hap` | 调试签名 `.hap` 仅支持已注册 UDID 设备安装；其他鸿蒙真机请按下方步骤用 DevEco Studio 自动签名安装。 |
+| **Android（8.0+）** | `TJInterKnot_Android_V1.1.3.apk` | 由 GitHub Actions 云端自动测试并编译，下载后即可在任意安卓手机直接安装。 |
+| **HarmonyOS NEXT（API 18–23）** | `TJInterKnot_HarmonyOS_V1.1.3-signed.hap` | 调试签名 `.hap` 仅支持已注册 UDID 设备安装；其他鸿蒙真机请按下方步骤用 DevEco Studio 自动签名安装。 |
 
 ---
 

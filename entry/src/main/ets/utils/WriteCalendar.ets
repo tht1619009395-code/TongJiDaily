@@ -22,13 +22,13 @@ class WriteCalendar {
     name: 'TongJiDaily.class_notification',
     type: calendarManager.CalendarType.LOCAL,
     // 日历账户显示名称，该字段如果不填，创建的日历账户在界面显示为空字符串。
-    displayName: "济事通上课提醒"
+    displayName: "同济绳网上课提醒"
   };
   readonly calendarAccount_exam: calendarManager.CalendarAccount = {
     name: 'TongJiDaily.exam_notification',
     type: calendarManager.CalendarType.LOCAL,
     // 日历账户显示名称，该字段如果不填，创建的日历账户在界面显示为空字符串。
-    displayName: "济事通考试提醒"
+    displayName: "同济绳网考试提醒"
   };
 
   initializeCalendar(newContext: UIContext) {

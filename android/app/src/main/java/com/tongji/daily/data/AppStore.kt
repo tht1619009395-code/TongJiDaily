@@ -21,7 +21,7 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * 济事通本地数据与安全加密凭据存储（Android Keystore + EncryptedSharedPreferences + ZIP 备份）。
+ * 同济绳网本地数据与安全加密凭据存储（Android Keystore + EncryptedSharedPreferences + ZIP 备份）。
  */
 data class AppSettings(
     val nickname: String = "同济人",

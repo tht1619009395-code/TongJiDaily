@@ -10,7 +10,7 @@
     },
     {
       "name": "EntryAbility_label",
-      "value": "济事通"
+      "value": "同济绳网"
     },
     {
       "name": "page_start",
@@ -74,7 +74,7 @@
     },
     {
       "name": "local_schedule_daily_nic",
-      "value": "济事通·本地课表"
+      "value": "同济绳网·本地课表"
     },
     {
       "name": "all_semesters",
@@ -250,11 +250,11 @@
     },
     {
       "name": "about",
-      "value": "关于「济事通」App"
+      "value": "关于「同济绳网」App"
     },
     {
       "name": "exit_app",
-      "value": "退出「济事通」App"
+      "value": "退出「同济绳网」App"
     },
     {
       "name": "show_check_in",
@@ -622,7 +622,7 @@
     },
     {
       "name": "need_calendar_permission",
-      "value": "你需要同意「济事通」的日历读写权限。"
+      "value": "你需要同意「同济绳网」的日历读写权限。"
     },
     {
       "name": "denied_calendar_permission",
@@ -858,7 +858,7 @@
     },
     {
       "name": "need_location_permission",
-      "value": "你需要同意「济事通」的定位权限，网页才能获取你的位置。"
+      "value": "你需要同意「同济绳网」的定位权限，网页才能获取你的位置。"
     },
     {
       "name": "ask_location_permission",
@@ -902,7 +902,7 @@
     },
     {
       "name": "welcome_to_app",
-      "value": "\uD83D\uDC4B欢迎来到「济事通」!\uD83D\uDC4B"
+      "value": "\uD83D\uDC4B欢迎来到「同济绳网」!\uD83D\uDC4B"
     },
     {
       "name": "version",
@@ -1026,7 +1026,7 @@
     },
     {
       "name": "no_association3",
-      "value": "我已知晓并认可「济事通」为非官方开源客户端，与同济大学官方无任何关联"
+      "value": "我已知晓并认可「同济绳网」为非官方开源客户端，与同济大学官方无任何关联"
     },
     {
       "name": "choose_school",

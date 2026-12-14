@@ -273,7 +273,7 @@ fun SettingsScreen(
                 HorizontalDivider(color = colors.border, modifier = Modifier.padding(vertical = 8.dp))
                 SettingRow(
                     icon = Icons.Rounded.Info,
-                    title = "关于「济事通」App",
+                    title = "关于「同济绳网」App",
                     trailingText = "V${BuildConfig.VERSION_NAME}",
                     onClick = { onNavigate("about") }
                 )
@@ -363,7 +363,7 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("系统日历同步", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
-                Text("将本地课表一键写入手机系统日历提醒，或清除所有「[济事通]」创建的日程。", fontSize = 13.sp, color = colors.textSecondary)
+                Text("将本地课表一键写入手机系统日历提醒，或清除所有「[同济绳网]」创建的日程。", fontSize = 13.sp, color = colors.textSecondary)
                 Button(
                     onClick = {
                         calendarPermLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
@@ -377,7 +377,7 @@ fun SettingsScreen(
                         Toast.makeText(context, "已清理 $n 条日程", Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("清除所有济事通提醒日程", color = colors.danger) }
+                ) { Text("清除所有同济绳网提醒日程", color = colors.danger) }
                 Spacer(Modifier.height(24.dp))
             }
         }

@@ -955,7 +955,7 @@ struct MockPracticeMain {
       .width('100%')
       .height('100%')
     }
-    .title({ main: this.navParam.bankName, sub: '济事通·机考自测' }, {
+    .title({ main: this.navParam.bankName, sub: '同济绳网·机考自测' }, {
       backgroundBlurStyle: BackgroundImage.blurLevel,
       backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : undefined
     })

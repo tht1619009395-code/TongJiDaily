@@ -879,6 +879,22 @@
     {
       "name": "version_v1_1_2_fix",
       "value": "\u2460 统一鸿蒙端与安卓端版本号（V1.1.2 / 1001002），合并单主干 main 管理并全面更新双端 README 与发行说明。"
+    },
+    {
+      "name": "version_v1_1_3_date",
+      "value": "\uDB81\uDEC4 V1.1.3 (1.1.3)  |  品牌全面焕新：正式更名为「同济绳网（TJ Inter-Knot）」"
+    },
+    {
+      "name": "version_v1_1_3_extra",
+      "value": "欢迎来到「同济绳网（TJ Inter-Knot）」！HarmonyOS NEXT 与 Android 双端桌面名称、欢迎语、关于页、日历提醒与开源文档全面焕新升级。"
+    },
+    {
+      "name": "version_v1_1_3_feat",
+      "value": "\u2460 HarmonyOS NEXT 与 Android 双端桌面应用名正式升级为「同济绳网」（英文标识 TJ Inter-Knot），呼应星见雅图标与米哈游定制美学，保留包名 com.tongji.daily 确保老用户覆盖安装数据零丢失。\n\u2461 同步更新双端「关于」页、欢迎语、用户协议与隐私政策、系统日历事件前缀、分享卡片、README 与 GitHub Actions 自动 Release 发行文案。"
+    },
+    {
+      "name": "version_v1_1_3_fix",
+      "value": "\u2460 保持双端统一版本号（V1.1.3 / 1001003），自动云端编译生成最新 Android APK 并配合本地鸿蒙 HAP 发布。"
     }
   ]
 }

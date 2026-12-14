@@ -2180,7 +2180,7 @@ struct Index {
               .fontSize(15)
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.red'))
-            Text('仅清理济事通创建的日历账户，不影响个人日程')
+            Text('仅清理同济绳网创建的日历账户，不影响个人日程')
               .fontSize(11.5)
               .fontColor($r('app.color.transparent_text'))
           }

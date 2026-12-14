@@ -39,28 +39,28 @@ jobs:
       - name: Prepare Release APK Artifact
         run: |
           mkdir -p ../release_assets
-          cp app/build/outputs/apk/debug/app-debug.apk "../release_assets/TongJiDaily_Android_${GITHUB_REF_NAME}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "../release_assets/TJInterKnot_Android_${GITHUB_REF_NAME}.apk"
           ls -lh ../release_assets/
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TongJiDaily-Android-APK-${{ github.ref_name }}
+          name: TJInterKnot-Android-APK-${{ github.ref_name }}
           path: release_assets/*.apk
 
       - name: Create or Update GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          name: "${{ github.ref_name }} — 济事通（TongJiDaily）HarmonyOS & Android 双端统一版本"
+          name: "${{ github.ref_name }} — 同济绳网（TJ Inter-Knot）HarmonyOS & Android 双端统一版本"
           body: |
-            ## 济事通（TongJiDaily）${{ github.ref_name }} 双端统一发布
+            ## 同济绳网（TJ Inter-Knot）${{ github.ref_name }} 双端统一发布
 
             面向**同济大学**师生的 **HarmonyOS NEXT（API 18–23）** 与 **Android（8.0+ / Jetpack Compose）** 双端原生开源校园客户端，完全本地运行、无自建后端、遵循 GNU GPLv3 开源协议，双端共享统一视觉体系与版本号（`${{ github.ref_name }}`）。
 
             ### 安装包说明（下方 Assets）
-            - **Android 手机**：直接下载 `TongJiDaily_Android_${{ github.ref_name }}.apk` 即可一键安装使用。
-            - **HarmonyOS NEXT 手机**：下载 `TongJiDaily_HarmonyOS_${{ github.ref_name }}-signed.hap`（注：调试签名 `.hap` 仅限已注册 UDID 设备安装；其他鸿蒙真机请拉取 `main` 根目录源码在 DevEco Studio 5.1.0+ 自动签名安装）。
+            - **Android 手机**：直接下载 `TJInterKnot_Android_${{ github.ref_name }}.apk` 即可一键安装使用。
+            - **HarmonyOS NEXT 手机**：下载 `TJInterKnot_HarmonyOS_${{ github.ref_name }}-signed.hap`（注：调试签名 `.hap` 仅限已注册 UDID 设备安装；其他鸿蒙真机请拉取 `main` 根目录源码在 DevEco Studio 5.1.0+ 自动签名安装）。
 
             ### 双端核心特性
             - **同济 11 节次本地课表 & 官方校历自动识周**：严格适配现行 `08:00–20:55` 作息，内置 2024–2028 多学年校历自动识别教学周与考试周，支持深浅模式高对比度课表、「课表总览」周数区间压缩与系统日历提醒同步。

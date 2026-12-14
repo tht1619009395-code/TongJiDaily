@@ -427,3 +427,11 @@
 - **GitHub Actions 云端出包与双端发行文档更新** (`README.md`、`build-android-apk.yml`):
   - 配置基于 `main/android` 的 GitHub Actions 自动测试与 `.apk` 云编译工作流，打 `V*` 标签时自动发布 GitHub Release 并附带 `.apk` 安装包。
   - 全面重写 `README.md` 为双端统一介绍、下载说明与构建指南。
+
+---
+
+## V1.1.3 — 正式品牌焕新：「同济绳网（TJ Inter-Knot）」
+
+- **双端品牌全面升级** (`AppScope/resources/base/element/string.json`、`entry/src/main/resources/base/element/string.json`、`About.ets`、`android/app/src/main/res/values/strings.xml`、`AboutHelpScreens.kt`、`README.md`、`.github/workflows/build-android-apk.yml`):
+  - HarmonyOS NEXT 与 Android 双端桌面应用名统一焕新为 **「同济绳网」**（英文副标 **TJ Inter-Knot**），与定制版星见雅图标及米哈游 Q 版角色生态完美契合。
+  - 保留统一包名 `com.tongji.daily`，确保老版本覆盖升级零数据丢失；同步更新「关于」页、欢迎语、用户协议与隐私政策、系统日历事件前缀、分享卡片、README 及 GitHub Actions 自动 Release 产物命名（`TJInterKnot_Android_V1.1.3.apk` / `TJInterKnot_HarmonyOS_V1.1.3-signed.hap`）。

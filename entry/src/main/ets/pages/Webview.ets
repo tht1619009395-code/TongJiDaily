@@ -209,7 +209,7 @@ struct Webview {
           });
           shareData.addRecord({
             utd: uniformTypeDescriptor.UniformDataType.TEXT,
-            content: `我通过济事通向你分享了一个网址：[${webTitle}](${webUrl})`,
+            content: `我通过同济绳网向你分享了一个网址：[${webTitle}](${webUrl})`,
             title: webTitle,
             description: '分享链接'
           });
@@ -630,7 +630,7 @@ struct Webview {
             .backgroundColor($r('app.color.grid_background'))
             .shadow(ShadowStyle.OUTER_DEFAULT_SM)
 
-            Text('济事通 · 校园安全浏览')
+            Text('同济绳网 · 校园安全浏览')
               .fontSize(11)
               .fontColor($r('app.color.transparent_text'))
               .opacity(0.75)

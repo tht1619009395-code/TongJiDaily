@@ -65,7 +65,7 @@ fun AboutScreen(
             .background(colors.pageBg)
             .navigationBarsPadding()
     ) {
-        TopNavBar(title = "关于「济事通」", onBack = onBack)
+        TopNavBar(title = "关于「同济绳网」", onBack = onBack)
 
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
@@ -79,16 +79,16 @@ fun AboutScreen(
                     ) {
                         Image(
                             painter = painterResource(R.drawable.app_icon_round),
-                            contentDescription = "济事通图标",
+                            contentDescription = "同济绳网图标",
                             modifier = Modifier
                                 .size(86.dp)
                                 .clip(RoundedCornerShape(22.dp))
                         )
                         Spacer(Modifier.height(10.dp))
-                        Text("欢迎来到「济事通」!", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                        Text("欢迎来到「同济绳网」!", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Android 版 V${BuildConfig.VERSION_NAME} · 鸿蒙 / 安卓双端同源统一版本",
+                            "TJ Inter-Knot · Android V${BuildConfig.VERSION_NAME}",
                             fontSize = 13.sp,
                             color = colors.accent,
                             fontWeight = FontWeight.Medium

@@ -11,7 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * 严格对齐鸿蒙版「济事通」V1.1.1 三层浅/深色表面色板。
+ * 严格对齐鸿蒙版「同济绳网」V1.1.1 三层浅/深色表面色板。
  */
 @Immutable
 data class TongjiColors(

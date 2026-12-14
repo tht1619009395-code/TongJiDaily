@@ -59,6 +59,11 @@ struct About {
                 .fontColor($r('app.color.normal_text'))
                 .fontWeight(FontWeight.Bold)
 
+              Text('TJ Inter-Knot · 同济绳网')
+                .fontSize(12)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.active_text'))
+
               Text() {
                 Span($r('app.string.version', currentAppVersion))
                   .onClick(() => {
@@ -332,8 +337,8 @@ struct About {
             if (this.shareController === undefined) {
               const shareData = new systemShare.SharedData({
                 utd: uniformTypeDescriptor.UniformDataType.TEXT,
-                content: `推荐面向同济大学师生的「济事通」HarmonyOS 客户端！支持同济工作台、11 节次课表、Canvas 课堂批量签到、嘉定班车与绩点计算，开源免费无广告：${PROJECT_GITHUB_REPO}`,
-                title: '济事通 for HarmonyOS NEXT',
+                content: `推荐面向同济大学师生的「同济绳网」HarmonyOS 客户端！支持同济工作台、11 节次课表、Canvas 课堂批量签到、嘉定班车与绩点计算，开源免费无广告：${PROJECT_GITHUB_REPO}`,
+                title: '同济绳网 for HarmonyOS NEXT',
                 thumbnail: this.iconThumbnail,
                 description: '同济大学非官方开源 HarmonyOS 客户端（by tht1619009395-code）。'
               });

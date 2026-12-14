@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  一键构建「济事通」(TongJiDaily_HMOS) V1.0.3 的 HarmonyOS HAP 安装包。
+  一键构建「同济绳网」(TongJiDaily_HMOS) V1.0.3 的 HarmonyOS HAP 安装包。
 .DESCRIPTION
   自动查找本机安装的 DevEco Studio 或 HarmonyOS Command Line Tools，
   执行 ohpm install 与 hvigorw assembleHap，并将产物复制到 dist\TongJiDaily_V1.0.3.hap。

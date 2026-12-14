@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="app/src/main/res/drawable/app_icon_round.png" width="112" height="112" alt="济事通 Android 图标" />
-  <h1>济事通 · TongJiDaily Android</h1>
+  <img src="app/src/main/res/drawable/app_icon_round.png" width="112" height="112" alt="同济绳网 Android 图标" />
+  <h1>同济绳网 · TongJiDaily Android</h1>
   <p><strong>同济大学原生 Android（Kotlin + Jetpack Compose）校园客户端 · 1:1 复刻鸿蒙版体验</strong></p>
 </div>
 

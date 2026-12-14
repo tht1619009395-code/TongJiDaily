@@ -687,7 +687,7 @@ struct MockPracticeList {
         title: { title: '导入自测卷', subtitle: '选择数据起始行并指定各列含义' }
       })
     }
-    .title({ main: '题目列表', sub: '济事通·机考自测' }, {
+    .title({ main: '题目列表', sub: '同济绳网·机考自测' }, {
       backgroundBlurStyle: BackgroundImage.blurLevel,
       backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : undefined
     })
