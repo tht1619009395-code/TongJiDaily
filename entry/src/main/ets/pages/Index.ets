@@ -35,7 +35,7 @@ import { IndexNotice } from '../utils/NoticeStore';
 import { APP_UPDATE_NOTICE_KEY, checkAppUpdate, showAppUpdateDialog } from '../utils/AppUpdate'
 
 import BackgroundImage, { presetColor } from '../utils/BgImageManager'
-import { GridComponent, MostRecentComponent } from '../view/GridComponent'
+import { GridComponent } from '../view/GridComponent'
 import { CardContainer } from '../view/home/CardContainer'
 import PasswordDialog from '../view/PasswordDialog'
 import ItemData from '../view/SettingsComponent'
@@ -606,66 +606,34 @@ struct Index {
   private scrollerForTitle: Scroller = new Scroller();
 
   @Builder listBuilder() {
-    Row() {
-      List({ space: 8, scroller: this.scrollerForTitle }) {
-        ListItem() {
-          Row() {
-            Text($r('app.string.ZuiChangFangWen'))
-              .fontColor(this.currentListIndex === 0 ? Color.White : $r('app.color.normal_text'))
-              .fontSize('13fp')
-              .fontWeight(this.currentListIndex === 0 ? FontWeight.Bold : FontWeight.Medium)
-          }
-          .height('32vp')
-          .padding({ left: '14vp', right: '14vp' })
-          .borderRadius(16)
-          .backgroundColor(this.currentListIndex === 0 ? Color.Transparent : $r('app.color.grid_background'))
-          .linearGradient(this.currentListIndex === 0 ? {
-            angle: 90,
-            colors: [['#2078F0', 0.0], ['#0B4EA2', 1.0]]
-          } : undefined)
-          .shadow(this.currentListIndex === 0 ? ShadowStyle.OUTER_DEFAULT_XS : undefined)
-          .onClick(() => {
-            this.scrollerForList.scrollToIndex(0, true);
-            this.scrollerForTitle.scrollToIndex(0, true);
-            this.currentListIndex = 0;
-          })
+    Row({ space: 6 }) {
+      ForEach(LINK, (item: LinkSet, index: number) => {
+        Row() {
+          Text(item.title)
+            .fontColor(this.currentListIndex === index ? Color.White : $r('app.color.normal_text'))
+            .fontSize('12.5fp')
+            .fontWeight(this.currentListIndex === index ? FontWeight.Bold : FontWeight.Medium)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
-        ForEach(LINK, (item: LinkSet, index) => {
-          ListItem() {
-            Row() {
-              Text(item.title)
-                .fontColor(this.currentListIndex === index + 1 ? Color.White : $r('app.color.normal_text'))
-                .fontSize('13fp')
-                .fontWeight(this.currentListIndex === index + 1 ? FontWeight.Bold : FontWeight.Medium)
-            }
-            .height('32vp')
-            .padding({ left: '14vp', right: '14vp' })
-            .borderRadius(16)
-            .backgroundColor(this.currentListIndex === index + 1 ? Color.Transparent : $r('app.color.grid_background'))
-            .linearGradient(this.currentListIndex === index + 1 ? {
-              angle: 90,
-              colors: [['#2078F0', 0.0], ['#0B4EA2', 1.0]]
-            } : undefined)
-            .shadow(this.currentListIndex === index + 1 ? ShadowStyle.OUTER_DEFAULT_XS : undefined)
-            .onClick(() => {
-              this.scrollerForList.scrollToIndex(index + 1, true);
-              this.scrollerForTitle.scrollToIndex(index + 1, true);
-              this.currentListIndex = index + 1;
-            })
-          }
-        }, (item: LinkSet, index: number) => `tab_${index}_${JSON.stringify(item.title)}`)
-      }
-      .alignListItem(ListItemAlign.Center)
-      .width('100%')
-      .height('44vp')
-      .listDirection(Axis.Horizontal)
-      .scrollBar(BarState.Off)
-      .fadingEdge(true)
-      .contentStartOffset(4)
-      .contentEndOffset(4)
+        .layoutWeight(1)
+        .height('34vp')
+        .justifyContent(FlexAlign.Center)
+        .borderRadius(17)
+        .backgroundColor(this.currentListIndex === index ? Color.Transparent : $r('app.color.grid_background'))
+        .linearGradient(this.currentListIndex === index ? {
+          angle: 90,
+          colors: [['#2078F0', 0.0], ['#0B4EA2', 1.0]]
+        } : undefined)
+        .shadow(this.currentListIndex === index ? ShadowStyle.OUTER_DEFAULT_XS : undefined)
+        .onClick(() => {
+          this.scrollerForList.scrollToIndex(index, true);
+          this.currentListIndex = index;
+        })
+      }, (item: LinkSet, index: number) => `tab_${index}_${JSON.stringify(item.title)}`)
     }
-    .margin({ top: '2vp', bottom: '6vp' })
-    .padding({ left: '10vp', right: '10vp' })
+    .width('100%')
+    .padding({ left: '12vp', right: '12vp', top: '4vp', bottom: '8vp' })
   }
 
   @State copyMostUsedFunc: MultiLink[] = FunctionOrder.mostUsedFunc;
@@ -1495,11 +1463,7 @@ struct Index {
           })
         }
       } else {
-        // 常用区 Grid
-        ListItem() {
-          MostRecentComponent({ gridData: this.copyMostUsedFunc, pageInfo: this.pageInfo, copyMostUsedFunc: this.copyMostUsedFunc })
-        }
-        // 常用区下面的所有功能区 GridComponent
+        // 4 大精简 Bento 分区（快捷工具 / 教学服务 / 信息化服务 / 图书与生活）
         ForEach(LINK, (item: LinkSet, index: number) => {
           ListItem() {
             GridComponent({
@@ -1509,16 +1473,14 @@ struct Index {
               copyMostUsedFunc: this.copyMostUsedFunc
             })
           }
-        }, (item: LinkSet, index:number) => index.toString())
+        }, (item: LinkSet, index: number) => `section_${index}_${JSON.stringify(item.title)}`)
       }
     }
     .edgeEffect(EdgeEffect.Spring)
     .scrollBar(BarState.Off)
     .onScrollIndex((start: number) => {
-      // 第 0 项是「最常访问」，其后是各分区，标题栏索引与列表索引一致
       if (this.searchText.trim() === '') {
-        this.currentListIndex = start
-        this.scrollerForTitle.scrollToIndex(start);
+        this.currentListIndex = start;
       }
     })
     .width('100%')
