@@ -4,7 +4,7 @@ import { ArchiveStatus, exportArchive, importArchive } from '../utils/DataArchiv
 import { DATA_MODULES } from '../utils/DataModules'
 import { LengthUnit } from '@kit.ArkUI'
 import { scanBarcode, scanCore } from '@kit.ScanKit'
-import { BusinessError } from '@kit.BasicServicesKit'
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit'
 import canvasAccountStore, { CANVAS_STORE_UPDATED_EVENT } from '../utils/canvas/CanvasAccountStore'
 import huaweiCloudVault from '../utils/HuaweiCloudVault'
 import canvasHistoryStore from '../utils/canvas/CanvasHistoryStore'
@@ -713,6 +713,9 @@ struct Index {
         return '去添加';
       }
       return `已选 ${this.canvasSelectedCount}/${this.canvasAccountCount}`;
+    }
+    if (id === SettingId.MyPhone) {
+      return deviceInfo.marketName || deviceInfo.productModel || '';
     }
     if (id === SettingId.About) {
       return currentIteration;
@@ -2537,6 +2540,10 @@ struct Index {
 
       case SettingId.StorageStat:
         pushIndexPage(this.pageInfo, 'CleanStorage');
+        break;
+
+      case SettingId.MyPhone:
+        pushIndexPage(this.pageInfo, 'MyPhone');
         break;
 
       case SettingId.Help:

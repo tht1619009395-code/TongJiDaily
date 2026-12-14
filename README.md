@@ -4,7 +4,7 @@
   <p><strong>面向同济大学师生的 HarmonyOS NEXT（API 18–23）原生开源校园客户端</strong></p>
 
   <p>
-    <img src="https://img.shields.io/badge/Version-V1.1.0-0B4EA2?style=flat-square" alt="Version V1.1.0" />
+    <img src="https://img.shields.io/badge/Version-V1.1.1-0B4EA2?style=flat-square" alt="Version V1.1.1" />
     <img src="https://img.shields.io/badge/HarmonyOS-NEXT%20API%2018--23-0A59F7?style=flat-square" alt="HarmonyOS NEXT" />
     <img src="https://img.shields.io/badge/Language-ArkTS-3178C6?style=flat-square" alt="ArkTS" />
     <img src="https://img.shields.io/badge/License-GPLv3-16A34A?style=flat-square" alt="GPLv3" />
@@ -58,6 +58,7 @@
 - **三层深色模式**：精心调校深色表面层级、高亮课表色块配色，并全局默认开启内置网页自动深色模式，夜间浏览无白屏闪瞎。
 - **沉浸光感与鸿蒙粒子特效**：支持强 / 均衡 / 弱三档沉浸光感与顶部星光微粒开关，配合底部悬浮毛玻璃导航胶囊。
 - **米哈游角色 Q 版深度定制**：定制星见雅鸿蒙分层桌面图标，神里绫华 / 雷电将军 / 艾莲·乔三态导航小人及芙宁娜全场景透明立绘看板娘。
+- **我的手机硬件信息**：设置页内置鸿蒙设备识别面板，结合系统 `chipType` / `hidebug` / `batteryInfo` / `storageStatistics` 与华为机型库，直观查看手机型号、麒麟处理器、电池容量与温度/电压、实时 RAM 与机身存储。
 
 ---
 

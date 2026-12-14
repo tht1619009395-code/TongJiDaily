@@ -26,6 +26,7 @@ export enum SettingId {
   HomeCards,
   CalendarSync,
   DataBackup,
+  MyPhone,
 }
 
 export class SettingToggle {
@@ -70,6 +71,7 @@ export class SettingsData {
       [
         new ItemData(SettingId.DataBackup, $r('app.string.data_backup_setting'), $r('app.media.archive')),
         new ItemData(SettingId.StorageStat, $r('app.string.storage_stat'), $r('app.media.storage')),
+        new ItemData(SettingId.MyPhone, $r('app.string.my_phone_setting'), $r('app.media.mobile')),
         new ItemData(SettingId.Help, $r('app.string.help'), $r('app.media.questionmark_circle')),
         new ItemData(SettingId.About, $r('app.string.about'), $r('app.media.info_circle'))
       ]

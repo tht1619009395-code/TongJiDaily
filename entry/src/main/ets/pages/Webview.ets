@@ -22,12 +22,15 @@ import { HdsSnackBar, SnackBarOperationType } from '@kit.UIDesignKit';
 const desktopUrl: string[] = ['https://1.tongji.edu.cn', 'https://canvas.tongji.edu.cn']; // 需要默认访问桌面版站点时使用
 const autoJumpUrl: string[] = ['https://1.tongji.edu.cn/myCourses', 'https://1.tongji.edu.cn/myExams', 'https://1.tongji.edu.cn/myGrades'];
 
-function extractDisplayHost(rawUrl: string): string {
+function extractDisplayHost(rawUrl: ResourceStr | undefined): string {
   if (!rawUrl) {
     return '';
   }
+  if (typeof rawUrl !== 'string') {
+    return '本地离线文档';
+  }
   if (rawUrl.startsWith('resource://')) {
-    return '本地离线页面';
+    return '本地离线文档';
   }
   const match = rawUrl.match(/^https?:\/\/([^/?#]+)/i);
   return match && match[1] ? match[1] : rawUrl;
@@ -38,7 +41,7 @@ let eachDownloadPercent = new Map<string, number>();
 @Builder
 export function WebBuilder(name: string, param?: SimpleLink) {
   if (param)
-    Webview({ title: param.title as string, url: param.url as string });
+    Webview({ title: param.title, url: param.url });
   else
     Webview();
 }
@@ -49,8 +52,8 @@ struct Webview {
   webviewController: webview.WebviewController = new webview.WebviewController();
   downloadDelegate: webview.WebDownloadDelegate = new webview.WebDownloadDelegate();
   @State uaMode: number = MOBILE_MODE;
-  title: string = '';
-  url: string = '';
+  title: ResourceStr = '';
+  url: ResourceStr = '';
   webBackPress: boolean = UnifiedPreferences.getBoolSync('webBackPress', true);
   @State loadingProgress: number = 0;
   @State hasFirstContent: boolean = false;
@@ -294,15 +297,22 @@ struct Webview {
             }
           })
           .onPageBegin((event) => {
-            const activeUrl = (event && event.url) ? event.url : this.webviewController.getUrl();
-            if (activeUrl.startsWith("resource://"))
+            let activeUrl = '';
+            try {
+              activeUrl = (event && typeof event.url === 'string' && event.url !== '')
+                ? event.url
+                : (this.webviewController.getUrl() || '');
+            } catch (_err) {
+              activeUrl = '';
+            }
+            if (!activeUrl || activeUrl.startsWith("resource://") || typeof this.url !== 'string')
               this.allowSysOpen = false;
             else
               this.allowSysOpen = true;
-            this.currentHost = extractDisplayHost(activeUrl || this.url);
+            this.currentHost = activeUrl !== '' ? extractDisplayHost(activeUrl) : extractDisplayHost(this.url);
             this.isLoadingPage = true;
             this.loadError = '';
-            if (!this.haveJumped) { // 不在白名单中的网站已在 aboutToAppear 中设置不跳转
+            if (!this.haveJumped && typeof this.url === 'string') { // 不在白名单中的网站已在 aboutToAppear 中设置不跳转
               if (activeUrl.startsWith('https://1.tongji.edu.cn/workbench')) {
                 this.webviewController.loadUrl(this.url);
                 this.haveJumped = true;
@@ -320,7 +330,12 @@ struct Webview {
           .onPageEnd(() => {
             this.hasFirstContent = true;
             this.isLoadingPage = false;
-            const currentUrl = this.webviewController.getUrl();
+            let currentUrl = '';
+            try {
+              currentUrl = this.webviewController.getUrl() || '';
+            } catch (_err) {
+              currentUrl = '';
+            }
             if (currentUrl) {
               this.currentHost = extractDisplayHost(currentUrl);
             }
@@ -365,7 +380,7 @@ struct Webview {
             }
           })
           .onControllerAttached(() => {
-            if (desktopUrl.includes(this.url)) {
+            if (typeof this.url === 'string' && desktopUrl.includes(this.url)) {
               this.webviewController.setCustomUserAgent(DESKTOP_UA);
               this.uaMode = DESKTOP_MODE;
             } else {
@@ -561,7 +576,7 @@ struct Webview {
               .height(74)
 
               Column({ space: 8 }) {
-                Text(this.pageTitle !== '' ? this.pageTitle : (this.title !== '' ? this.title : '正在打开校园服务'))
+                Text(this.pageTitle !== '' ? this.pageTitle : (this.title ? this.title : '正在打开校园服务'))
                   .fontSize(18)
                   .fontWeight(FontWeight.Bold)
                   .fontColor($r('app.color.normal_text'))
@@ -800,9 +815,13 @@ struct Webview {
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
       this.currentHost = extractDisplayHost(this.url);
-      this.pageTitle = this.title;
-
-      if (autoJumpUrl.includes(this.url))
+      if (typeof this.title === 'string') {
+        this.pageTitle = this.title;
+      }
+      if (typeof this.url !== 'string') {
+        this.allowSysOpen = false;
+      }
+      if (typeof this.url === 'string' && autoJumpUrl.includes(this.url))
         this.haveJumped = false;
     })
     .onBackPressed(() => {

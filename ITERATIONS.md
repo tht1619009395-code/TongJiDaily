@@ -405,3 +405,14 @@
 - **GitHub 开源工程化整理** (`README.md`、`build-profile.json5.example`、`.gitignore`、`.github/workflows/automate-issue.yaml`、`GitHub Page.url`):
   - 撰写面向同济师生与鸿蒙开发者的完整 `README.md`（功能全览、隐私安全、构建步骤、目录结构、交流方式与 GPLv3 致谢）。
   - 提供无敏感信息的 `build-profile.json5.example` 模板并加固 `.gitignore`，清理上游残留链接与维护者指派配置，正式以 `V1.1.0` 发布。
+
+---
+
+## V1.1.1 — 设置新增「我的手机」硬件信息面板 + 修复隐私协议闪退
+
+- **新增「我的手机」设备信息页** (`HuaweiDeviceSpecs.ets`、`MyPhonePage.ets`、`SettingsSources.ets`、`Index.ets`、`router_map.json`):
+  - 在设置页新增「我的手机」入口（右侧实时显示当前设备商用型号）。
+  - 集成 HarmonyOS 原生 `deviceInfo`（含 API 19+ `performanceClass`、API 21+ `chipType`、API 26+ `deviceColor`/`kernelVersion` 安全兜底）、`hidebug.getSystemMemInfo()`、`hidebug.getSystemCpuUsage()`、`storageStatistics`/`statfs`、`batteryInfo` 与 `display` 实时接口，并内置覆盖 Mate 80 / Pura 80 / Pura X / Mate 70 / Pura 70 / Mate 60 / Mate X / Pocket / nova / MatePad 的华为机型处理器与电池容量知识库（支持按实测内存区分 Mate 80 Pro 12GB/16GB 芯片版本）。
+  - 展示 2×2 核心速览、处理器与性能详情、RAM/ROM 实时进度条、电池容量与温度/电压/电流遥测、屏幕与系统内核参数，支持一键刷新与一键复制参数摘要。
+- **修复「用户协议 & 隐私政策」点击闪退** (`Webview.ets`):
+  - 修复 `Webview.ets` 将 `$rawfile('TermsOfUse.html')` / `$rawfile('OpenSourceLicense.html')` 的 `Resource` 对象强制当作 `string` 并调用 `.startsWith()` 引发运行时异常闪退的问题，现将 `url`/`title` 规范化为 `ResourceStr` 并安全区分本地离线文档与在线网页。

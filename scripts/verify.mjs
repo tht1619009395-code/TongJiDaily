@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.1.0 version metadata are consistent', () => {
+test('Bundle name & V1.1.1 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.1.0');
-  assert.equal(appCfg.app.versionCode, 1001000);
+  assert.equal(appCfg.app.versionName, '1.1.1');
+  assert.equal(appCfg.app.versionCode, 1001001);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -78,6 +78,7 @@ test('Bundle name & V1.1.0 version metadata are consistent', () => {
   assert.ok(webSrc.includes('onFirstContentfulPaint'), 'Webview should use smooth first-paint loading transition');
   assert.ok(webSrc.includes('onWindowNew(') && webSrc.includes('MixedMode.All'), 'Webview should support campus target=_blank and mixed content');
   assert.ok(webSrc.includes('.darkMode(WebDarkMode.Auto)') && webSrc.includes('.forceDarkAccess(true)'), 'Webview must force-enable automatic web dark mode');
+  assert.ok(webSrc.includes("typeof rawUrl !== 'string'"), 'Webview must safely handle $rawfile Resource URLs without crashing');
   assert.ok(!webSrc.includes("app.color.pink"), 'Legacy pink loading widgets should be replaced with Tongji Blue');
 
   const indexSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'Index.ets'), 'utf8');
@@ -183,6 +184,7 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
     'entry/src/main/ets/pages/Todo.ets',
     'entry/src/main/ets/pages/ThemeSetting.ets',
     'entry/src/main/ets/pages/About.ets',
+    'entry/src/main/ets/pages/MyPhonePage.ets',
     'entry/src/main/ets/view/UpdateInfo.ets'
   ];
 
@@ -201,9 +203,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_1_0..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_1_1..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25', 'v1_0_26', 'v1_0_27', 'v1_0_28', 'v1_0_29', 'v1_0_30', 'v1_0_31', 'v1_1_0']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25', 'v1_0_26', 'v1_0_27', 'v1_0_28', 'v1_0_29', 'v1_0_30', 'v1_0_31', 'v1_1_0', 'v1_1_1']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }
@@ -264,7 +266,7 @@ function evalPureFunctions(tsRelPath, exportedNames) {
   code = code
     .replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
     .replace(/export\s+type\s+\w+\s*=\s*[^;]+;/g, '')
-    .replace(/export\s+interface\s+\w+\s*\{[\s\S]*?\}/g, '')
+    .replace(/(?:export\s+)?interface\s+\w+\s*\{[\s\S]*?\}/g, '')
     .replace(/export\s+const\s+(\w+)\s*:\s*[^=]+=/g, 'const $1 =')
     .replace(/export\s+function\s+/g, 'function ')
     .replace(/function\s+(\w+)\s*\(([\s\S]*?)\)\s*:\s*[^{]+(\{)/g, (_, name, args, brace) => {
@@ -280,9 +282,9 @@ function evalPureFunctions(tsRelPath, exportedNames) {
       }).join(', ');
       return `function ${name}(${cleanArgs}) ${brace}`;
     })
-    .replace(/const\s+(\w+)\s*:\s*(?:string\[\]|number\[\]|Set<number>|Set<string>|Map<string,\s*classAttribute\[\]>|CanvasSignStatus|classAttribute\[\]|classAttribute|examAttribute\[\]|examAttribute|TodoItem\[\]|TodoItem|NextBusDeparture\[\]|GpaCourseEntry\[\]|CourseOverviewGroup\[\]|CourseOverviewSlot\[\]|string|number|boolean)\s*=/g, 'const $1 =')
+    .replace(/const\s+(\w+)\s*:\s*(?:string\[\]|number\[\]|Set<number>|Set<string>|Map<string,\s*classAttribute\[\]>|CanvasSignStatus|classAttribute\[\]|classAttribute|examAttribute\[\]|examAttribute|TodoItem\[\]|TodoItem|NextBusDeparture\[\]|GpaCourseEntry\[\]|CourseOverviewGroup\[\]|CourseOverviewSlot\[\]|HuaweiModelEntry\[\]|string|number|boolean)\s*=/g, 'const $1 =')
     .replace(/new\s+(Set|Map)<[^>]+>\(/g, 'new $1(')
-    .replace(/let\s+(\w+)\s*:\s*(?:string|number|boolean|number\[\]|'active'\s*\|\s*'upcoming'\s*\|\s*'finished')\s*=/g, 'let $1 =')
+    .replace(/let\s+(\w+)\s*:\s*(?:string|number|boolean|number\[\]|HuaweiModelEntry\s*\|\s*undefined|'active'\s*\|\s*'upcoming'\s*\|\s*'finished')\s*=/g, 'let $1 =')
     .replace(/\((\w+)\s*:\s*(?:number|string|NextBusDeparture|CourseOverviewGroup|CourseOverviewSlot)\)\s*(?::\s*number\s*)?=>/g, '($1) =>')
     .replace(/\((\w+)\s*:\s*(?:number|NextBusDeparture|CourseOverviewGroup|CourseOverviewSlot),\s*(\w+)\s*:\s*(?:number|NextBusDeparture|CourseOverviewGroup|CourseOverviewSlot)\)\s*:\s*number\s*=>/g, '($1, $2) =>');
 
@@ -598,6 +600,33 @@ test('TongjiScheduleOverview formats week ranges cleanly and groups multi-slot s
   assert.equal(groups[1].status, 'finished');
   assert.equal(groups[1].slots.length, 2);
   assert.equal(groups[1].weeksSummary, '1-8 周');
+});
+
+const deviceMod = evalPureFunctions('entry/src/main/ets/utils/tongji/HuaweiDeviceSpecs.ets', [
+  'normalizeChipType', 'resolveDeviceSpec', 'snapRamTierGb', 'snapStorageTierLabel'
+]);
+
+test('HuaweiDeviceSpecs resolves Kirin SoC, battery capacity, and RAM/storage tiers accurately', () => {
+  assert.equal(deviceMod.normalizeChipType('Kirin 9030 Pro'), '麒麟 9030 Pro');
+  assert.equal(deviceMod.normalizeChipType('Kirin9020'), '麒麟 9020');
+
+  const mate80Max = deviceMod.resolveDeviceSpec('HUAWEI Mate 80 Pro Max', 'SGT-AL10', '', 16);
+  assert.equal(mate80Max.chipName, '麒麟 9030 Pro');
+  assert.equal(mate80Max.batteryTypicalMah, 6000);
+
+  const mate80Pro12 = deviceMod.resolveDeviceSpec('HUAWEI Mate 80 Pro', '', '', 12);
+  const mate80Pro16 = deviceMod.resolveDeviceSpec('HUAWEI Mate 80 Pro', '', '', 16);
+  assert.equal(mate80Pro12.chipName, '麒麟 9030');
+  assert.equal(mate80Pro16.chipName, '麒麟 9030 Pro');
+
+  const sysOverride = deviceMod.resolveDeviceSpec('HUAWEI Mate 80 Pro Max', 'SGT-AL10', 'Kirin 9030 Pro', 16);
+  assert.equal(sysOverride.chipSource, 'system');
+  assert.equal(sysOverride.chipName, '麒麟 9030 Pro');
+
+  assert.equal(deviceMod.snapRamTierGb(15.2 * 1024 * 1024), 16);
+  assert.equal(deviceMod.snapRamTierGb(11.3 * 1024 * 1024), 12);
+  assert.equal(deviceMod.snapStorageTierLabel(475 * 1000 * 1000 * 1000), '512 GB');
+  assert.equal(deviceMod.snapStorageTierLabel(960 * 1000 * 1000 * 1000), '1 TB');
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed.`);

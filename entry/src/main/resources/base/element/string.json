@@ -1307,6 +1307,22 @@
     {
       "name": "repo_copied_toast",
       "value": "已复制项目地址"
+    },
+    {
+      "name": "my_phone_setting",
+      "value": "我的手机"
+    },
+    {
+      "name": "my_phone_copy_btn",
+      "value": "复制参数"
+    },
+    {
+      "name": "my_phone_copied_toast",
+      "value": "已复制手机基础信息"
+    },
+    {
+      "name": "my_phone_refreshed_toast",
+      "value": "已刷新实时硬件状态"
     }
   ]
 }
