@@ -35,7 +35,7 @@ export const LINK: LinkSet[] = [
     title: '快捷工具',
     set: [
       { title: 'Canvas 签到', url: [{ url: 'CanvasSignIn', subtitle: '批量扫码签到', notUrl: true }], icon: $r('app.media.tj_canvas_sign'), alias: ['扫码签到', '课堂签到', '点名', 'BatchTJ'] },
-      { title: '本地课表', url: [{ url: 'Schedule', subtitle: '12 节次课表', notUrl: true }], icon: $r('app.media.tj_schedule'), alias: ['课表', '课程表'] },
+      { title: '本地课表', url: [{ url: 'Schedule', subtitle: '11 节次课表', notUrl: true }], icon: $r('app.media.tj_schedule'), alias: ['课表', '课程表'] },
       { title: '待办与作业', url: [{ url: 'Todo', subtitle: 'Canvas DDL', notUrl: true }], icon: $r('app.media.tj_todo'), alias: ['作业', 'DDL', 'Todo'] },
       { title: '同济绩点', url: [{ url: 'GpaCalculator', subtitle: '5.0 绩点测算', notUrl: true }], icon: $r('app.media.tj_gpa'), alias: ['GPA', '绩点', '计算器', '保研'] },
       { title: '专注自习', url: [{ url: 'StudyFocus', subtitle: '期末番茄计时', notUrl: true }], icon: $r('app.media.tj_focus'), alias: ['番茄钟', '自习', '倒计时', '复习'] },

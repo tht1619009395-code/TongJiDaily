@@ -9,6 +9,7 @@ import { examAttribute } from '../utils/ExamStorage';
 import examManager from '../utils/ExamManager';
 import * as ExamStorage from '../utils/ExamStorage';
 import UnifiedPreferences, { millisecondsPerWeek } from '../utils/UnifyPreference';
+import { computeWeekFromBeginTime } from '../utils/tongji/TongjiCalendar';
 import { i18n } from '@kit.LocalizationKit';
 import * as TodoStorage from '../utils/TodoStorage';
 import { TodoCardItem } from '../todo_info/viewmodel/TodoCardItem';
@@ -31,24 +32,21 @@ class FormDataClass {
     if (refreshType === 0) { // 0 → 刷新课表
       ScheduleManager.init();
       this.title = $r("app.string.schedule_card_title");
-      const termStartTime: number = ScheduleManager.semesters[ScheduleManager.defaultSemester].beginTime;
+      const sem = ScheduleManager.semesters[ScheduleManager.defaultSemester];
+      const termStartTime: number = sem.beginTime;
+      const computedWeek: number = computeWeekFromBeginTime(this.currentTime, termStartTime);
 
       let currentWeek: number = 0;
-      if (this.currentTime < termStartTime) {
+      if (computedWeek <= 0 || (sem.totalWeekNum > 0 && computedWeek > sem.totalWeekNum)) {
         currentWeek = 1;
         this.todayCourse = this.tomorrowCourse = [];
-      } else if (this.currentTime > termStartTime + ScheduleManager.semesters[ScheduleManager.defaultSemester].totalWeekNum * millisecondsPerWeek) {
-        currentWeek = 1;
-        this.todayCourse = this.tomorrowCourse =  [];
       } else {
-        currentWeek = Math.ceil((this.currentTime - termStartTime) / millisecondsPerWeek);
+        currentWeek = computedWeek;
 
-        // const todayStart: number = new Date(currentTime).setHours(0, 0, 0, 0);
         this.todayCourse = ScheduleManager.getDefaultClassByDay(currentWeek, currentTime.getDay())
-        // .filter(item => ScheduleSources.commonClassStamp[item.timeSpan[item.timeSpan.length - 1]][1] + todayStart > this.currentTime)
           .sort((a, b) => a.timeSpan[0] - b.timeSpan[0]);
 
-        this.tomorrowCourse = ScheduleManager.getDefaultClassByDay(currentWeek + (currentTime.getDay() === 6 ? 1 : 0), (currentTime.getDay() + 1) % 7)
+        this.tomorrowCourse = ScheduleManager.getDefaultClassByDay(currentWeek + (currentTime.getDay() === 0 ? 1 : 0), (currentTime.getDay() + 1) % 7)
           .sort((a, b) => a.timeSpan[0] - b.timeSpan[0]);
       }
 

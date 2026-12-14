@@ -10,6 +10,7 @@ import huaweiCloudVault from '../utils/HuaweiCloudVault'
 import canvasHistoryStore from '../utils/canvas/CanvasHistoryStore'
 import { CanvasSignInParams, isSignedCanvasStatus } from '../utils/canvas/CanvasModels'
 import { validateCanvasQrUrl } from '../utils/canvas/CanvasSessionCookie'
+import { computeWeekFromBeginTime, resolveTongjiCalendarWeek, TongjiCalendarStatus } from '../utils/tongji/TongjiCalendar'
 
 import * as ScheduleSources from '../constants/ScheduleSources'
 import SettingsData, { SettingId, toggleConfigOf } from '../constants/SettingsSources'
@@ -804,28 +805,36 @@ struct Index {
   refreshInfo() {
     console.log('test!!!')
     this.currentTime = new Date();
-    const termStartTime: number = ScheduleManager.semesters[ScheduleManager.defaultSemester].beginTime;
+    const sem = ScheduleManager.semesters[ScheduleManager.defaultSemester];
+    const termStartTime: number = sem.beginTime;
+    const totalWeeks: number = sem.totalWeekNum;
+    const computedWeek: number = computeWeekFromBeginTime(this.currentTime.getTime(), termStartTime);
     this.todayBeginTime = new Date(this.currentTime).setHours(0, 0, 0, 0);
-    if (this.currentTime.getTime() < termStartTime) {
+    if (computedWeek <= 0) {
       this.termState = 0;
       this.currentWeek = 1;
       this.todayCourse = [];
       this.tomorrowCourse = [];
-    } else if (this.currentTime.getTime() > termStartTime + ScheduleManager.semesters[ScheduleManager.defaultSemester].totalWeekNum * millisecondsPerWeek) {
+    } else if (totalWeeks > 0 && computedWeek > totalWeeks) {
       this.termState = 4;
       this.currentWeek = 1;
       this.todayCourse = [];
       this.tomorrowCourse = [];
     } else {
-      this.currentWeek = Math.ceil((this.currentTime.getTime() - termStartTime) / millisecondsPerWeek);
+      this.currentWeek = computedWeek;
       this.todayCourse = ScheduleManager.getDefaultClassByDay(this.currentWeek, this.currentTime.getDay(), true);
-      this.tomorrowCourse = ScheduleManager.getDefaultClassByDay(this.currentWeek + (this.currentTime.getDay() === 6 ? 1 : 0), (this.currentTime.getDay() + 1) % 7, true);
-      if (this.todayCourse.length === 0)
+      this.tomorrowCourse = ScheduleManager.getDefaultClassByDay(this.currentWeek + (this.currentTime.getDay() === 0 ? 1 : 0), (this.currentTime.getDay() + 1) % 7, true);
+      if (this.todayCourse.length === 0) {
         this.termState = 2;
-      else if (this.currentTime.getTime() > this.todayBeginTime + ScheduleSources.commonClassStamp[this.todayCourse[this.todayCourse.length - 1].timeSpan[this.todayCourse[this.todayCourse.length - 1].timeSpan.length - 1]][1])
-        this.termState = 3;
-      else
-        this.termState = 1;
+      } else {
+        const lastCourse = this.todayCourse[this.todayCourse.length - 1];
+        const lastPeriod = ScheduleSources.clampPeriodIndex(lastCourse.timeSpan[lastCourse.timeSpan.length - 1]);
+        if (this.currentTime.getTime() > this.todayBeginTime + ScheduleSources.commonClassStamp[lastPeriod][1]) {
+          this.termState = 3;
+        } else {
+          this.termState = 1;
+        }
+      }
     }
 
     examManager.readStoredExam();
@@ -859,17 +868,16 @@ struct Index {
    * 日历权限相关
    */
 
+  private currentTongjiCalendar(): TongjiCalendarStatus {
+    return resolveTongjiCalendarWeek(this.currentTime.getTime());
+  }
+
   private todayOverviewSubtitle(): string {
     const d = this.currentTime;
     const weekDays: string[] = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
     const datePart = `${d.getMonth() + 1}月${d.getDate()}日 ${weekDays[d.getDay()]}`;
-    if (this.termState >= 1 && this.termState <= 3) {
-      return `${datePart} · 第 ${this.currentWeek} 周`;
-    }
-    if (this.termState === 0) {
-      return `${datePart} · 假期中`;
-    }
-    return datePart;
+    const cal = this.currentTongjiCalendar();
+    return `${datePart} · ${cal.shortLabel}`;
   }
 
   private examDaysLeft(beginTs: number): number {
@@ -979,7 +987,7 @@ struct Index {
   }
 
   private bellPeriodIndices(): number[] {
-    return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   }
 
   private currentDayMs(): number {
@@ -1009,42 +1017,18 @@ struct Index {
     if (period <= 4) {
       return '上午';
     }
-    if (period <= 9) {
+    if (period <= 8) {
       return '下午';
     }
     return '晚上';
   }
 
   private semesterProgressPercent(): number {
-    if (ScheduleManager.semesters.length === 0) {
-      return 0;
-    }
-    const sem = ScheduleManager.semesters[Math.max(0, Math.min(ScheduleManager.defaultSemester, ScheduleManager.semesters.length - 1))];
-    const totalWeeks = Math.max(1, sem.totalWeekNum || 18);
-    if (this.termState === 0) {
-      return 0;
-    }
-    if (this.termState > 3) {
-      return 100;
-    }
-    return Math.max(0, Math.min(100, Math.round((this.currentWeek / totalWeeks) * 100)));
+    return this.currentTongjiCalendar().progressPercent;
   }
 
   private semesterProgressLabel(): string {
-    if (ScheduleManager.semesters.length === 0) {
-      return '尚未配置默认学期';
-    }
-    const sem = ScheduleManager.semesters[Math.max(0, Math.min(ScheduleManager.defaultSemester, ScheduleManager.semesters.length - 1))];
-    const totalWeeks = Math.max(1, sem.totalWeekNum || 18);
-    if (this.termState === 0) {
-      return `${sem.name} · 尚未开学`;
-    }
-    if (this.termState > 3) {
-      return `${sem.name} · 本学期已结束`;
-    }
-    const endTs = sem.beginTime + totalWeeks * millisecondsPerWeek;
-    const daysLeft = Math.max(0, Math.ceil((endTs - this.currentTime.getTime()) / (24 * 60 * 60 * 1000)));
-    return `${sem.name} · 第 ${this.currentWeek}/${totalWeeks} 周 · 距结课约 ${daysLeft} 天`;
+    return this.currentTongjiCalendar().detailLabel;
   }
 
   @Builder
@@ -1056,7 +1040,7 @@ struct Index {
             .fontSize(19)
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.normal_text'))
-          Text('12 节次 · 四平 / 嘉定校区通用')
+          Text('11 节次 · 45分钟/节 · 小课间5分 / 大课间25分')
             .fontSize(12)
             .fontColor($r('app.color.transparent_text'))
         }

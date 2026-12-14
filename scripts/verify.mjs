@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.27 version metadata are consistent', () => {
+test('Bundle name & V1.0.28 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.27');
-  assert.equal(appCfg.app.versionCode, 1000027);
+  assert.equal(appCfg.app.versionName, '1.0.28');
+  assert.equal(appCfg.app.versionCode, 1000028);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -199,9 +199,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_27..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_28..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25', 'v1_0_26', 'v1_0_27']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25', 'v1_0_26', 'v1_0_27', 'v1_0_28']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }
@@ -236,11 +236,12 @@ test('Encryption.ets exists and contains no hardcoded RSA placeholders', () => {
   assert.ok(content.includes('encryptText(') && content.includes('decryptText('));
 });
 
-test('ScheduleSources.ets defines Tongji 12 periods cleanly', () => {
+test('ScheduleSources.ets defines official Tongji 11 periods cleanly', () => {
   const src = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'constants', 'ScheduleSources.ets'), 'utf8');
-  assert.ok(src.includes('export const PERIOD_COUNT: number = 12;'));
-  assert.ok(src.includes("['08:00', '08:45']"));
-  assert.ok(src.includes("['20:50', '21:35']"));
+  assert.ok(src.includes('export const PERIOD_COUNT: number = 11;'));
+  assert.ok(src.includes("['08:00', '08:45'], ['08:50', '09:35']"));
+  assert.ok(src.includes("['13:30', '14:15'], ['14:20', '15:05']"));
+  assert.ok(src.includes("['18:30', '19:15'], ['19:20', '20:05'], ['20:10', '20:55']"));
 });
 
 console.log('\n=== 2. Core Protocol & Parser Behavioral Unit Tests ===');
@@ -291,7 +292,7 @@ function evalPureFunctions(tsRelPath, exportedNames) {
     const SubmitChannel = { Blackboard: 0, QQ: 1, Email: 2, Online: 3, Offline: 4 };
     const TodoType = { Todo: 0, Assignment: 1 };
     const DEFAULT_PRIORITY = 5;
-    const clampPeriodIndex = (p) => (p < 1 ? 1 : (p > 12 ? 12 : p));
+    const clampPeriodIndex = (p) => (p < 1 ? 1 : (p > 11 ? 11 : p));
   `;
   const factory = new Function(`${preamble}\n${code}\nreturn { CanvasSignStatus, ${exportedNames.join(', ')} };`);
   return factory();
@@ -389,7 +390,7 @@ test('TongjiScheduleParser handles weeks, weekdays, Sunday alignment, 12-period 
   }]);
   assert.equal(courses.length, 1);
   assert.equal(courses[0].dayOfWeek, 0);
-  assert.deepEqual(courses[0].timeSpan, [10, 11, 12]);
+  assert.deepEqual(courses[0].timeSpan, [10, 11]);
   assert.deepEqual(courses[0].weekOfTerm, [2, 4]);
   assert.equal(courses[0].location, '嘉定校区 济事楼417');
 
@@ -517,6 +518,47 @@ test('TongjiBusSchedule computes soonest Jiading departures, filters metro lines
   // 23:30 all lines ended today
   const late = busMod.computeNextBusDepartures(23 * 60 + 30, true, false, 'all');
   assert.ok(late.every(d => d.endedToday === true));
+});
+
+const calMod = evalPureFunctions('entry/src/main/ets/utils/tongji/TongjiCalendar.ets', [
+  'TONGJI_SEMESTERS', 'resolveTongjiCalendarWeek', 'computeWeekFromBeginTime'
+]);
+
+test('TongjiCalendar automatically identifies current Tongji teaching week, exam week, and vacations', () => {
+  assert.ok(calMod.TONGJI_SEMESTERS.length >= 8);
+
+  const w1 = calMod.resolveTongjiCalendarWeek(new Date(2026, 8, 14, 9, 0, 0).getTime());
+  assert.equal(w1.inSemester, true);
+  assert.equal(w1.semesterName, '2026-2027学年第一学期');
+  assert.equal(w1.currentWeek, 1);
+  assert.equal(w1.isExamWeek, false);
+
+  // 2026-12-14 (Monday) -> Week 14; 2026-12-20 (Sunday) -> still Week 14
+  const w14Mon = calMod.resolveTongjiCalendarWeek(new Date(2026, 11, 14, 23, 50, 0).getTime());
+  assert.equal(w14Mon.currentWeek, 14);
+  assert.equal(w14Mon.shortLabel, '第 14 周');
+  assert.equal(calMod.computeWeekFromBeginTime(new Date(2026, 11, 14, 23, 50, 0).getTime(), w14Mon.sundayBeginTime), 14);
+
+  const w14Sun = calMod.resolveTongjiCalendarWeek(new Date(2026, 11, 20, 20, 0, 0).getTime());
+  assert.equal(w14Sun.currentWeek, 14);
+
+  // 2027-01-05 (Tuesday) -> Week 17 exam week
+  const examW = calMod.resolveTongjiCalendarWeek(new Date(2027, 0, 5, 10, 0, 0).getTime());
+  assert.equal(examW.currentWeek, 17);
+  assert.equal(examW.isExamWeek, true);
+  assert.equal(examW.shortLabel, '第 17 周 · 考试周');
+
+  // 2027-02-01 -> Winter break, 21 days until 2027-02-22
+  const winter = calMod.resolveTongjiCalendarWeek(new Date(2027, 1, 1, 12, 0, 0).getTime());
+  assert.equal(winter.inSemester, false);
+  assert.equal(winter.vacationName, '寒假');
+  assert.equal(winter.daysRemaining, 21);
+
+  // 2027-02-22 -> 2026-2027 Semester 2 Week 1
+  const sem2 = calMod.resolveTongjiCalendarWeek(new Date(2027, 1, 22, 8, 0, 0).getTime());
+  assert.equal(sem2.inSemester, true);
+  assert.equal(sem2.semesterName, '2026-2027学年第二学期');
+  assert.equal(sem2.currentWeek, 1);
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed.`);

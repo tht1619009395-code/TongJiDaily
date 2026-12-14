@@ -15,6 +15,7 @@ import {
   TongjiRawExamItem,
   toSundayWeekStart
 } from '../utils/tongji/TongjiScheduleParser';
+import { resolveTongjiCalendarWeek } from '../utils/tongji/TongjiCalendar';
 
 const TONGJI_ONE_HOME_URL: string = 'https://1.tongji.edu.cn/';
 
@@ -411,8 +412,8 @@ const TONGJI_SCHEDULE_EXTRACT_JS: string = `
                     if (lines.length === 0) continue;
                     const wm = blocks[b].match(/[0-9,~\\-、]+[（(]?[单双]?[)）]?周/);
                     const pm = blocks[b].match(/(\\d{1,2})\\s*[\\-~]\\s*(\\d{1,2})\\s*节/);
-                    const startP = pm ? Number(pm[1]) : Math.min(12, r + 1);
-                    const endP = pm ? Number(pm[2]) : Math.min(12, r + rs);
+                    const startP = pm ? Number(pm[1]) : Math.min(11, r + 1);
+                    const endP = pm ? Number(pm[2]) : Math.min(11, r + rs);
                     out.courses.push({
                       courseName: lines[0],
                       courseCode: 'DOM_G_' + r + '_' + colIdx + '_' + b,
@@ -831,13 +832,14 @@ struct TongjiGetSchedulePage {
         this.toast('暂未检测到课程表，请在同济 1 系统内打开「我的课表」页面后再点提取');
         return;
       }
+      const calFallback = resolveTongjiCalendarWeek(Date.now());
       this.parsedCourses = courses;
       this.semesterName = (payload.semesterName && payload.semesterName !== '')
         ? payload.semesterName
-        : `同济学期(${new Date().getFullYear()})`;
+        : calFallback.semesterName;
       this.startTime = payload.startTimeMs && payload.startTimeMs > 0
         ? toSundayWeekStart(payload.startTimeMs)
-        : toSundayWeekStart(Date.now());
+        : calFallback.sundayBeginTime;
       this.semesters = ScheduleManager.semesters;
       this.showSelectTerm = true;
     } catch (_e) {

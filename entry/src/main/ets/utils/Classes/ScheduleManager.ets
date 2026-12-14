@@ -3,6 +3,7 @@
 import * as ScheduleStorage from '../ScheduleStorage';
 import { classAttribute, COVER_MODE, semesterAttribute } from '../../constants/ScheduleSources';
 import { colorSet, colorSetLen, extractCredits, getRandomInt } from '../tools';
+import { resolveTongjiCalendarWeek } from '../tongji/TongjiCalendar';
 
 function areNumberArraysEqual(a: number[], b: number[]): boolean {
   if (a.length !== b.length) return false;
@@ -63,9 +64,21 @@ class ScheduleManager {
     // 读取所有学期的信息
     this.semesters = ScheduleStorage.getSemesters();
     this.setDefaultSemester(this.displaySemester = ScheduleStorage.getDefaultSemester()); // 默认第一个是课表
-    if (this.semesters.length === 0) { // 如果是第一次使用
+    if (this.semesters.length === 0) { // 如果是第一次使用，按同济官方校历初始化当前学期与周次
       const currentTime = new Date();
-      this.newSemester('默认', '初始自动生成', new Date(new Date(currentTime).setDate(currentTime.getDate() - currentTime.getDay())).setHours(0, 0, 0, 0), currentTime.getTime());
+      const cal = resolveTongjiCalendarWeek(currentTime.getTime());
+      this.newSemester(cal.semesterName, '同济校历自动生成', cal.sundayBeginTime, currentTime.getTime(), cal.totalWeeks);
+    } else if (this.semesters.length === 1 &&
+      this.semesters[0].name === '默认' &&
+      this.semesters[0].source === '初始自动生成' &&
+      this.semesters[0].totalWeekNum === 0) {
+      // 自动升级旧版占位学期至同济官方校历，立即识别当前教学周
+      const cal = resolveTongjiCalendarWeek(Date.now());
+      this.semesters[0].name = cal.semesterName;
+      this.semesters[0].source = '同济校历自动生成';
+      this.semesters[0].beginTime = cal.sundayBeginTime;
+      this.semesters[0].totalWeekNum = cal.totalWeeks;
+      ScheduleStorage.setSemesters(this.semesters);
     }
     this.rebuildDisplayIndex(ScheduleStorage.getCourses(this.semesters[this.displaySemester].createTime));
   }

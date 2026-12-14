@@ -1,6 +1,7 @@
 
 import { PopoverDialog, Popup } from '@kit.ArkUI';
 import * as ScheduleSources from '../constants/ScheduleSources';
+import { computeWeekFromBeginTime } from '../utils/tongji/TongjiCalendar';
 import { classAttribute, semesterAttribute, exportSemester, exportedData } from '../constants/ScheduleSources';
 import ScheduleManager, { areClassAttributesEqual } from '../utils/Classes/ScheduleManager';
 import * as ScheduleStorage from '../utils/ScheduleStorage';
@@ -886,15 +887,17 @@ struct Schedule {
     const currentTime = new Date();
     this.displayTerm = ScheduleManager.displaySemester;
     this.semesters = ScheduleManager.semesters;
-    const termStartTime: number = this.semesters[this.displayTerm].beginTime;
-    if (currentTime.getTime() < termStartTime || currentTime.getTime() > termStartTime + this.semesters[this.displayTerm].totalWeekNum * millisecondsPerWeek) {
+    const sem = this.semesters[this.displayTerm];
+    const termStartTime: number = sem.beginTime;
+    const computedWeek = computeWeekFromBeginTime(currentTime.getTime(), termStartTime);
+    if (computedWeek <= 0 || (sem.totalWeekNum > 0 && computedWeek > sem.totalWeekNum)) {
       this.currentWeek = this.weekDisplayed = 1;
       this.currentWeekStart = this.weekStart = termStartTime;
     } else {
-      this.currentWeek = this.weekDisplayed = Math.ceil((currentTime.getTime() - termStartTime) / millisecondsPerWeek);
-      this.currentWeekStart = this.weekStart = new Date(new Date(currentTime).setDate(currentTime.getDate() - currentTime.getDay())).setHours(0, 0, 0, 0);
+      this.currentWeek = this.weekDisplayed = computedWeek;
+      this.currentWeekStart = this.weekStart = termStartTime + (computedWeek - 1) * millisecondsPerWeek;
     }
-    this.displayName = this.semesters[this.displayTerm].name;
+    this.displayName = sem.name;
   }
 
   /**
@@ -966,7 +969,7 @@ struct Schedule {
                   Text($r('app.string.morning'))
                     .fontWeight(FontWeight.Bold)
                     .fontSize(14)
-                    .layoutWeight(5)
+                    .layoutWeight(4)
                     .width('100%')
                     .textAlign(TextAlign.Center)
                     .border({
@@ -977,7 +980,7 @@ struct Schedule {
                   Text($r('app.string.afternoon'))
                     .fontWeight(FontWeight.Bold)
                     .fontSize(14)
-                    .layoutWeight(5)
+                    .layoutWeight(4)
                     .width('100%')
                     .textAlign(TextAlign.Center)
                     .border({
@@ -998,7 +1001,7 @@ struct Schedule {
                 }
                 .layoutWeight(1)
 
-                // 同济大学 12 节课
+                // 同济大学现行 11 节课
                 Column() {
                   Column() {
                     Text(ScheduleSources.commonClassTime[1][0])
@@ -1060,7 +1063,7 @@ struct Schedule {
               }
             }
             .rowStart(0)
-            .rowEnd(12)
+            .rowEnd(10)
             .columnStart(0)
             .columnEnd(0)
             .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
@@ -1174,7 +1177,7 @@ struct Schedule {
           }
           // .id('schedule_grid')
           .columnsTemplate('1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr') // 8 列
-          .rowsTemplate('1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr') // 同济 12 行
+          .rowsTemplate('1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr') // 同济现行 11 行
           .height(this.gridHeight)
           .bindPopup(this.showPinchHint, {
             builder: this.pinchHintPopup(),

@@ -207,7 +207,7 @@ struct About {
             if (this.shareController === undefined) {
               const shareData = new systemShare.SharedData({
                 utd: uniformTypeDescriptor.UniformDataType.TEXT,
-                content: '推荐面向同济大学师生的「济事通」HarmonyOS 客户端！支持同济工作台、12 节次课表、Canvas 课堂批量签到与华为云凭据同步，开源免费无广告。',
+                content: '推荐面向同济大学师生的「济事通」HarmonyOS 客户端！支持同济工作台、11 节次课表、Canvas 课堂批量签到与华为云凭据同步，开源免费无广告。',
                 title: '济事通 for HarmonyOS NEXT',
                 thumbnail: this.iconThumbnail,
                 description: '同济大学非官方开源 HarmonyOS 客户端。'
