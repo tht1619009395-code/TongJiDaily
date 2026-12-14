@@ -46,8 +46,8 @@ export interface CanvasRawTodoItem {
 }
 
 const COURSE_PALETTE: string[] = [
-  '#80B7D3E8', '#80A8D8B9', '#80F2C6A0', '#80D4B5E8',
-  '#80F2B5C4', '#80A8D5D8', '#80E6D29A', '#80B8C7F0'
+  '#60A5FA', '#34D399', '#FBBF24', '#C084FC',
+  '#F472B6', '#2DD4BF', '#FB923C', '#818CF8'
 ];
 
 /**

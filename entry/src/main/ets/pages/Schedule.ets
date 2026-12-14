@@ -907,6 +907,43 @@ struct Schedule {
     this.allCourseGroups = buildSemesterCourseOverview(allCourses, this.currentWeek, this.weekDisplayed);
   }
 
+  private extractCourseRgb(rawColor: string): string {
+    const clean = (rawColor || '').trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{8}$/.test(clean)) {
+      return clean.slice(2).toUpperCase();
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+      return clean.toUpperCase();
+    }
+    if (/^[0-9a-fA-F]{4}$/.test(clean)) {
+      const r = clean[1];
+      const g = clean[2];
+      const b = clean[3];
+      return `${r}${r}${g}${g}${b}${b}`.toUpperCase();
+    }
+    if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+      const r = clean[0];
+      const g = clean[1];
+      const b = clean[2];
+      return `${r}${r}${g}${g}${b}${b}`.toUpperCase();
+    }
+    return '60A5FA';
+  }
+
+  private courseTileBg(rawColor: string): string {
+    const rgb = this.extractCourseRgb(rawColor);
+    return BackgroundImage.darkMode ? `#42${rgb}` : `#D9${rgb}`;
+  }
+
+  private courseTileBorder(rawColor: string): string {
+    const rgb = this.extractCourseRgb(rawColor);
+    return BackgroundImage.darkMode ? `#99${rgb}` : `#66${rgb}`;
+  }
+
+  private courseSolidAccent(rawColor: string): string {
+    return `#FF${this.extractCourseRgb(rawColor)}`;
+  }
+
   private overviewTotalCredits(): string {
     let total = 0;
     for (let i = 0; i < this.allCourseGroups.length; i++) {
@@ -1159,8 +1196,7 @@ struct Schedule {
                     .width(4)
                     .height(20)
                     .borderRadius(2)
-                    .backgroundColor(group.color)
-                    .brightness(BackgroundImage.darkMode ? 0.9 : 1.0)
+                    .backgroundColor(this.courseSolidAccent(group.color))
 
                   Text(group.name)
                     .fontSize(15.5)
@@ -1513,24 +1549,29 @@ struct Schedule {
             } else {
               ForEach(this.thisWeekSchedule, (lesson: ScheduleSources.classAttribute) => {
                 GridItem({ style: GridItemStyle.PLAIN }) {
-                  Column() {
+                  Column({ space: 2 }) {
                     Text(lesson.name)
-                      .fontColor('#000000')
+                      .fontColor(BackgroundImage.darkMode ? '#F8FAFC' : '#0F172A')
                       .fontWeight(FontWeight.Bold)
-                      .fontSize(13)
+                      .fontSize(12.5)
+                      .textAlign(TextAlign.Center)
                       .maxLines(Math.floor(this.maxLinesH * lesson.timeSpan.length))
                       .textOverflow({
                         overflow: (Math.floor(this.maxLinesH * lesson.timeSpan.length) === 1 ? TextOverflow.MARQUEE : TextOverflow.Ellipsis)
                       })
 
                     Text(lesson.location + '\n' + lesson.teacher)
-                      .fontColor('#000000')
-                      .fontSize(9)
+                      .fontColor(BackgroundImage.darkMode ? '#DCE6F5' : '#334155')
+                      .fontSize(9.5)
                       .textAlign(TextAlign.Center)
+                      .maxLines(4)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
                   }
                   .width('100%')
                   .height('100%')
+                  .padding({ left: 3, right: 3, top: 3, bottom: 3 })
                   .justifyContent(FlexAlign.Center)
+                  .alignItems(HorizontalAlign.Center)
                 }
                 .clip(true)
                 .onClick(() => {
@@ -1575,13 +1616,12 @@ struct Schedule {
                 .rowEnd(lesson.timeSpan[lesson.timeSpan.length - 1] - 1)
                 .columnStart(lesson.dayOfWeek + 1)
                 .columnEnd(lesson.dayOfWeek + 1)
-                .padding(2)
-                .borderRadius(6)
-                .backgroundColor(lesson.color)
-                .brightness(BackgroundImage.darkMode ? 0.86 : 1.0)
+                .margin(1.5)
+                .borderRadius(8)
+                .backgroundColor(this.courseTileBg(lesson.color))
                 .border({
-                  width: 0.6,
-                  color: $r('app.color.grid_border')
+                  width: BackgroundImage.darkMode ? 0.9 : 0.6,
+                  color: this.courseTileBorder(lesson.color)
                 });
               });
             }
@@ -1745,12 +1785,12 @@ struct Schedule {
         Badge({ count: this.conflictSchedule.length, style: { badgeSize: 15, badgeColor: /*'#FA2A2D'*/$r('sys.color.ohos_id_color_badge_red') } }) {
           Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
             Image(this.conflictSchedule.length === 0 ? $r('app.media.pile') : $r('app.media.pile_fill'))
-              .height(22)
-              .width(22)
+              .height(20)
+              .width(20)
               .draggable(false)
           }
-          .height(40)
-          .width(40)
+          .height(36)
+          .width(36)
           .onClick(() => {
             this.showConflictClass = true;
           })
@@ -1765,17 +1805,17 @@ struct Schedule {
             mode: SheetMode.OVERLAY
           })
         }
-        .height(40)
-        .width(40)
+        .height(36)
+        .width(36)
 
         Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
           Image($r('app.media.list_square_bill'))
-            .height(21)
-            .width(21)
+            .height(19)
+            .width(19)
             .draggable(false)
         }
-        .width(40)
-        .height(40)
+        .width(36)
+        .height(36)
         .onClick(() => {
           this.refreshAllCoursesOverview();
           this.showAllCourses = true;
@@ -1792,11 +1832,11 @@ struct Schedule {
 
         Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
           Image($r('app.media.calendar'))
-            .height(22)
+            .height(20)
             .draggable(false)
         }
-        .width(40)
-        .height(40)
+        .width(36)
+        .height(36)
         .onClick(() => {
           this.showSemesters = true;
         })
@@ -1813,11 +1853,11 @@ struct Schedule {
 
         Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
           Image($r('app.media.get'))
-            .height(22)
+            .height(20)
             .draggable(false)
         }
-        .width(40)
-        .height(40)
+        .width(36)
+        .height(36)
         .bindMenu(this.editMenu());
       }
       .padding({ left: 12, right: 12, top: 3 })
