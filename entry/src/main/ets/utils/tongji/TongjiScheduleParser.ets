@@ -196,7 +196,8 @@ function pad2(n: number): string {
  * 把日期与起止时间统一格式化为 ExamManager 要求的 `"YYYY-MM-DD HH:mm~HH:mm"`。
  */
 export function formatExamRangeString(examDate: string, startTime: string, endTime: string): string {
-  const dateMatch = /(\d{4})[\-\/.](\d{1,2})[\-\/.](\d{1,2})/.exec(examDate);
+  const normalizedDate = examDate.replace(/年/g, '-').replace(/月/g, '-').replace(/日/g, ' ');
+  const dateMatch = /(\d{4})[\-\/.](\d{1,2})[\-\/.](\d{1,2})/.exec(normalizedDate);
   if (dateMatch === null) {
     return '';
   }
@@ -204,8 +205,22 @@ export function formatExamRangeString(examDate: string, startTime: string, endTi
   const mm = pad2(Number(dateMatch[2]));
   const dd = pad2(Number(dateMatch[3]));
 
-  const startMatch = /(\d{1,2}):(\d{2})/.exec(startTime);
-  const endMatch = /(\d{1,2}):(\d{2})/.exec(endTime);
+  let resolvedStart = startTime;
+  let resolvedEnd = endTime;
+  if (resolvedStart.trim() === '' || resolvedEnd.trim() === '') {
+    const inlineRange = /(\d{1,2}:\d{2})\s*[~\-–—至]\s*(\d{1,2}:\d{2})/.exec(normalizedDate);
+    if (inlineRange !== null) {
+      if (resolvedStart.trim() === '') {
+        resolvedStart = inlineRange[1];
+      }
+      if (resolvedEnd.trim() === '') {
+        resolvedEnd = inlineRange[2];
+      }
+    }
+  }
+
+  const startMatch = /(\d{1,2}):(\d{2})/.exec(resolvedStart);
+  const endMatch = /(\d{1,2}):(\d{2})/.exec(resolvedEnd);
   const sh = startMatch !== null ? pad2(Number(startMatch[1])) : '08';
   const sm = startMatch !== null ? startMatch[2] : '00';
   const eh = endMatch !== null ? pad2(Number(endMatch[1])) : '10';

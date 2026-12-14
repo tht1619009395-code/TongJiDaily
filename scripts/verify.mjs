@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.20 version metadata are consistent', () => {
+test('Bundle name & V1.0.21 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.20');
-  assert.equal(appCfg.app.versionCode, 1000020);
+  assert.equal(appCfg.app.versionName, '1.0.21');
+  assert.equal(appCfg.app.versionCode, 1000021);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -113,6 +113,13 @@ test('Bundle name & V1.0.20 version metadata are consistent', () => {
 
   const backdropSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'view', 'NavWallpaperBackdrop.ets'), 'utf8');
   assert.ok(backdropSrc.includes('BackgroundImage.displayPic') && backdropSrc.includes('.syncLoad('), 'NavWallpaperBackdrop must use pre-decoded displayPic with syncLoad');
+
+  const schedSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'Schedule.ets'), 'utf8');
+  const examSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'ExamDetail.ets'), 'utf8');
+  assert.ok(!schedSrc.includes('1.tongji.edu.cn/myCourses') && !examSrc.includes('1.tongji.edu.cn/myExams'), 'Online import must open https://1.tongji.edu.cn/ root portal instead of permission-blocked deep links');
+
+  const getSchedSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'GetSchedule.ets'), 'utf8');
+  assert.ok(getSchedSrc.includes('onExtractResult') && getSchedSrc.includes('findStudentTimetab') && getSchedSrc.includes('TONGJI_NETWORK_HOOK_JS'), 'GetSchedule.ets must use JS callback bridge, real Tongji 1-system API, and passive network hook');
 });
 
 test('All router_map.json targets exist and export their buildFunction', () => {
@@ -181,9 +188,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_20..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_21..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }

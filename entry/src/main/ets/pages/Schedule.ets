@@ -367,7 +367,7 @@ struct Schedule {
       MenuItem({ content: $r('app.string.online_schedule'), startIcon: $r('app.media.cloud_download')})
         .onClick(() => {
           this.pathStack.pushPath({ name: "GetSchedule",
-            param: [$r('app.string.online_schedule'), 'https://1.tongji.edu.cn/myCourses'],
+            param: [$r('app.string.online_schedule'), 'https://1.tongji.edu.cn/', 'schedule'],
             onPop: (popInfo: PopInfo) => {
               if (typeof popInfo.result === 'number' && popInfo.result < ScheduleManager.semesters.length) {
                 ScheduleManager.switchTempSemester(popInfo.result);

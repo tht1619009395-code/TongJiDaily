@@ -253,3 +253,15 @@
 - **锁定精修最佳晶莹通透参数并简化「个性化外观」UI** (`BgImageManager.ets`、`ThemeSetting.ets`、`Help.ets`):
   - 移除冗余的 4 档预设按钮与多组滑块，直接锁定最佳观感组合：**卡片通透度 30%（`0.70` 晶莹玻璃底色） / 无模糊 / 基础亮度 87% / 深色模式自动降亮**，并以简洁的参数胶囊展示。
   - 取消子页面标题栏的 GPU 实时模糊（彻底消除顶部暗蓝/灰紫横条与切页渲染开销），改为与卡片高度统一的清透玻璃标题栏（浅色 `#B8FFFFFF` / 深色 `#C20E192B`）与 `0.85vp` 晶莹高光玻璃边框。
+
+---
+
+## V1.0.21 — 修复课表/考试在线导入「没有权限」+ 重构同济 1 系统三层网页提取引擎
+
+- **修复同济 1 系统「没有权限」报错** (`Schedule.ets`、`ExamDetail.ets`、`GetSchedule.ets`):
+  - 移除直连无效深度路由 `1.tongji.edu.cn/myCourses` 与 `/myExams`，统一跳转同济 1 系统正式入口 `https://1.tongji.edu.cn/`，并显式传递导入模式（`schedule` / `exam`）。
+  - 为 `GetSchedule.ets` 补齐 `databaseAccess`、`fileAccess`、`MixedMode.All` 与 `onWindowNew` 新窗口站内承接，支持在同济 1 系统内自由切换至「我的课表」「我的考试」页面。
+- **三层网页提取引擎 + 真实异步回调桥接** (`GetSchedule.ets`、`TongjiScheduleParser.ets`):
+  - 通过 `javaScriptProxy` (`infoProvider.onExtractResult`) 替代无法等待 Promise 的 `runJavaScript` 返回值，彻底解决异步抓取返回空对象的问题。
+  - 层 1：无侵入式 XHR/Fetch 响应被动观测（进入课表/考试页时自动缓存真实 JSON）；层 2：自动携带 `sessionStorage` Token 与 `currentTermCalendar` 调取同济 1 系统真实 `findStudentTimetab` 与考试接口；层 3：兼容 ElementUI 分离表头 `.el-table`、`rowspan` 合并行周课表网格及课程列表的智能 DOM 提取。
+  - 增强 `formatExamRangeString` 对中文日期（`YYYY年MM月DD日`）及日期时间合并字段的解析能力。
