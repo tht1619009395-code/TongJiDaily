@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.16 version metadata are consistent', () => {
+test('Bundle name & V1.0.17 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.16');
-  assert.equal(appCfg.app.versionCode, 1000016);
+  assert.equal(appCfg.app.versionName, '1.0.17');
+  assert.equal(appCfg.app.versionCode, 1000017);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -105,7 +105,7 @@ test('Bundle name & V1.0.16 version metadata are consistent', () => {
   assert.ok(themeSrc.includes('沉浸光感强度') && themeSrc.includes('鸿蒙原生粒子特效'), 'ThemeSetting must include immersion levels and native particle toggle');
 
   const atmoSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'view', 'ImmersiveAtmosphere.ets'), 'utf8');
-  assert.ok(atmoSrc.includes('Particle(') && atmoSrc.includes('ParticleType.POINT'), 'Native HarmonyOS Particle component must be used');
+  assert.ok(atmoSrc.includes('Particle(') && atmoSrc.includes('ParticleType.IMAGE') && atmoSrc.includes('expandSafeArea'), 'Native HarmonyOS starlight Particle must use IMAGE and expandSafeArea');
 });
 
 test('All router_map.json targets exist and export their buildFunction', () => {
@@ -174,9 +174,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_16..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_17..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }

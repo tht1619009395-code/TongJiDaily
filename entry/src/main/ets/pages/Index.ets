@@ -1709,6 +1709,14 @@ struct Index {
           .autoResize(true)
           .opacity(BackgroundImage.effectiveBrightness)
 
+      // 鸿蒙原生沉浸光感与星光微粒底层（延伸至状态栏顶部且位于主内容卡片之后，无缝衔接状态栏、不遮挡卡片）
+      ImmersiveAtmosphere({
+        level: BackgroundImage.immersionLevel,
+        particleEnabled: BackgroundImage.particleEnabled,
+        isDark: BackgroundImage.darkMode,
+        previewMode: false
+      })
+
       HdsNavigation(this.pageInfo) {
         HdsTabs({ controller: this.tabsController }) {
           /**
@@ -1718,7 +1726,7 @@ struct Index {
             this.pageStart()
           }
           .padding({ left: 7, right: 7 })
-          .backgroundColor(BackgroundImage.showImage ? undefined : $r('app.color.normal_background'))
+          .backgroundColor(Color.Transparent)
           .tabBar(this.tabBuilder($r('app.string.page_start'), 0, $r('app.media.tab0_selected'), $r('app.media.tab0_unselected')))
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
           .clip(false) // 放行列表越界绘制，使其能穿到外层标题栏下方
@@ -1730,7 +1738,7 @@ struct Index {
             this.pageFunction()
           }
           .padding({ left: 7, right: 7 })
-          .backgroundColor(BackgroundImage.showImage ? undefined : $r('app.color.normal_background'))
+          .backgroundColor(Color.Transparent)
           .tabBar(this.tabBuilder($r('app.string.page_function'), 1, $r('app.media.tab1_selected'), $r('app.media.tab1_unselected')))
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
           .clip(false) // 放行列表越界绘制，使其能穿到外层标题栏下方
@@ -1742,7 +1750,7 @@ struct Index {
             this.pageSettings()
           }
           .padding({ left: 7, right: 7 })
-          .backgroundColor(BackgroundImage.showImage ? undefined : $r('app.color.normal_background'))
+          .backgroundColor(Color.Transparent)
           .tabBar(this.tabBuilder($r('app.string.page_settings'), 2, $r('app.media.tab2_selected'),
             $r('app.media.tab2_unselected')))
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
@@ -1830,6 +1838,7 @@ struct Index {
         }
       })
       .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.TOP])
+      .backgroundColor(Color.Transparent)
       .mode(this.adaptSplit)
       .onNavigationModeChange((mode: NavigationMode) => {
         this.isSplit = mode;
@@ -1844,14 +1853,6 @@ struct Index {
           .autoResize(true)
           .opacity((1 - BackgroundImage.opacityLevel) * BackgroundImage.effectiveBrightness)
           .hitTestBehavior(HitTestMode.None)
-
-      // 鸿蒙原生沉浸光感环境光 + GPU 粒子特效层（非阻塞点击）
-      ImmersiveAtmosphere({
-        level: BackgroundImage.immersionLevel,
-        particleEnabled: BackgroundImage.particleEnabled,
-        isDark: BackgroundImage.darkMode,
-        previewMode: false
-      })
     }
     .height('100%')
     .width('100%')

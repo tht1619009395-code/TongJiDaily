@@ -208,3 +208,13 @@
 - **沉浸光感三档调节 + 鸿蒙原生粒子特效** (`entry/src/main/ets/view/ImmersiveAtmosphere.ets`、`entry/src/main/ets/pages/Index.ets`):
   - 新增「沉浸光感强度」**强 / 均衡 / 弱** 三档，同步联动 HarmonyOS 原生 `hdsMaterial.MaterialType.IMMERSIVE`（`EXQUISITE` / `GENTLE` / `SMOOTH`）与双层同济蓝径向环境光晕。
   - 新增基于 ArkUI 原生 **`Particle`** 组件的 GPU 光点粒子特效（支持独立开关），发射率、粒径与透明度随沉浸光感三档实时联动。
+
+---
+
+## V1.0.17 — 修复顶部状态栏分割线与蓝色圆点遮挡问题
+
+- **状态栏零接缝沉浸融合** (`entry/src/main/ets/view/ImmersiveAtmosphere.ets`、`entry/src/main/ets/pages/Index.ets`):
+  - 为 `ImmersiveAtmosphere` 及其顶部柔光层补齐 `expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])` 并移除截断安全区的 `.clip(true)`，使顶部同济蓝光感从状态栏顶端无缝过渡至正文，彻底消除状态栏下方水平分割线。
+  - 将 `ImmersiveAtmosphere` 下沉至 `HdsNavigation` 之后，并将 `TabContent` 与 `HdsNavigation` 背景设为透明，避免卡片发灰泛蓝或被前景元素遮挡。
+- **消除蓝色大圆点，升级为细腻星光微粒** (`particle_star.png`、`ImmersiveAtmosphere.ets`):
+  - 移除导致粒子越变越大的 `scale.updater: ParticleUpdater.RANDOM` 与硬边蓝色 `ParticleType.POINT`，改用自定义柔光冰白四芒星 `particle_star.png`（`ParticleType.IMAGE` + 固定细腻尺寸），仅在顶部背景光感区微光闪烁。

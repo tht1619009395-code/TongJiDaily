@@ -1,8 +1,9 @@
 import { IMMERSION_STRONG, IMMERSION_WEAK } from '../utils/BgImageManager';
 
 /**
- * 沉浸光感环境光 + 鸿蒙原生 Particle 粒子特效层
- * 强 / 均衡 / 弱三档联动环境光晕与原生 GPU 粒子密度、透明度及半径
+ * 沉浸光感环境光 + 鸿蒙原生 Particle 细腻星光微粒层
+ * - 全屏延伸至状态栏与导航条安全区（expandSafeArea TOP/BOTTOM），彻底消除顶部状态栏分割线
+ * - 位于主内容层之后（绝不遮挡正文与卡片），使用柔光四芒星 PNG 替代硬边蓝色圆点
  */
 @Component
 export struct ImmersiveAtmosphere {
@@ -13,22 +14,22 @@ export struct ImmersiveAtmosphere {
 
   private primaryGlowOpacity(): number {
     if (this.level === IMMERSION_STRONG) {
-      return this.isDark ? 0.56 : 0.34;
+      return this.isDark ? 0.52 : 0.24;
     }
     if (this.level === IMMERSION_WEAK) {
-      return this.isDark ? 0.16 : 0.10;
+      return this.isDark ? 0.14 : 0.07;
     }
-    return this.isDark ? 0.34 : 0.20;
+    return this.isDark ? 0.30 : 0.14;
   }
 
   private secondaryGlowOpacity(): number {
     if (this.level === IMMERSION_STRONG) {
-      return this.isDark ? 0.44 : 0.24;
+      return this.isDark ? 0.38 : 0.18;
     }
     if (this.level === IMMERSION_WEAK) {
-      return this.isDark ? 0.10 : 0.06;
+      return this.isDark ? 0.09 : 0.04;
     }
-    return this.isDark ? 0.24 : 0.14;
+    return this.isDark ? 0.22 : 0.10;
   }
 
   private topGradientHeight(): string {
@@ -36,7 +37,7 @@ export struct ImmersiveAtmosphere {
       return '100%';
     }
     if (this.level === IMMERSION_STRONG) {
-      return '44%';
+      return '42%';
     }
     if (this.level === IMMERSION_WEAK) {
       return '26%';
@@ -45,29 +46,26 @@ export struct ImmersiveAtmosphere {
   }
 
   @Builder
-  private renderParticles(emitRate: number, radius: number, maxAlpha: number) {
+  private renderStarlightParticles(emitRate: number, starSize: number, maxAlpha: number) {
     Particle({
       particles: [
         {
           emitter: {
             particle: {
-              type: ParticleType.POINT,
+              type: ParticleType.IMAGE,
               config: {
-                radius: radius
+                src: $r('app.media.particle_star'),
+                size: [starSize, starSize],
+                objectFit: ImageFit.Contain
               },
               count: -1,
-              lifetime: 5200,
-              lifetimeRange: 1800
+              lifetime: 4600,
+              lifetimeRange: 1400
             },
             emitRate: emitRate,
             position: [0, 0],
-            size: ['100%', '100%'],
+            size: ['100%', this.previewMode ? '100%' : '30%'],
             shape: ParticleEmitterShape.RECTANGLE
-          },
-          color: {
-            range: this.isDark
-              ? ['#60A5FA', '#E0F2FE']
-              : ['#2078F0', '#93C5FD']
           },
           opacity: {
             range: [0.0, maxAlpha],
@@ -78,96 +76,94 @@ export struct ImmersiveAtmosphere {
                   from: 0.0,
                   to: maxAlpha,
                   startMillis: 0,
-                  endMillis: 1400,
+                  endMillis: 1300,
                   curve: Curve.EaseIn
                 },
                 {
                   from: maxAlpha,
                   to: 0.0,
-                  startMillis: 3400,
-                  endMillis: 5200,
+                  startMillis: 2900,
+                  endMillis: 4600,
                   curve: Curve.EaseOut
                 }
               ]
             }
           },
           scale: {
-            range: [0.45, 1.35],
-            updater: {
-              type: ParticleUpdater.RANDOM,
-              config: [0.4, 1.45]
-            }
+            range: [0.55, 1.05]
           },
           velocity: {
-            speed: [8, 26],
-            angle: [-112, -68]
+            speed: [4, 14],
+            angle: [-105, -75]
           }
         }
       ]
     })
       .width('100%')
       .height('100%')
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
       .hitTestBehavior(HitTestMode.None)
   }
 
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
-      // 1. 顶部主沉浸光感柔光层（同济蓝径向漫反射）
+      // 1. 顶部无缝延伸至状态栏的同济蓝柔光层
       Column()
         .width('100%')
         .height(this.topGradientHeight())
-        .radialGradient({
-          center: ['20%', '0%'],
-          radius: this.previewMode ? '95%' : '82%',
+        .linearGradient({
+          angle: 180,
           colors: this.isDark
-            ? [['#2F84FF', 0.0], ['#0B4EA2', 0.45], ['#000B4EA2', 1.0]]
-            : [['#3B8BFF', 0.0], ['#93C5FD', 0.48], ['#00EFF4FB', 1.0]]
+            ? [['#2563EB', 0.0], ['#0B4EA2', 0.36], ['#000B4EA2', 1.0]]
+            : [['#3B8BFF', 0.0], ['#93C5FD', 0.38], ['#00EFF4FB', 1.0]]
         })
         .opacity(this.primaryGlowOpacity())
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP])
         .animation({ duration: 320, curve: Curve.EaseOut })
         .hitTestBehavior(HitTestMode.None)
 
-      // 2. 右上角副光晕层（形成柔和双光感层次）
+      // 2. 右上角微光渐变层（增加光感纵深，无硬边界）
       Column()
         .width('100%')
         .height(this.topGradientHeight())
         .radialGradient({
-          center: ['86%', '8%'],
-          radius: this.previewMode ? '85%' : '68%',
+          center: ['84%', '6%'],
+          radius: this.previewMode ? '90%' : '76%',
           colors: this.isDark
             ? [['#38BDF8', 0.0], ['#1D4ED8', 0.45], ['#001D4ED8', 1.0]]
-            : [['#60A5FA', 0.0], ['#BFDBFE', 0.50], ['#00EFF4FB', 1.0]]
+            : [['#60A5FA', 0.0], ['#BFDBFE', 0.48], ['#00EFF4FB', 1.0]]
         })
         .opacity(this.secondaryGlowOpacity())
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP])
         .animation({ duration: 320, curve: Curve.EaseOut })
         .hitTestBehavior(HitTestMode.None)
 
-      // 3. 鸿蒙原生 GPU 粒子特效层（随强 / 均衡 / 弱三档自动切换密度与半径）
+      // 3. 鸿蒙原生星光微粒层（细腻冰白柔光星尘，仅在顶部天际光感区闪烁，无蓝色大圆点）
       if (this.particleEnabled) {
         if (this.level === IMMERSION_STRONG) {
-          this.renderParticles(
-            this.previewMode ? 12 : 8,
-            this.previewMode ? 3.8 : 3.4,
-            this.isDark ? 0.86 : 0.68
+          this.renderStarlightParticles(
+            this.previewMode ? 8 : 4,
+            this.previewMode ? 13 : 11,
+            this.isDark || this.previewMode ? 0.90 : 0.72
           )
         } else if (this.level === IMMERSION_WEAK) {
-          this.renderParticles(
-            this.previewMode ? 3 : 2,
-            this.previewMode ? 2.4 : 2.2,
-            this.isDark ? 0.42 : 0.30
+          this.renderStarlightParticles(
+            this.previewMode ? 3 : 1,
+            this.previewMode ? 9 : 8,
+            this.isDark || this.previewMode ? 0.55 : 0.40
           )
         } else {
-          this.renderParticles(
-            this.previewMode ? 7 : 5,
-            this.previewMode ? 3.1 : 2.8,
-            this.isDark ? 0.65 : 0.48
+          this.renderStarlightParticles(
+            this.previewMode ? 5 : 2,
+            this.previewMode ? 11 : 9,
+            this.isDark || this.previewMode ? 0.75 : 0.56
           )
         }
       }
     }
     .width('100%')
     .height('100%')
-    .clip(true)
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .hitTestBehavior(HitTestMode.None)
   }
 }
