@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.28 version metadata are consistent', () => {
+test('Bundle name & V1.0.29 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.28');
-  assert.equal(appCfg.app.versionCode, 1000028);
+  assert.equal(appCfg.app.versionName, '1.0.29');
+  assert.equal(appCfg.app.versionCode, 1000029);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -122,6 +122,7 @@ test('Bundle name & V1.0.28 version metadata are consistent', () => {
   const schedSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'Schedule.ets'), 'utf8');
   const examSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'ExamDetail.ets'), 'utf8');
   assert.ok(!schedSrc.includes('1.tongji.edu.cn/myCourses') && !examSrc.includes('1.tongji.edu.cn/myExams'), 'Online import must open https://1.tongji.edu.cn/ root portal instead of permission-blocked deep links');
+  assert.ok(schedSrc.includes('AllCoursesOverviewSheet') && schedSrc.includes('课表总览'), 'Schedule.ets must provide AllCoursesOverviewSheet entry');
 
   const getSchedSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'GetSchedule.ets'), 'utf8');
   assert.ok(getSchedSrc.includes('onExtractResult') && getSchedSrc.includes('findStudentTimetab') && getSchedSrc.includes('TONGJI_NETWORK_HOOK_JS'), 'GetSchedule.ets must use JS callback bridge, real Tongji 1-system API, and passive network hook');
@@ -199,9 +200,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_28..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_29..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25', 'v1_0_26', 'v1_0_27', 'v1_0_28']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25', 'v1_0_26', 'v1_0_27', 'v1_0_28', 'v1_0_29']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }
@@ -278,10 +279,11 @@ function evalPureFunctions(tsRelPath, exportedNames) {
       }).join(', ');
       return `function ${name}(${cleanArgs}) ${brace}`;
     })
-    .replace(/const\s+(\w+)\s*:\s*(?:string\[\]|number\[\]|Set<number>|CanvasSignStatus|classAttribute\[\]|classAttribute|examAttribute\[\]|examAttribute|TodoItem\[\]|TodoItem|NextBusDeparture\[\]|GpaCourseEntry\[\]|string|number|boolean)\s*=/g, 'const $1 =')
-    .replace(/let\s+(\w+)\s*:\s*(?:string|number|boolean|number\[\])\s*=/g, 'let $1 =')
-    .replace(/\((\w+)\s*:\s*(?:number|string|NextBusDeparture)\)\s*=>/g, '($1) =>')
-    .replace(/\((\w+)\s*:\s*(?:number|NextBusDeparture),\s*(\w+)\s*:\s*(?:number|NextBusDeparture)\)\s*:\s*number\s*=>/g, '($1, $2) =>');
+    .replace(/const\s+(\w+)\s*:\s*(?:string\[\]|number\[\]|Set<number>|Set<string>|Map<string,\s*classAttribute\[\]>|CanvasSignStatus|classAttribute\[\]|classAttribute|examAttribute\[\]|examAttribute|TodoItem\[\]|TodoItem|NextBusDeparture\[\]|GpaCourseEntry\[\]|CourseOverviewGroup\[\]|CourseOverviewSlot\[\]|string|number|boolean)\s*=/g, 'const $1 =')
+    .replace(/new\s+(Set|Map)<[^>]+>\(/g, 'new $1(')
+    .replace(/let\s+(\w+)\s*:\s*(?:string|number|boolean|number\[\]|'active'\s*\|\s*'upcoming'\s*\|\s*'finished')\s*=/g, 'let $1 =')
+    .replace(/\((\w+)\s*:\s*(?:number|string|NextBusDeparture|CourseOverviewGroup|CourseOverviewSlot)\)\s*(?::\s*number\s*)?=>/g, '($1) =>')
+    .replace(/\((\w+)\s*:\s*(?:number|NextBusDeparture|CourseOverviewGroup|CourseOverviewSlot),\s*(\w+)\s*:\s*(?:number|NextBusDeparture|CourseOverviewGroup|CourseOverviewSlot)\)\s*:\s*number\s*=>/g, '($1, $2) =>');
 
   const preamble = `
     const CanvasSignStatus = {
@@ -293,6 +295,12 @@ function evalPureFunctions(tsRelPath, exportedNames) {
     const TodoType = { Todo: 0, Assignment: 1 };
     const DEFAULT_PRIORITY = 5;
     const clampPeriodIndex = (p) => (p < 1 ? 1 : (p > 11 ? 11 : p));
+    const commonClassTime = [
+      ['07:30', '08:00'],
+      ['08:00', '08:45'], ['08:50', '09:35'], ['10:00', '10:45'], ['10:50', '11:35'],
+      ['13:30', '14:15'], ['14:20', '15:05'], ['15:30', '16:15'], ['16:20', '17:05'],
+      ['18:30', '19:15'], ['19:20', '20:05'], ['20:10', '20:55']
+    ];
   `;
   const factory = new Function(`${preamble}\n${code}\nreturn { CanvasSignStatus, ${exportedNames.join(', ')} };`);
   return factory();
@@ -559,6 +567,36 @@ test('TongjiCalendar automatically identifies current Tongji teaching week, exam
   assert.equal(sem2.inSemester, true);
   assert.equal(sem2.semesterName, '2026-2027学年第二学期');
   assert.equal(sem2.currentWeek, 1);
+});
+
+const overviewMod = evalPureFunctions('entry/src/main/ets/utils/tongji/TongjiScheduleOverview.ets', [
+  'formatWeekRanges', 'buildSemesterCourseOverview'
+]);
+
+test('TongjiScheduleOverview formats week ranges cleanly and groups multi-slot semester courses', () => {
+  assert.equal(overviewMod.formatWeekRanges([1, 2, 3, 4, 5]), '1-5 周');
+  assert.equal(overviewMod.formatWeekRanges([1, 3, 5, 7, 9]), '1-9 单周');
+  assert.equal(overviewMod.formatWeekRanges([2, 4, 6, 8]), '2-8 双周');
+  assert.equal(overviewMod.formatWeekRanges([1, 2, 3, 5, 6, 10]), '1-3、5-6、10 周');
+  assert.equal(overviewMod.formatWeekRanges([14]), '第 14 周');
+
+  const groups = overviewMod.buildSemesterCourseOverview([
+    { name: '理论力学II', teacher: '王老师', weekOfTerm: [1, 2, 3, 4, 5, 6, 7, 8], timeSpan: [1, 2], dayOfWeek: 1, location: '博楼B213', id: '1', color: '#93C5FD', priority: 5, credits: '3.5' },
+    { name: '理论力学II', teacher: '王老师', weekOfTerm: [1, 2, 3, 4, 5, 6, 7, 8], timeSpan: [5, 6], dayOfWeek: 3, location: '博楼B213', id: '2', color: '#93C5FD', priority: 5, credits: '3.5' },
+    { name: '电工学', teacher: '李老师', weekOfTerm: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], timeSpan: [9, 10, 11], dayOfWeek: 2, location: '博楼B206', id: '3', color: '#86EFAC', priority: 5, credits: '3' }
+  ], 14, 14);
+
+  assert.equal(groups.length, 2);
+  // Active & hasClassThisWeek first -> 电工学
+  assert.equal(groups[0].name, '电工学');
+  assert.equal(groups[0].weeksSummary, '1-16 周');
+  assert.equal(groups[0].hasClassThisWeek, true);
+  assert.equal(groups[0].slots[0].timeRange, '18:30-20:55');
+  // Finished course -> 理论力学II with 2 merged slots
+  assert.equal(groups[1].name, '理论力学II');
+  assert.equal(groups[1].status, 'finished');
+  assert.equal(groups[1].slots.length, 2);
+  assert.equal(groups[1].weeksSummary, '1-8 周');
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed.`);

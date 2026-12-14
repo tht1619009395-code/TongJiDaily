@@ -2,6 +2,11 @@
 import { PopoverDialog, Popup } from '@kit.ArkUI';
 import * as ScheduleSources from '../constants/ScheduleSources';
 import { computeWeekFromBeginTime } from '../utils/tongji/TongjiCalendar';
+import {
+  buildSemesterCourseOverview,
+  CourseOverviewGroup,
+  CourseOverviewSlot
+} from '../utils/tongji/TongjiScheduleOverview';
 import { classAttribute, semesterAttribute, exportSemester, exportedData } from '../constants/ScheduleSources';
 import ScheduleManager, { areClassAttributesEqual } from '../utils/Classes/ScheduleManager';
 import * as ScheduleStorage from '../utils/ScheduleStorage';
@@ -49,6 +54,10 @@ struct Schedule {
   @State displayTerm: number = 0;
   @State thisWeekSchedule: ScheduleSources.classAttribute[] = [];
   @State conflictSchedule: ScheduleSources.classAttribute[] = [];
+  @State showAllCourses: boolean = false;
+  @State allCourseGroups: CourseOverviewGroup[] = [];
+  @State overviewFilter: 'all' | 'thisWeek' | 'ongoing' | 'finished' = 'all';
+  @State overviewSearch: string = '';
 
   @State showTimeLine: boolean = false; // 是否显示当前时刻线
   @State timeLineFraction: number = 0; // 当前时刻在课表纵向上的位置（0~1）
@@ -331,6 +340,12 @@ struct Schedule {
    */
   @Builder editMenu() {
     Menu() {
+      MenuItem({ content: '课表总览', startIcon: $r('app.media.list_square_bill') })
+        .onClick(() => {
+          this.refreshAllCoursesOverview();
+          this.showAllCourses = true;
+        });
+
       MenuItem({ content: $r('app.string.class_detail_new'), startIcon: $r('app.media.plus_square') })
         .onClick(() => {
           this.checkBoxGroup = (this.checkBoxGroup + 1) % 2;
@@ -880,6 +895,402 @@ struct Schedule {
       }
     }
     this.updateTimeLine();
+    this.refreshAllCoursesOverview();
+  }
+
+  refreshAllCoursesOverview(): void {
+    if (this.semesters.length === 0 || this.displayTerm < 0 || this.displayTerm >= this.semesters.length) {
+      this.allCourseGroups = [];
+      return;
+    }
+    const allCourses = ScheduleStorage.getCourses(this.semesters[this.displayTerm].createTime);
+    this.allCourseGroups = buildSemesterCourseOverview(allCourses, this.currentWeek, this.weekDisplayed);
+  }
+
+  private overviewTotalCredits(): string {
+    let total = 0;
+    for (let i = 0; i < this.allCourseGroups.length; i++) {
+      const cr = parseFloat(this.allCourseGroups[i].credits);
+      if (!isNaN(cr) && cr > 0) {
+        total += cr;
+      }
+    }
+    return total > 0 ? total.toFixed(1) : '0';
+  }
+
+  private overviewCountByFilter(filter: 'all' | 'thisWeek' | 'ongoing' | 'finished'): number {
+    let count = 0;
+    for (let i = 0; i < this.allCourseGroups.length; i++) {
+      const g = this.allCourseGroups[i];
+      if (filter === 'all') {
+        count++;
+      } else if (filter === 'thisWeek' && g.hasClassThisWeek) {
+        count++;
+      } else if (filter === 'ongoing' && g.status !== 'finished') {
+        count++;
+      } else if (filter === 'finished' && g.status === 'finished') {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  private filteredOverviewCourses(): CourseOverviewGroup[] {
+    const q = this.overviewSearch.trim().toLowerCase();
+    const out: CourseOverviewGroup[] = [];
+    for (let i = 0; i < this.allCourseGroups.length; i++) {
+      const g = this.allCourseGroups[i];
+      if (this.overviewFilter === 'thisWeek' && !g.hasClassThisWeek) {
+        continue;
+      }
+      if (this.overviewFilter === 'ongoing' && g.status === 'finished') {
+        continue;
+      }
+      if (this.overviewFilter === 'finished' && g.status !== 'finished') {
+        continue;
+      }
+      if (q !== '') {
+        let matched = g.name.toLowerCase().includes(q) || g.teacher.toLowerCase().includes(q) || g.weeksSummary.toLowerCase().includes(q);
+        if (!matched) {
+          for (let j = 0; j < g.slots.length; j++) {
+            if (g.slots[j].location.toLowerCase().includes(q) || g.slots[j].dayLabel.includes(q)) {
+              matched = true;
+              break;
+            }
+          }
+        }
+        if (!matched) {
+          continue;
+        }
+      }
+      out.push(g);
+    }
+    return out;
+  }
+
+  private overviewStatusLabel(group: CourseOverviewGroup): string {
+    if (group.hasClassThisWeek) {
+      return '本周有课';
+    }
+    if (group.status === 'finished') {
+      return '已结课';
+    }
+    if (group.status === 'upcoming' && group.minWeek > 0) {
+      return `第${group.minWeek}周开课`;
+    }
+    return '进行中';
+  }
+
+  private overviewStatusColor(group: CourseOverviewGroup): string {
+    if (group.hasClassThisWeek) {
+      return '#16A34A';
+    }
+    if (group.status === 'finished') {
+      return '#64748B';
+    }
+    if (group.status === 'upcoming') {
+      return '#D97706';
+    }
+    return BackgroundImage.accentColor;
+  }
+
+  private overviewStatusBg(group: CourseOverviewGroup): string {
+    if (group.hasClassThisWeek) {
+      return BackgroundImage.darkMode ? '#2216A34A' : '#1616A34A';
+    }
+    if (group.status === 'finished') {
+      return BackgroundImage.darkMode ? '#2664748B' : '#1464748B';
+    }
+    if (group.status === 'upcoming') {
+      return BackgroundImage.darkMode ? '#26D97706' : '#16D97706';
+    }
+    return BackgroundImage.darkMode ? '#2460A5FA' : '#120B4EA2';
+  }
+
+  private jumpToScheduleWeek(targetWeek: number): void {
+    if (targetWeek <= 0 || this.semesters.length === 0) {
+      return;
+    }
+    const sem = this.semesters[this.displayTerm];
+    this.weekDisplayed = targetWeek;
+    this.weekStart = sem.beginTime + (targetWeek - 1) * millisecondsPerWeek;
+    this.refreshGrid();
+    this.showAllCourses = false;
+  }
+
+  private openLessonDetailFromOverview(lesson: ScheduleSources.classAttribute): void {
+    this.checkBoxGroup = (this.checkBoxGroup + 1) % 2;
+    this.isChangeSchedule = true;
+    this.oriClassInfo = {
+      name: lesson.name,
+      teacher: lesson.teacher,
+      weekOfTerm: [...lesson.weekOfTerm],
+      timeSpan: [...lesson.timeSpan],
+      dayOfWeek: lesson.dayOfWeek,
+      location: lesson.location,
+      id: lesson.id,
+      color: lesson.color,
+      priority: lesson.priority,
+      credits: lesson.credits
+    };
+    this.classInfo = {
+      name: lesson.name,
+      teacher: lesson.teacher,
+      weekOfTerm: [...lesson.weekOfTerm],
+      timeSpan: [...lesson.timeSpan],
+      dayOfWeek: lesson.dayOfWeek,
+      location: lesson.location,
+      id: lesson.id,
+      color: lesson.color,
+      priority: lesson.priority,
+      credits: lesson.credits
+    };
+    this.classColor = this.oriClassInfo.color;
+    this.rectifyWeekOfTerm = [];
+    for (let weekRepeat = 1; weekRepeat <= 20; weekRepeat++) {
+      this.rectifyWeekOfTerm[weekRepeat] = false;
+    }
+    for (let weekRepeat of lesson.weekOfTerm) {
+      this.rectifyWeekOfTerm[weekRepeat] = true;
+    }
+    this.rectifyTimeSpan = [lesson.timeSpan[0], lesson.timeSpan[lesson.timeSpan.length - 1]];
+    this.showAllCourses = false;
+    setTimeout(() => {
+      this.showSheet = true;
+    }, 180);
+  }
+
+  @Builder
+  overviewFilterPill(label: string, filter: 'all' | 'thisWeek' | 'ongoing' | 'finished') {
+    Text(`${label} (${this.overviewCountByFilter(filter)})`)
+      .fontSize(12)
+      .fontWeight(this.overviewFilter === filter ? FontWeight.Bold : FontWeight.Medium)
+      .fontColor(this.overviewFilter === filter ? Color.White : $r('app.color.normal_text'))
+      .padding({ left: 11, right: 11, top: 6, bottom: 6 })
+      .borderRadius(14)
+      .backgroundColor(this.overviewFilter === filter ? BackgroundImage.switchColor : BackgroundImage.subtleBgColor)
+      .onClick(() => {
+        this.overviewFilter = filter;
+      })
+  }
+
+  @Builder
+  AllCoursesOverviewSheet() {
+    Column({ space: 10 }) {
+      // 头部标题 + 统计
+      Row({ space: 8 }) {
+        Column({ space: 3 }) {
+          Text('课表总览')
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.normal_text'))
+          Text(`${this.displayName} · 共 ${this.allCourseGroups.length} 门课程 · ${this.overviewTotalCredits()} 学分`)
+            .fontSize(12)
+            .fontColor($r('app.color.transparent_text'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
+          Image($r('app.media.close'))
+            .width(18)
+            .height(18)
+            .draggable(false)
+        }
+        .width(34)
+        .height(34)
+        .onClick(() => {
+          this.showAllCourses = false;
+        })
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 16 })
+
+      // 搜索框
+      Search({ value: this.overviewSearch, placeholder: '搜索课程名、教师、地点或周数' })
+        .margin({ left: 16, right: 16 })
+        .height(38)
+        .onChange((val: string) => {
+          this.overviewSearch = val;
+        })
+
+      // 状态筛选胶囊
+      Scroll() {
+        Row({ space: 8 }) {
+          this.overviewFilterPill('全部', 'all')
+          this.overviewFilterPill('本周有课', 'thisWeek')
+          this.overviewFilterPill('未结课', 'ongoing')
+          this.overviewFilterPill('已结课', 'finished')
+        }
+        .padding({ left: 16, right: 16 })
+      }
+      .scrollable(ScrollDirection.Horizontal)
+      .scrollBar(BarState.Off)
+      .width('100%')
+
+      // 课程总览列表
+      if (this.filteredOverviewCourses().length === 0) {
+        Column({ space: 8 }) {
+          Text(this.allCourseGroups.length === 0 ? '当前学期暂无课程' : '未找到匹配的课程')
+            .fontSize(15)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.normal_text'))
+          Text(this.allCourseGroups.length === 0
+            ? '可点击右上角「获取 / 导入」从同济 1 系统同步本学期课表'
+            : '试试清空关键词或切换筛选条件')
+            .fontSize(12.5)
+            .fontColor($r('app.color.transparent_text'))
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+        .padding({ left: 24, right: 24, bottom: 40 })
+      } else {
+        List({ space: 10 }) {
+          ForEach(this.filteredOverviewCourses(), (group: CourseOverviewGroup) => {
+            ListItem() {
+              Column({ space: 9 }) {
+                // 课程名 + 学分 + 状态标签
+                Row({ space: 8 }) {
+                  Column()
+                    .width(4)
+                    .height(20)
+                    .borderRadius(2)
+                    .backgroundColor(group.color)
+                    .brightness(BackgroundImage.darkMode ? 0.9 : 1.0)
+
+                  Text(group.name)
+                    .fontSize(15.5)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor($r('app.color.normal_text'))
+                    .layoutWeight(1)
+                    .maxLines(2)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                  if (group.credits !== '') {
+                    Text(`${group.credits}学分`)
+                      .fontSize(11)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(BackgroundImage.accentColor)
+                      .padding({ left: 7, right: 7, top: 2.5, bottom: 2.5 })
+                      .borderRadius(8)
+                      .backgroundColor(BackgroundImage.darkMode ? '#2460A5FA' : '#120B4EA2')
+                  }
+
+                  Text(this.overviewStatusLabel(group))
+                    .fontSize(11)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor(this.overviewStatusColor(group))
+                    .padding({ left: 7, right: 7, top: 2.5, bottom: 2.5 })
+                    .borderRadius(8)
+                    .backgroundColor(this.overviewStatusBg(group))
+                }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
+
+                // 上课周数总览条 + 教师 + 快捷跳周
+                Row({ space: 8 }) {
+                  Column({ space: 3 }) {
+                    Row({ space: 6 }) {
+                      Text('上课周数')
+                        .fontSize(11)
+                        .fontColor($r('app.color.transparent_text'))
+                      Text(`${group.weeksSummary}`)
+                        .fontSize(13)
+                        .fontWeight(FontWeight.Bold)
+                        .fontColor(BackgroundImage.accentColor)
+                      Text(`共 ${group.weekCount} 周`)
+                        .fontSize(11)
+                        .fontColor($r('app.color.transparent_text'))
+                    }
+                    .alignItems(VerticalAlign.Center)
+
+                    if (group.teacher !== '') {
+                      Text(`授课教师：${group.teacher}`)
+                        .fontSize(11.5)
+                        .fontColor($r('app.color.transparent_text'))
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    }
+                  }
+                  .alignItems(HorizontalAlign.Start)
+                  .layoutWeight(1)
+
+                  if (!group.hasClassThisWeek && group.minWeek > 0) {
+                    Text(`跳至第${group.minWeek}周`)
+                      .fontSize(11.5)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(BackgroundImage.accentColor)
+                      .padding({ left: 9, right: 9, top: 4, bottom: 4 })
+                      .borderRadius(11)
+                      .backgroundColor(BackgroundImage.darkMode ? '#2460A5FA' : '#120B4EA2')
+                      .onClick(() => this.jumpToScheduleWeek(group.minWeek))
+                  }
+                }
+                .width('100%')
+                .padding({ left: 10, right: 10, top: 8, bottom: 8 })
+                .borderRadius(12)
+                .backgroundColor(BackgroundImage.subtleBgColor)
+                .alignItems(VerticalAlign.Center)
+
+                // 各上课时间段与对应周数明细
+                Column({ space: 6 }) {
+                  ForEach(group.slots, (slot: CourseOverviewSlot, slotIdx: number) => {
+                    Row({ space: 8 }) {
+                      Column({ space: 2 }) {
+                        Row({ space: 6 }) {
+                          Text(`${slot.dayLabel} ${slot.periodLabel}`)
+                            .fontSize(12.5)
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor($r('app.color.normal_text'))
+                          Text(slot.timeRange)
+                            .fontSize(11.5)
+                            .fontColor($r('app.color.transparent_text'))
+                            .fontFeature('"tnum" on')
+                        }
+                        Text(`${slot.weeksLabel}${slot.location !== '' ? ' · ' + slot.location : ''}`)
+                          .fontSize(11.5)
+                          .fontColor($r('app.color.transparent_text'))
+                          .maxLines(1)
+                          .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      }
+                      .alignItems(HorizontalAlign.Start)
+                      .layoutWeight(1)
+
+                      Text('详情 ›')
+                        .fontSize(11.5)
+                        .fontColor($r('app.color.transparent_text'))
+                    }
+                    .width('100%')
+                    .padding({ left: 10, right: 10, top: 7, bottom: 7 })
+                    .borderRadius(10)
+                    .backgroundColor(BackgroundImage.innerCardBgColor)
+                    .onClick(() => this.openLessonDetailFromOverview(slot.lesson))
+                  }, (slot: CourseOverviewSlot, slotIdx: number) => `${group.key}_slot_${slotIdx}_${slot.dayLabel}_${slot.periodLabel}`)
+                }
+                .width('100%')
+              }
+              .width('100%')
+              .padding({ left: 14, right: 14, top: 13, bottom: 13 })
+              .borderRadius(18)
+              .backgroundColor(BackgroundImage.cardBgColor)
+              .border({ width: BackgroundImage.cardBorderWidth, color: BackgroundImage.cardBorderColor })
+            }
+          }, (group: CourseOverviewGroup) => `${group.key}_${group.weeksSummary}_${this.weekDisplayed}`)
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .padding({ left: 14, right: 14 })
+        .contentEndOffset(28)
+        .scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring)
+      }
+    }
+    .width('100%')
+    .height('100%')
   }
 
   // 不含显示 Grid 课表！
@@ -1356,6 +1767,28 @@ struct Schedule {
         }
         .height(40)
         .width(40)
+
+        Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
+          Image($r('app.media.list_square_bill'))
+            .height(21)
+            .width(21)
+            .draggable(false)
+        }
+        .width(40)
+        .height(40)
+        .onClick(() => {
+          this.refreshAllCoursesOverview();
+          this.showAllCourses = true;
+        })
+        .bindSheet($$this.showAllCourses, this.AllCoursesOverviewSheet(), {
+          detents: [SheetSize.LARGE, SheetSize.MEDIUM],
+          preferType: SheetType.CENTER,
+          showClose: false,
+          backgroundColor: Color.Transparent,
+          blurStyle: BlurStyle.Regular,
+          enableFloatingDragBar: true,
+          mode: SheetMode.OVERLAY
+        })
 
         Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
           Image($r('app.media.calendar'))
