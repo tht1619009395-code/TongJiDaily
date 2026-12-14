@@ -463,6 +463,22 @@
     {
       "name": "version_v1_0_8_fix",
       "value": "\u2460 清理原中科大自动更新占位入口，改为华为账号与云同步直达入口。"
+    },
+    {
+      "name": "version_v1_0_9_date",
+      "value": "\uDB81\uDEC4 V1.0.9 (1.0.9)  |  修复华为账号登录 client_id 配置与云同步状态展示"
+    },
+    {
+      "name": "version_v1_0_9_extra",
+      "value": "补齐 module.json5 中 Account Kit 所需的 client_id 元数据并完善登录参数与错误提示。"
+    },
+    {
+      "name": "version_v1_0_9_feat",
+      "value": "\u2460 在 entry/src/main/module.json5 补齐 Account Kit 必需的 client_id 元数据，与当前签名 Profile 的 app-identifier 对齐。\n\u2461 在华为云凭据同步卡片新增「同步通道」实时显示，直观区分华为账号云密钥链同步与本地安全存储状态。"
+    },
+    {
+      "name": "version_v1_0_9_fix",
+      "value": "\u2460 修复点击「使用华为账号登录」时因缺失 client_id 导致报错 Invalid clientId or profile (1001502003) 的问题，并补全 PS256 / UUID state & nonce 标准参数。\n\u2461 完善 1001502003 / 1001500001 / 1001502001 / 1001502005 等全部 Account Kit 错误码的中文提示。"
     }
   ]
 }

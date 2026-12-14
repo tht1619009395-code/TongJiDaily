@@ -125,12 +125,16 @@ class HuaweiCloudVault {
       const provider = new authentication.HuaweiIDProvider();
       const loginRequest = provider.createLoginWithHuaweiIDRequest();
       loginRequest.forceLogin = true;
-      loginRequest.state = `tj_${Date.now()}`;
+      loginRequest.idTokenSignAlgorithm = authentication.IdTokenSignAlgorithm.PS256;
+      loginRequest.state = util.generateRandomUUID();
+      loginRequest.nonce = util.generateRandomUUID();
 
       const controller = new authentication.AuthenticationController(context);
       const response = await controller.executeRequest(loginRequest) as authentication.LoginWithHuaweiIDResponse;
       const credential = response.data;
-      if (credential === undefined || !credential.openID) {
+      const resolvedOpenId = credential?.openID ?? '';
+      const resolvedUnionId = credential?.unionID ?? '';
+      if (credential === undefined || (resolvedOpenId === '' && resolvedUnionId === '')) {
         return {
           success: false,
           message: '未获取到华为账号凭据，请重试',
@@ -138,8 +142,8 @@ class HuaweiCloudVault {
         };
       }
 
-      UnifiedPreferences.putSync(HW_OPEN_ID_KEY, credential.openID);
-      UnifiedPreferences.putSync(HW_UNION_ID_KEY, credential.unionID ?? '');
+      UnifiedPreferences.putSync(HW_OPEN_ID_KEY, resolvedOpenId !== '' ? resolvedOpenId : resolvedUnionId);
+      UnifiedPreferences.putSync(HW_UNION_ID_KEY, resolvedUnionId);
       UnifiedPreferences.putSync(HW_SIGNED_IN_AT_KEY, Date.now());
       UnifiedPreferences.putSync(HW_CLOUD_SYNC_ENABLED_KEY, true);
 
@@ -150,13 +154,24 @@ class HuaweiCloudVault {
       };
     } catch (error) {
       const err = error as BusinessError;
-      let detail = err.message ?? `错误码 ${err.code}`;
-      if (err.code === 1001500001 || err.code === 1001502014) {
-        detail = `当前调试签名尚未在华为 AppGallery Connect 绑定 Account Kit Client ID（错误码 ${err.code}）。你仍可直接使用下方「华为云密钥链同步」与「华为云空间加密文件备份」功能。`;
-      } else if (err.code === 1001502012) {
+      const code = err.code ?? 0;
+      let detail = `华为账号登录失败（错误码 ${code}）：${err.message ?? '未知错误'}`;
+      if (code === 1001502003) {
+        detail = '华为账号服务校验未通过（1001502003：Client ID 或签名 Profile 尚未在华为 AppGallery Connect 后台绑定）。如需使用原生账号授权，请在 AGC 为 com.tongji.daily 创建应用并配置正式 Client ID 与调试证书指纹；下方「华为云凭据同步」已直接复用系统已登录华为账号，可正常云同步与恢复。';
+      } else if (code === 1001500001) {
+        detail = '应用签名证书指纹与华为 AGC 后台不匹配（1001500001）。请在 AGC 后台添加当前调试证书 SHA-256 公钥指纹后重试；下方「华为云凭据同步」不受影响，可直接使用。';
+      } else if (code === 1001502014) {
+        detail = '当前应用尚未在 AGC 后台开通 Account Kit 授权范围（1001502014）。下方「华为云凭据同步」不受影响，可直接使用。';
+      } else if (code === 1001502012) {
         detail = '已取消华为账号登录';
-      } else if (err.code === 1001502001) {
-        detail = '本机尚未在系统设置中登录华为账号';
+      } else if (code === 1001502001) {
+        detail = '本机尚未在「系统设置 → 华为账号」登录华为账号，请先在系统设置中登录后重试';
+      } else if (code === 1001502005) {
+        detail = '网络连接异常（1001502005），请检查网络后重试';
+      } else if (code === 1001500002) {
+        detail = '正在处理上一次登录请求，请稍后再试';
+      } else if (code === 1001502009) {
+        detail = '华为账号服务暂时繁忙（1001502009），请稍后重试';
       }
       return {
         success: false,
@@ -253,6 +268,10 @@ class HuaweiCloudVault {
     } catch (_e) {
       // ignore
     }
+  }
+
+  hasCloudVaultRecord(): boolean {
+    return this.readAssetText(VAULT_META_ALIAS) !== '';
   }
 
   /** 将同济账号密码 + Canvas 全部账号加密写入华为云资产库（按 700 字节分片避免超限） */

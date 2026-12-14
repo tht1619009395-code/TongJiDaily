@@ -25,7 +25,21 @@ struct HuaweiAccountPage {
   @State courseCount: number = 0;
   @State authBusy: boolean = false;
   @State statusBanner: string = '';
+  @State statusIsError: boolean = false;
+  @State hasCloudRecord: boolean = false;
   @State vaultPassphrase: string = '';
+
+  private resolveAbilityContext(): common.UIAbilityContext {
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      if (ctx !== undefined && ctx !== null) {
+        return ctx;
+      }
+    } catch (_e) {
+      // fallback to cached hostContext
+    }
+    return hostContext() as common.UIAbilityContext;
+  }
 
   private readableAccent(): string {
     if (BackgroundImage.darkMode && BackgroundImage.themeColor === 0) {
@@ -48,6 +62,7 @@ struct HuaweiAccountPage {
     this.hasTongjiPwd = accountInfoProvider.hasCredentials();
     this.canvasCount = canvasAccountStore.listAccounts().length;
     this.courseCount = canvasAccountStore.listCourses().length;
+    this.hasCloudRecord = huaweiCloudVault.hasCloudVaultRecord();
   }
 
   private toast(msg: string): void {
@@ -63,23 +78,26 @@ struct HuaweiAccountPage {
       return;
     }
     this.authBusy = true;
-    const outcome = await huaweiCloudVault.signInWithHuaweiID(hostContext() as common.UIAbilityContext);
+    const outcome = await huaweiCloudVault.signInWithHuaweiID(this.resolveAbilityContext());
     this.authBusy = false;
     this.statusBanner = outcome.message;
+    this.statusIsError = !outcome.success;
     this.refresh();
     this.toast(outcome.success ? '华为账号登录成功' : '华为账号登录未完成');
     if (outcome.success) {
       const syncRes = huaweiCloudVault.syncToHuaweiCloud();
       this.refresh();
       this.statusBanner = syncRes.message;
+      this.statusIsError = !syncRes.success;
     }
   }
 
   private async handleHuaweiLogout(): Promise<void> {
     this.authBusy = true;
-    const outcome = await huaweiCloudVault.signOutHuaweiID(hostContext() as common.UIAbilityContext);
+    const outcome = await huaweiCloudVault.signOutHuaweiID(this.resolveAbilityContext());
     this.authBusy = false;
     this.statusBanner = outcome.message;
+    this.statusIsError = !outcome.success;
     this.refresh();
     this.toast(outcome.message);
   }
@@ -158,7 +176,8 @@ struct HuaweiAccountPage {
             if (this.statusBanner !== '') {
               Text(this.statusBanner)
                 .fontSize(12)
-                .fontColor(this.readableAccent())
+                .lineHeight(18)
+                .fontColor(this.statusIsError ? $r('app.color.red') : this.readableAccent())
                 .width('100%')
                 .padding(10)
                 .borderRadius(10)
@@ -219,9 +238,24 @@ struct HuaweiAccountPage {
                   .layoutWeight(1)
                 Text(this.accountState.lastSyncAt > 0
                   ? formatTimestamp(this.accountState.lastSyncAt)
-                  : '尚未同步')
+                  : (this.hasCloudRecord ? '云端已有备份记录' : '尚未同步'))
                   .fontSize(12)
                   .fontColor($r('app.color.transparent_text'))
+              }
+              .width('100%')
+
+              Row() {
+                Text('同步通道')
+                  .fontSize(13)
+                  .fontColor($r('app.color.transparent_text'))
+                  .layoutWeight(1)
+                Text(this.accountState.lastSyncMode !== ''
+                  ? this.accountState.lastSyncMode
+                  : '系统华为账号云密钥链 (待同步)')
+                  .fontSize(12)
+                  .fontColor(this.accountState.lastSyncMode.includes('TRUSTED_ACCOUNT')
+                    ? $r('app.color.green')
+                    : $r('app.color.transparent_text'))
               }
               .width('100%')
             }
@@ -250,6 +284,7 @@ struct HuaweiAccountPage {
                   if (val) {
                     const res = huaweiCloudVault.syncToHuaweiCloud();
                     this.statusBanner = res.message;
+                    this.statusIsError = !res.success;
                     this.refresh();
                   }
                 })
@@ -267,6 +302,7 @@ struct HuaweiAccountPage {
                 .onClick(() => {
                   const res = huaweiCloudVault.syncToHuaweiCloud();
                   this.statusBanner = res.message;
+                  this.statusIsError = !res.success;
                   this.refresh();
                   this.toast(res.message);
                 })
@@ -281,6 +317,7 @@ struct HuaweiAccountPage {
                 .onClick(() => {
                   const res = huaweiCloudVault.restoreFromHuaweiCloud();
                   this.statusBanner = res.message;
+                  this.statusIsError = !res.success;
                   this.refresh();
                   this.toast(res.message);
                 })
@@ -294,6 +331,7 @@ struct HuaweiAccountPage {
               .onClick(() => {
                 huaweiCloudVault.clearHuaweiCloudVault();
                 this.statusBanner = '已清除华为云端凭据记录';
+                this.statusIsError = false;
                 this.refresh();
                 this.toast('已清除云端凭据');
               })
@@ -331,10 +369,11 @@ struct HuaweiAccountPage {
                 .backgroundColor(this.primaryButtonBg())
                 .onClick(async () => {
                   const res = await huaweiCloudVault.exportEncryptedVaultToCloudDrive(
-                    hostContext() as common.UIAbilityContext,
+                    this.resolveAbilityContext(),
                     this.vaultPassphrase
                   );
                   this.statusBanner = res.message;
+                  this.statusIsError = !res.success;
                   this.toast(res.message);
                 })
 
@@ -346,10 +385,11 @@ struct HuaweiAccountPage {
                 .fontColor(this.readableAccent())
                 .onClick(async () => {
                   const res = await huaweiCloudVault.importEncryptedVaultFromCloudDrive(
-                    hostContext() as common.UIAbilityContext,
+                    this.resolveAbilityContext(),
                     this.vaultPassphrase
                   );
                   this.statusBanner = res.message;
+                  this.statusIsError = !res.success;
                   this.refresh();
                   this.toast(res.message);
                 })

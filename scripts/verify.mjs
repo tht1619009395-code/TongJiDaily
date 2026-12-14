@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.8 version metadata are consistent', () => {
+test('Bundle name & V1.0.9 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.8');
-  assert.equal(appCfg.app.versionCode, 1000008);
+  assert.equal(appCfg.app.versionName, '1.0.9');
+  assert.equal(appCfg.app.versionCode, 1000009);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -70,6 +70,10 @@ test('Bundle name & V1.0.8 version metadata are consistent', () => {
 
   const modCfg = readJson('entry/src/main/module.json5');
   assert.ok(modCfg.module.requestPermissions.some(p => p.name === 'ohos.permission.CAMERA'));
+  assert.ok(
+    Array.isArray(modCfg.module.metadata) && modCfg.module.metadata.some(m => m.name === 'client_id' && m.value.length > 0),
+    'module.json5 must declare non-empty client_id metadata for Account Kit'
+  );
 });
 
 test('All router_map.json targets exist and export their buildFunction', () => {
@@ -136,9 +140,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_8..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_9..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }

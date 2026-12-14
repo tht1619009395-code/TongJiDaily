@@ -111,3 +111,14 @@
   - 集成 `@kit.AccountKit` 华为账号登录/退出。
   - 基于 HarmonyOS `@kit.AssetStoreKit` (`SYNC_TYPE = TRUSTED_ACCOUNT`) 实现同济统一身份认证账号密码与 Canvas 课堂签到账号的端到端加密分片云同步与一键恢复，支持变更时自动同步。
   - 新增 AES-128-CBC 口令加密的 `.tjvault` 文件备份与恢复，可通过系统文件选择器直接存入华为云盘或跨设备还原。
+
+---
+
+## V1.0.9 — 修复华为账号登录 `client_id` 配置与云同步通道状态展示
+
+- **修复 `Invalid clientId or profile (1001502003)`** (`entry/src/main/module.json5`、`entry/src/main/ets/utils/HuaweiCloudVault.ets`):
+  - 在 `entry/src/main/module.json5` 的 `module.metadata` 中补齐 Account Kit 所需的 `client_id` 元数据（与当前签名 Profile 的 `app-identifier` 对齐）。
+  - 规范 `LoginWithHuaweiIDRequest` 标准参数（`PS256`、`util.generateRandomUUID()` 生成 `state` / `nonce`），并使用当前页面的 `UIAbilityContext`。
+  - 完善全部 Account Kit 错误码（`1001502003`、`1001500001`、`1001502014`、`1001502012`、`1001502001`、`1001502005`、`1001500002`、`1001502009`）的清晰中文说明。
+- **云同步状态透明化** (`entry/src/main/ets/pages/HuaweiAccountPage.ets`):
+  - 在「华为云凭据同步」卡片中新增「同步通道」显示（如 `华为账号云同步 (TRUSTED_ACCOUNT)`）与错误/成功语义着色提示横幅。
