@@ -278,6 +278,17 @@ class BackgroundImage {
     return this.blurLevel;
   }
 
+  /** 子页面标题栏毛玻璃等级：开启壁纸后至少保留超薄磨砂，防止滚动内容与标题文字重影 */
+  get titleBarBlurStyle(): BlurStyle | undefined {
+    if (!this.showImage) {
+      return undefined;
+    }
+    if (this.blurLevel === undefined || this.blurLevel === BlurStyle.NONE) {
+      return BlurStyle.COMPONENT_ULTRA_THIN;
+    }
+    return this.blurLevel;
+  }
+
   /** 液态玻璃高光细描边颜色（提升毛玻璃卡片在多彩壁纸上的边界立体感） */
   get cardBorderColor(): ResourceColor {
     if (!this.showImage) {
@@ -290,8 +301,9 @@ class BackgroundImage {
     return this.showImage ? 0.8 : 0;
   }
 
+  /** 子页面（NavDestination）不透明底色：开启壁纸时与 NavWallpaperBackdrop 配合彻底隔离下层页面 */
   get pageBgColor(): ResourceColor {
-    return this.showImage ? Color.Transparent : $r('app.color.normal_background');
+    return this.showImage ? $r('app.color.pure_white_or_black') : $r('app.color.normal_background');
   }
 
   get navTitleBgColor(): ResourceColor {

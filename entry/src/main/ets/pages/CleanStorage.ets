@@ -5,6 +5,7 @@ import { formatBytes } from '../utils/tools';
 import { WantAbility } from '../utils/WantAbility';
 import UnifiedPreferences from '../utils/UnifyPreference';
 import BackgroundImage from  '../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 
 @Builder
 export function CleanStorageBuilder(name: string, param?: number) {
@@ -263,11 +264,13 @@ struct CleanStorage {
     }
     .onReady(() => this.getStorageSize())
     .title($r('app.string.storage_stat'), {
-      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
       backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
     .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }
 

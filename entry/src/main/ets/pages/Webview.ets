@@ -7,6 +7,7 @@ import { WantAbility } from '../utils/WantAbility';
 import PasswordDialog from '../view/PasswordDialog';
 import accountInfoProvider from '../utils/Encryption';
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import { MultiPageMenu, webName } from '../view/MultiPageMenu';
 import { fillInformationJS } from '../utils/tools';
 import UnifiedPreferences, { PASSWORD_KEY, REMIND_KEY, UID_KEY} from '../utils/UnifyPreference';
@@ -790,12 +791,13 @@ struct Webview {
       .layoutWeight(1)
     }
     .title(this.customTitle(), {
-      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
       backgroundColor: BackgroundImage.navTitleBgColor
     })
     .hideBackButton(true)
-    .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
     .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
       this.currentHost = extractDisplayHost(this.url);

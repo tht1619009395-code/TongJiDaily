@@ -4,6 +4,7 @@ import { getContArray } from '../utils/tools';
 import BackgroundImage from '../utils/BgImageManager';
 import { common } from '@kit.AbilityKit';
 import { WantAbility } from '../utils/WantAbility';
+import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 
 @Builder
 export function HelpBuilder(name: string, param?: Object) {
@@ -33,12 +34,15 @@ struct Help {
         ForEach(getContArray([[0, 11]]), (index: number) => {
           ListItem() {
             Column() {
-              Row() {
+              Row({ space: 12 }) {
                 Text($r(`app.string.help${index}_title`))
-                  .margin({ right: 15 })
+                  .layoutWeight(1)
+                  .fontSize(15)
+                  .fontColor($r('app.color.normal_text'))
                   .fontWeight(FontWeight.Bold);
                 Image($r('app.media.chevron_right'))
                   .height(20)
+                  .width(20)
                   .rotate({ angle: this.rotateAngle[index] })
                   .animation({
                     duration: 300,
@@ -73,12 +77,14 @@ struct Help {
                   .color($r('app.color.grid_border'));
 
                 Text($r(`app.string.help${index}_content`))
-                  .backgroundColor(BackgroundImage.showImage ? undefined : $r('app.color.help_context'))
+                  .backgroundColor(BackgroundImage.showImage ? BackgroundImage.subtleBgColor : $r('app.color.help_context'))
+                  .fontColor($r('app.color.normal_text'))
+                  .fontSize(14)
                   .borderRadius({ bottomLeft: 20, bottomRight: 20 })
                   .textAlign(TextAlign.Start)
                   .lineSpacing({ value: 5, unit: LengthUnit.FP })
                   .width('100%')
-                  .padding({ top: 10, bottom: 10, left: 20, right: 20 })
+                  .padding({ top: 10, bottom: 12, left: 16, right: 16 })
               }
             }
             .backgroundColor(BackgroundImage.cardBgColor)
@@ -89,24 +95,28 @@ struct Help {
             })
             .width('100%')
             .margin({ top: 10 })
-            .borderRadius(20);
+            .borderRadius(20)
+            .clip(true);
           };
         });
       }
-      .contentEndOffset(50)
-      .padding({ left: 15, right: 15 })
-      .margin({ left: 12, right: 12 })
+      .contentEndOffset(40)
+      .padding({ left: 14, right: 14, top: 4, bottom: 12 })
       .scrollBar(BarState.Auto)
+      .edgeEffect(EdgeEffect.Spring)
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
       .height('100%')
       .width('100%');
     }
     .title($r('app.string.help'), {
-      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
       backgroundColor: BackgroundImage.navTitleBgColor
     })
     .menus(this.menuItems)
     .backButtonIcon($r('app.media.close'))
     .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
     })

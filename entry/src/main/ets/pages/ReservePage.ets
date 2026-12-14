@@ -1,4 +1,5 @@
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import { CasSession, SyncError, SyncErrorKind } from '../utils/sync/CasSession';
 import { FallbackRequest, FallbackResult } from '../utils/sync/SyncTypes';
 import { IC_ORIGIN, ReserveApiError, ReserveClient, ReserveOutcomeUnknownError } from '../utils/reserve/ReserveClient';
@@ -1825,11 +1826,13 @@ struct ReservePage {
       })
     }
     .title('西图研讨室', {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: (BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent)
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .menus(this.menuItems)
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;

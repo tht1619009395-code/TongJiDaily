@@ -3,6 +3,7 @@ import { scanBarcode, scanCore } from '@kit.ScanKit';
 import { webview } from '@kit.ArkWeb';
 import { hostContext } from '../../constants/BasicConstants';
 import BackgroundImage, { presetColor } from '../../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../../view/NavWallpaperBackdrop';
 import canvasAccountStore from '../../utils/canvas/CanvasAccountStore';
 import canvasHistoryStore, {
   formatRunDiagnostics,
@@ -410,11 +411,13 @@ struct CanvasBatchSignPage {
       .height('100%')
     }
     .title('批量签到执行', {
-      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
       backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
       if (this.initialUrl !== '' && this.initialAccountIds.length > 0 && this.outcomes.length === 0) {

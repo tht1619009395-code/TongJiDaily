@@ -2,6 +2,7 @@ import { rcp } from '@kit.RemoteCommunicationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo } from '@kit.CoreFileKit';
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import { courseFromJW, debounceSearchCourses, searchCourses, searchOption } from '../utils/Classes/RawDataModifier';
 import ScheduleManager from '../utils/Classes/ScheduleManager';
 import { classAttribute } from '../constants/ScheduleSources';
@@ -267,11 +268,13 @@ struct GetClassByName {
       .width('100%')
     }
     .title(this.customTitle(), {
-      backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
-    .backgroundBlurStyle(BackgroundImage.blurLevel)
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
       if (this.obtainedData.length === 0)

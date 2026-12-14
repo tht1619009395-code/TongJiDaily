@@ -1,4 +1,5 @@
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import MessageDialog from '../view/MessageDialog';
 import {
   TodoItem, TodoType, SubmitChannel, IndexedTodoItem, getItems,
@@ -1212,12 +1213,14 @@ struct TodoPage {
       })
     }
     .title({ main: $r('app.string.todo_card_title'), sub: '尝鲜版' }, {
-      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
       backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
     .menus(this.menuItems)
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
     })

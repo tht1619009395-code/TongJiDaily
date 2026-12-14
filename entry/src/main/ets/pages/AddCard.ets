@@ -2,6 +2,7 @@ import { AddFormMenuItem } from "@kit.ArkUI";
 import { formBindingData } from "@kit.FormKit";
 import { BusinessError, deviceInfo } from "@kit.BasicServicesKit";
 import BackgroundImage, { presetColor } from  '../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 
 
 @Builder
@@ -234,11 +235,13 @@ struct AddCard {
       .padding(9)
     }
     .title($r('app.string.add_desktop_form'), {
-      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
       backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
     .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
     })

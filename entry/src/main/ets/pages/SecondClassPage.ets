@@ -3,6 +3,7 @@ import * as SecondClassStorage from '../utils/SecondClassStorage';
 import * as SecondClassReminder from '../utils/SecondClassReminder';
 import { SecondClassRuleGroup, SECOND_CLASS_REMIND_UPDATED_EVENT } from '../utils/SecondClassReminder';
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import { FULL_TIME_FORMAT, hostContext } from '../constants/BasicConstants';
 import UnifiedPreferences, { SECOND_CLASS_REMIND_KEY } from '../utils/UnifyPreference';
 import { AUTO_SYNC_UPDATED_EVENT } from '../utils/sync/AutoSyncManager';
@@ -454,11 +455,13 @@ struct SecondClassPage {
         ? `\udb80\udfd5 ${new Date(this.snapshot.fetchedAt).toLocaleString('zh-cn', FULL_TIME_FORMAT)}`
         : undefined
     }, {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: (BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent)
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .menus(this.menuItems)
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;

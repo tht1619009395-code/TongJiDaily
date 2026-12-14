@@ -1,5 +1,6 @@
 import { webview } from '@kit.ArkWeb';
 import BackgroundImage, { presetColor } from '../../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../../view/NavWallpaperBackdrop';
 import accountInfoProvider from '../../utils/Encryption';
 import { fillInformationJS } from '../../utils/tools';
 import canvasAccountStore from '../../utils/canvas/CanvasAccountStore';
@@ -232,11 +233,13 @@ struct CanvasLoginPage {
       .height('100%')
     }
     .title('同济统一身份认证登录', {
-      backgroundBlurStyle: BackgroundImage.blurLevel,
-      backgroundColor: BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
     })

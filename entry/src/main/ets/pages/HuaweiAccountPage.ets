@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { hostContext } from '../constants/BasicConstants';
 import BackgroundImage, { presetColor } from '../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import accountInfoProvider from '../utils/Encryption';
 import canvasAccountStore from '../utils/canvas/CanvasAccountStore';
 import { formatTimestamp } from '../utils/canvas/CanvasHistoryStore';
@@ -344,11 +345,13 @@ struct HuaweiAccountPage {
       .height('100%')
     }
     .title('华为云凭据同步', {
-      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
       backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
     .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
       this.refresh();

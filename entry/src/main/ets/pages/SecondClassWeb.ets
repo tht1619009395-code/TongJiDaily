@@ -6,6 +6,7 @@ import UnifiedPreferences, { PASSWORD_KEY, UID_KEY } from '../utils/UnifyPrefere
 import { DESKTOP_UA, MOBILE_UA, TABLET_UA } from '../constants/UserAgent';
 import { deviceType, hostContext } from '../constants/BasicConstants';
 import BackgroundImage from '../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import TgcStore from '../utils/sync/TgcStore';
 import { syncTgcToWebView } from '../utils/sync/CookieBridge';
 import { CAS_ORIGIN, TGC_COOKIE_NAME } from '../utils/sync/CasSession';
@@ -316,10 +317,12 @@ struct SecondClassWeb {
       .layoutWeight(1)
     }
     .title(this.title, {
-      backgroundColor: (BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent)
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .menus(this.menuItems)
-    .backgroundBlurStyle(BackgroundImage.blurLevel)
-    .backgroundColor(BackgroundImage.blurLevel === undefined ? undefined : Color.Transparent)
+    .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

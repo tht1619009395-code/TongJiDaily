@@ -3,6 +3,7 @@ import { rcp } from '@kit.RemoteCommunicationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import accountInfoProvider from '../utils/Encryption';
 import BackgroundImage from '../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 import UnifiedPreferences, { PASSWORD_KEY, UID_KEY } from '../utils/UnifyPreference';
 import { fillInformationJS } from '../utils/tools';
 import { CAS_ORIGIN } from '../utils/sync/CasSession';
@@ -256,11 +257,13 @@ struct SyncFallbackPage {
       .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     }
     .title(this.customTitle(), {
-      backgroundColor: (BackgroundImage.blurLevel === undefined ? BackgroundImage.titleBackgroundColor : Color.Transparent)
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
+      backgroundColor: BackgroundImage.navTitleBgColor
     })
     .hideBackButton(true)
-    .backgroundColor(Color.Transparent)
-    .backgroundBlurStyle(BackgroundImage.blurLevel)
+    .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
       const request = this.request;

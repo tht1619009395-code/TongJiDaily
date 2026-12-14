@@ -2,6 +2,7 @@ import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { scanBarcode, scanCore } from '@kit.ScanKit';
 import { hostContext } from '../../constants/BasicConstants';
 import BackgroundImage, { presetColor } from '../../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../../view/NavWallpaperBackdrop';
 import canvasAccountStore, { CANVAS_STORE_UPDATED_EVENT } from '../../utils/canvas/CanvasAccountStore';
 import {
   exportCurrentStoreWithStats,
@@ -970,7 +971,7 @@ struct CanvasHomePage {
       })
     }
     .title('Canvas 课堂签到', {
-      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
       backgroundColor: BackgroundImage.navTitleBgColor
     })
     .menus([
@@ -988,7 +989,9 @@ struct CanvasHomePage {
       }
     ])
     .backButtonIcon($r('app.media.close'))
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
       this.refreshData();

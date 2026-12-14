@@ -1,5 +1,6 @@
 import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import BackgroundImage from '../../utils/BgImageManager';
+import { NavWallpaperBackdrop } from '../../view/NavWallpaperBackdrop';
 import canvasHistoryStore, {
   formatRunDiagnostics,
   formatRunSummary,
@@ -242,7 +243,7 @@ struct CanvasHistoryPage {
       })
     }
     .title('签到历史（最近 50 条）', {
-      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
       backgroundColor: BackgroundImage.navTitleBgColor
     })
     .menus([
@@ -272,7 +273,9 @@ struct CanvasHistoryPage {
       }
     ])
     .backButtonIcon($r('app.media.close'))
-    .backgroundColor(BackgroundImage.showImage ? Color.Transparent : $r('app.color.normal_background'))
+    .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
       this.refresh();

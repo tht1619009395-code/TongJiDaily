@@ -230,3 +230,15 @@
   - 移除旧版前景盖图假透明方案，升级为 HarmonyOS NEXT 原生 **液态玻璃架构**：`backgroundBlurStyle` 背景模糊 + 可调透明度玻璃底色 + `0.8vp` 玻璃高光描边。
   - 在「个性化外观」提供 4 个一键透明风格预设（**晶莹全透 / 轻薄液态 / 柔和磨砂 / 护眼暗透**）及「卡片通透度」「毛玻璃模糊强度」「背景亮度」三滑块实时预览。
   - 贯通首页、工作台、设置、课表、待办、Canvas 签到、时刻表、华为云同步与关于页，开启背景图后所有页面卡片均通透呈现底层壁纸且前景文字清晰锐利。
+
+---
+
+## V1.0.19 — 修复壁纸模式下子页面透视叠影与「帮助」页布局溢出
+
+- **子页面独立不透明壁纸底层** (`entry/src/main/ets/view/NavWallpaperBackdrop.ets`、`BgImageManager.ets` 及全部 `NavDestination` 页面):
+  - 修复开启自定义壁纸后打开「帮助」等子页面时，因 `NavDestination` 设为 `Color.Transparent` 导致底层设置页/主页/浮岛 TabBar 透视叠影、侧滑残影及毛玻璃采样串色的问题。
+  - 全部 24 个 `NavDestination` 子页面统一升级为 100% 不透明底色 (`BackgroundImage.pageBgColor`) + 独立全屏壁纸底层 (`NavWallpaperBackdrop()`) + 上下安全区扩展 (`expandSafeArea(TOP, BOTTOM)`)。
+  - 新增 `titleBarBlurStyle` 标题栏磨砂保底，即使在 0 模糊「晶莹全透」预设下，滚动页面内容也不会与标题文字重影。
+- **「帮助」页面布局修复** (`entry/src/main/ets/pages/Help.ets`):
+  - 移除 `List` 上 `width('100%') + margin({ left: 12, right: 12 })` 导致的卡片右侧溢出裁切问题。
+  - 标题文本补齐 `layoutWeight(1)` 避免长标题将右侧箭头挤出卡片，并补充底部安全区扩展与弹性回弹。

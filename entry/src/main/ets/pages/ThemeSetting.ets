@@ -12,6 +12,7 @@ import BackgroundImage, {
   resolveDarkMode
 } from '../utils/BgImageManager';
 import { ImmersiveAtmosphere } from '../view/ImmersiveAtmosphere';
+import { NavWallpaperBackdrop } from '../view/NavWallpaperBackdrop';
 
 @Builder
 export function ThemeBuilder(_name: string, param?: number[]) {
@@ -751,12 +752,14 @@ struct ThemeSetting {
       .height('100%')
     }
     .title('个性化外观', {
-      backgroundBlurStyle: BackgroundImage.cardBlurStyle,
+      backgroundBlurStyle: BackgroundImage.titleBarBlurStyle,
       backgroundColor: BackgroundImage.navTitleBgColor
     })
     .backButtonIcon($r('app.media.close'))
     .menus(this.menuItems)
     .backgroundColor(BackgroundImage.pageBgColor)
+    .background(NavWallpaperBackdrop())
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
     })
