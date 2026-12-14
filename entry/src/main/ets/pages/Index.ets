@@ -607,63 +607,64 @@ struct Index {
 
   @Builder listBuilder() {
     Row() {
-      List({ space: 16, scroller: this.scrollerForTitle }) {
+      List({ space: 8, scroller: this.scrollerForTitle }) {
         ListItem() {
-          Column() {
+          Row() {
             Text($r('app.string.ZuiChangFangWen'))
-              .fontColor(this.currentListIndex === 0 ? presetColor[BackgroundImage.themeColor].accentColor : $r('app.color.normal_text'))
-              .fontSize('16fp')
-              .fontWeight(this.currentListIndex === 0 ? FontWeight.Bold : FontWeight.Normal)
-              .margin({ top: '15vp' })
-
-            Divider()
-              .color(presetColor[BackgroundImage.themeColor].accentColor)
-              .strokeWidth(2)
-              .width(`${this.getUIContext().getMeasureUtils().measureText({ textContent: $r('app.string.ZuiChangFangWen'), fontSize: '16fp' })}px`)
-              .margin({ top: '4vp' })
-              .visibility(this.currentListIndex === 0 ? Visibility.Visible : Visibility.Hidden)
+              .fontColor(this.currentListIndex === 0 ? Color.White : $r('app.color.normal_text'))
+              .fontSize('13fp')
+              .fontWeight(this.currentListIndex === 0 ? FontWeight.Bold : FontWeight.Medium)
           }
-          .justifyContent(FlexAlign.Center)
+          .height('32vp')
+          .padding({ left: '14vp', right: '14vp' })
+          .borderRadius(16)
+          .backgroundColor(this.currentListIndex === 0 ? Color.Transparent : $r('app.color.grid_background'))
+          .linearGradient(this.currentListIndex === 0 ? {
+            angle: 90,
+            colors: [['#2078F0', 0.0], ['#0B4EA2', 1.0]]
+          } : undefined)
+          .shadow(this.currentListIndex === 0 ? ShadowStyle.OUTER_DEFAULT_XS : undefined)
           .onClick(() => {
-            this.scrollerForList.scrollToIndex(0);
-            this.scrollerForTitle.scrollToIndex(0);
+            this.scrollerForList.scrollToIndex(0, true);
+            this.scrollerForTitle.scrollToIndex(0, true);
             this.currentListIndex = 0;
           })
         }
         ForEach(LINK, (item: LinkSet, index) => {
           ListItem() {
-            Column() {
+            Row() {
               Text(item.title)
-                .fontColor(this.currentListIndex === index + 1 ? presetColor[BackgroundImage.themeColor].accentColor : $r('app.color.normal_text'))
-                .fontSize('16fp')
-                .fontWeight(this.currentListIndex === index + 1 ? FontWeight.Bold : FontWeight.Normal)
-                .margin({ top: '15vp' })
-
-              Divider()
-                .color(presetColor[BackgroundImage.themeColor].accentColor)
-                .strokeWidth(2)
-                .width(`${this.getUIContext().getMeasureUtils().measureText({ textContent: item.title, fontSize: '16fp' })}px`)
-                .margin({ top: '4vp' })
-                .visibility(this.currentListIndex === index + 1 ? Visibility.Visible : Visibility.Hidden)
+                .fontColor(this.currentListIndex === index + 1 ? Color.White : $r('app.color.normal_text'))
+                .fontSize('13fp')
+                .fontWeight(this.currentListIndex === index + 1 ? FontWeight.Bold : FontWeight.Medium)
             }
-            .justifyContent(FlexAlign.Center)
+            .height('32vp')
+            .padding({ left: '14vp', right: '14vp' })
+            .borderRadius(16)
+            .backgroundColor(this.currentListIndex === index + 1 ? Color.Transparent : $r('app.color.grid_background'))
+            .linearGradient(this.currentListIndex === index + 1 ? {
+              angle: 90,
+              colors: [['#2078F0', 0.0], ['#0B4EA2', 1.0]]
+            } : undefined)
+            .shadow(this.currentListIndex === index + 1 ? ShadowStyle.OUTER_DEFAULT_XS : undefined)
             .onClick(() => {
-              this.scrollerForList.scrollToIndex(index + 1);
-              this.scrollerForTitle.scrollToIndex(index + 1);
+              this.scrollerForList.scrollToIndex(index + 1, true);
+              this.scrollerForTitle.scrollToIndex(index + 1, true);
               this.currentListIndex = index + 1;
             })
           }
-        })//, (item: string, index: number) => index + JSON.stringify(item))
+        }, (item: LinkSet, index: number) => `tab_${index}_${JSON.stringify(item.title)}`)
       }
+      .alignListItem(ListItemAlign.Center)
       .width('100%')
-      .height('51vp')
+      .height('44vp')
       .listDirection(Axis.Horizontal)
       .scrollBar(BarState.Off)
       .fadingEdge(true)
-      .contentStartOffset(6)
-      .contentEndOffset(6)
+      .contentStartOffset(4)
+      .contentEndOffset(4)
     }
-    .margin({ bottom: '8vp' })
+    .margin({ top: '2vp', bottom: '6vp' })
     .padding({ left: '10vp', right: '10vp' })
   }
 

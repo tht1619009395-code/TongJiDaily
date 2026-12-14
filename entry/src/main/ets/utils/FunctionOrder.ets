@@ -117,7 +117,17 @@ export function refreshFunc(): void {
       continue;
     }
     if (data[key] > 0) {
-      order.push([key, data[key]] as [string, number]);
+      const parts = key.split('.');
+      if (parts.length !== 2) {
+        continue;
+      }
+      const gridIndex = Number(parts[0]);
+      const index = Number(parts[1]);
+      if (Number.isInteger(gridIndex) && Number.isInteger(index)
+        && gridIndex >= 0 && gridIndex < LINK.length
+        && index >= 0 && index < LINK[gridIndex].set.length) {
+        order.push([key, data[key]] as [string, number]);
+      }
     }
   }
   if (order.length === 0) {
