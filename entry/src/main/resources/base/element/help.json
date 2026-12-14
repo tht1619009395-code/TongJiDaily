@@ -671,6 +671,22 @@
     {
       "name": "version_v1_0_21_fix",
       "value": "\u2460 修复此前直接访问 /myCourses 与 /myExams 触发同济 1 系统「没有权限」拦截的问题。\n\u2461 修复 ArkWeb runJavaScript 无法等待 async Promise 导致异步提取返回空对象的底层缺陷，改为 javaScriptProxy 真实异步回调桥接。\n\u2462 增强考试时间解析器，兼容中文日期（如 2026年6月18日）与日期时间合并字符串。"
+    },
+    {
+      "name": "version_v1_0_22_date",
+      "value": "\uDB81\uDEC4 V1.0.22 (1.0.22)  |  消除考试/课表页底部白条 + 修复 Canvas 课程作业导入失败"
+    },
+    {
+      "name": "version_v1_0_22_extra",
+      "value": "所有子页面壁纸铺满真实全屏高度，彻底消除高标题栏页面底部白条；重写待办事项 Canvas 作业异步提取引擎。"
+    },
+    {
+      "name": "version_v1_0_22_feat",
+      "value": "\u2460 重构 Canvas 作业导入引擎（GetHomework.ets）：升级为 javaScriptProxy 真实异步回调桥接，自动剥离 Canvas REST API 的 while(1); 防劫持前缀，并发覆盖 Planner / Todo / Upcoming / Missing / 全部在修课程未交作业 / 单个作业详情 / DOM 兜底。\n\u2461 顶部升级为带加载状态的「导入作业」同济蓝胶囊按钮，导入成功后自动返回待办页并刷新列表。"
+    },
+    {
+      "name": "version_v1_0_22_fix",
+      "value": "\u2460 修复「考试信息」「本地课表」等高标题栏子页面底部出现与标题栏等高白条的问题：NavWallpaperBackdrop 改为按真实屏幕高度从顶部 (0, 0) 全屏铺满并监听尺寸变化。\n\u2461 修复待办事项导入 Canvas 课程作业时因 ArkWeb runJavaScript 无法等待 async Promise 及 Canvas while(1); 前缀导致的「导入失败」。"
     }
   ]
 }

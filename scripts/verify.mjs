@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.21 version metadata are consistent', () => {
+test('Bundle name & V1.0.22 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.21');
-  assert.equal(appCfg.app.versionCode, 1000021);
+  assert.equal(appCfg.app.versionName, '1.0.22');
+  assert.equal(appCfg.app.versionCode, 1000022);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -112,7 +112,7 @@ test('Bundle name & V1.0.21 version metadata are consistent', () => {
   assert.ok(helpSrc.includes('NavWallpaperBackdrop()') && !helpSrc.includes('.margin({ left: 12, right: 12 })'), 'Help.ets must use NavWallpaperBackdrop and avoid horizontal margin overflow');
 
   const backdropSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'view', 'NavWallpaperBackdrop.ets'), 'utf8');
-  assert.ok(backdropSrc.includes('BackgroundImage.displayPic') && backdropSrc.includes('.syncLoad('), 'NavWallpaperBackdrop must use pre-decoded displayPic with syncLoad');
+  assert.ok(backdropSrc.includes('BackgroundImage.displayPic') && backdropSrc.includes('.syncLoad(') && backdropSrc.includes('fullHeightVp'), 'NavWallpaperBackdrop must use pre-decoded displayPic, syncLoad, and full-screen height');
 
   const schedSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'Schedule.ets'), 'utf8');
   const examSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'ExamDetail.ets'), 'utf8');
@@ -120,6 +120,9 @@ test('Bundle name & V1.0.21 version metadata are consistent', () => {
 
   const getSchedSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'GetSchedule.ets'), 'utf8');
   assert.ok(getSchedSrc.includes('onExtractResult') && getSchedSrc.includes('findStudentTimetab') && getSchedSrc.includes('TONGJI_NETWORK_HOOK_JS'), 'GetSchedule.ets must use JS callback bridge, real Tongji 1-system API, and passive network hook');
+
+  const getHwSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'GetHomework.ets'), 'utf8');
+  assert.ok(getHwSrc.includes('onHomeworkResult') && getHwSrc.includes('/api/v1/planner/items') && getHwSrc.includes('while'), 'GetHomework.ets must use JS callback bridge, Canvas planner API, and while(1); prefix stripping');
 });
 
 test('All router_map.json targets exist and export their buildFunction', () => {
@@ -188,9 +191,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_21..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_22..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }

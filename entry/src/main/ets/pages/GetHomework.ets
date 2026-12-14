@@ -15,98 +15,334 @@ import { CanvasRawTodoItem, parseCanvasTodoItems } from '../utils/tongji/TongjiS
 
 let eachDownloadPercent = new Map<string, number>();
 
-/**
- * 同济 Canvas（canvas.tongji.edu.cn）作业抓取脚本：
- * 1. 若当前位于某个作业详情页，直接提取该作业标题、课程名、截止时间与说明；
- * 2. 否则调用同源 Canvas REST API `/api/v1/users/self/todo` 与 `/api/v1/users/self/upcoming_events`
- *    批量拉取当前登录账号的全部未完成作业 DDL。
- */
-const CANVAS_HOMEWORK_EXTRACT_JS: string = `
-(async () => {
-  const collected = [];
-  const seen = new Set();
-  const pushItem = (title, courseName, description, dueAt, htmlUrl) => {
-    const cleanTitle = (title || '').trim();
-    if (!cleanTitle) return;
-    const key = cleanTitle + '|' + (dueAt || '');
-    if (seen.has(key)) return;
-    seen.add(key);
-    collected.push({
-      title: cleanTitle,
-      courseName: (courseName || '').trim(),
-      description: (description || '').trim(),
-      dueAt: dueAt || '',
-      htmlUrl: htmlUrl || ''
-    });
-  };
+interface CanvasHomeworkEnvelope {
+  source?: string;
+  items?: CanvasRawTodoItem[];
+  error?: string;
+}
 
-  // 模式 1：当前页面是 Canvas 作业详情页 (/courses/<id>/assignments/<id>)
-  const assignMatch = window.location.pathname.match(/^\\/courses\\/(\\d+)\\/assignments\\/(\\d+)/);
-  if (assignMatch) {
-    try {
-      const resp = await fetch('/api/v1/courses/' + assignMatch[1] + '/assignments/' + assignMatch[2], { credentials: 'include' });
-      if (resp.ok) {
-        const a = await resp.json();
-        const crumb = document.querySelector('#breadcrumbs li:nth-child(2) a, .ic-app-crumbs a');
-        const plainDesc = (a.description || '').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();
-        pushItem(a.name, crumb ? crumb.textContent : '', plainDesc, a.due_at || '', a.html_url || window.location.href);
-        if (collected.length > 0) return JSON.stringify(collected);
-      }
-    } catch (e) {}
-    const h1 = document.querySelector('h1.title, .assignment-title h1, h1');
-    const crumb = document.querySelector('#breadcrumbs li:nth-child(2) a');
-    if (h1) {
-      pushItem(h1.textContent, crumb ? crumb.textContent : '', '', '', window.location.href);
-      if (collected.length > 0) return JSON.stringify(collected);
-    }
+/**
+ * 统一 ArkWeb Bridge：保留自动填充接口并增加异步回调 onHomeworkResult，
+ * 彻底解决 ArkWeb runJavaScript 无法等待 async Promise 返回值的问题。
+ */
+class CanvasHomeworkBridge {
+  private onResultCallback: (payloadJson: string) => void;
+
+  constructor(onResultCallback: (payloadJson: string) => void) {
+    this.onResultCallback = onResultCallback;
   }
 
-  // 模式 2：批量拉取 Canvas 待办与近期截止作业
-  try {
-    const todoResp = await fetch('/api/v1/users/self/todo?per_page=50', { credentials: 'include' });
-    if (todoResp.ok) {
-      const todos = await todoResp.json();
-      if (Array.isArray(todos)) {
-        for (let i = 0; i < todos.length; i++) {
-          const t = todos[i] || {};
-          const a = t.assignment || {};
-          const plainDesc = (a.description || '').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();
-          pushItem(a.name || t.title || '', t.context_name || '', plainDesc, a.due_at || '', a.html_url || t.html_url || '');
-        }
-      }
-    }
-  } catch (e) {}
+  getUID(): string {
+    return accountInfoProvider.getUID();
+  }
 
-  try {
-    const upResp = await fetch('/api/v1/users/self/upcoming_events?per_page=50', { credentials: 'include' });
-    if (upResp.ok) {
-      const events = await upResp.json();
-      if (Array.isArray(events)) {
-        for (let i = 0; i < events.length; i++) {
-          const ev = events[i] || {};
-          const a = ev.assignment || {};
-          if (!a.name && !ev.title) continue;
-          pushItem(a.name || ev.title || '', ev.context_name || '', '', a.due_at || ev.end_at || ev.start_at || '', a.html_url || ev.html_url || '');
-        }
-      }
-    }
-  } catch (e) {}
+  getPassword(): string {
+    return accountInfoProvider.getPassword();
+  }
 
-  return JSON.stringify(collected);
+  onHomeworkResult(payloadJson: string): void {
+    this.onResultCallback(payloadJson);
+  }
+}
+
+/**
+ * 无侵入式 Canvas 网络响应捕获器：顺带记录页面自身加载的 planner / todo / assignments JSON（自动剥离 while(1);）。
+ */
+const CANVAS_NETWORK_HOOK_JS: string = `
+(() => {
+  if (window.__tjCanvasHooked) return 'already';
+  window.__tjCanvasHooked = true;
+  window.__tjCanvasCaptured = [];
+
+  const record = (url, rawText) => {
+    try {
+      if (!url || !rawText) return;
+      const u = String(url).toLowerCase();
+      if (u.indexOf('/api/v1/') === -1) return;
+      if (u.indexOf('planner') === -1 && u.indexOf('todo') === -1 && u.indexOf('upcoming') === -1 && u.indexOf('assignment') === -1 && u.indexOf('missing_submission') === -1) {
+        return;
+      }
+      const clean = String(rawText).replace(/^while\\(1\\);\\s*/, '').trim();
+      if (!clean || (clean[0] !== '{' && clean[0] !== '[')) return;
+      const json = JSON.parse(clean);
+      window.__tjCanvasCaptured.unshift({ url: url, json: json, ts: Date.now() });
+      if (window.__tjCanvasCaptured.length > 16) window.__tjCanvasCaptured.length = 16;
+    } catch (e) {}
+  };
+
+  if (typeof window.fetch === 'function') {
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function(input, init) {
+      const reqUrl = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      return origFetch(input, init).then((resp) => {
+        try {
+          resp.clone().text().then((txt) => record(reqUrl, txt)).catch(() => {});
+        } catch (e) {}
+        return resp;
+      });
+    };
+  }
+
+  if (window.XMLHttpRequest) {
+    const origOpen = XMLHttpRequest.prototype.open;
+    const origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function(method, url) {
+      this.__tjUrl = url ? String(url) : '';
+      return origOpen.apply(this, arguments);
+    };
+    XMLHttpRequest.prototype.send = function() {
+      this.addEventListener('load', function() {
+        try {
+          if (this.responseType === '' || this.responseType === 'text') {
+            record(this.__tjUrl, this.responseText);
+          }
+        } catch (e) {}
+      });
+      return origSend.apply(this, arguments);
+    };
+  }
+  return 'ok';
 })()
 `;
 
-function unwrapJsJson(raw: string): string {
-  const trimmed = raw.trim();
-  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+/**
+ * 同济 Canvas（canvas.tongji.edu.cn）多源课程作业提取引擎：
+ * - 统一剥离 Canvas REST API 的 `while(1);` 防劫持前缀；
+ * - 依次覆盖：当前作业详情页 -> 当前课程作业列表 -> Canvas Planner / Todo / Upcoming / Missing
+ *   -> 全部在修课程未完成/近期作业 -> 已捕获网络数据 -> 当前页面 DOM 兜底；
+ * - 通过 `infoProvider.onHomeworkResult(...)` 异步回传 ArkTS。
+ */
+const CANVAS_HOMEWORK_EXTRACT_JS: string = `
+(async () => {
+  const out = { source: '', items: [] };
+  const seen = new Set();
+
+  const stripHtml = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\\s+/g, ' ').trim();
+
+  const fetchCanvasJson = async (url) => {
     try {
-      return String(JSON.parse(trimmed));
-    } catch (_e) {
-      return trimmed;
+      const resp = await fetch(url, {
+        credentials: 'include',
+        headers: { 'Accept': 'application/json+canvas-string-ids, application/json, text/plain, */*' }
+      });
+      if (!resp.ok) return null;
+      const txt = await resp.text();
+      const clean = String(txt || '').replace(/^while\\(1\\);\\s*/, '').trim();
+      if (!clean || (clean[0] !== '{' && clean[0] !== '[')) return null;
+      return JSON.parse(clean);
+    } catch (e) {
+      return null;
+    }
+  };
+
+  const pushItem = (title, courseName, description, dueAt, htmlUrl) => {
+    const cleanTitle = stripHtml(title);
+    if (!cleanTitle) return;
+    const key = cleanTitle + '|' + String(dueAt || '').slice(0, 16);
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.items.push({
+      title: cleanTitle,
+      courseName: stripHtml(courseName),
+      description: stripHtml(description).slice(0, 240),
+      dueAt: dueAt ? String(dueAt) : '',
+      htmlUrl: htmlUrl ? String(htmlUrl) : ''
+    });
+  };
+
+  const ingestAssignmentObj = (a, fallbackCourse) => {
+    if (!a || typeof a !== 'object') return;
+    const title = a.name || a.title || '';
+    if (!title) return;
+    const sub = a.submission || {};
+    const isSubmitted = sub.workflow_state === 'submitted' || sub.workflow_state === 'graded' || Boolean(sub.submitted_at);
+    if (isSubmitted) return;
+    const due = a.due_at || a.lock_at || '';
+    const url = a.html_url || '';
+    pushItem(title, fallbackCourse || a.context_name || '', a.description || '', due, url);
+  };
+
+  const path = window.location.pathname || '';
+
+  // 1. 当前位于单个作业详情页 (/courses/<id>/assignments/<id>)
+  const singleMatch = path.match(/^\\/courses\\/(\\d+)\\/assignments\\/(\\d+)/);
+  if (singleMatch) {
+    const a = await fetchCanvasJson('/api/v1/courses/' + singleMatch[1] + '/assignments/' + singleMatch[2]);
+    const crumb = document.querySelector('#breadcrumbs li:nth-child(2) a, .ic-app-crumbs li:nth-child(2) a');
+    const courseTitle = crumb ? crumb.textContent : '';
+    if (a && a.name) {
+      pushItem(a.name, courseTitle, a.description || '', a.due_at || a.lock_at || '', a.html_url || window.location.href);
+      out.source = 'single_assignment_api';
+    } else {
+      const h1 = document.querySelector('h1.title, .assignment-title h1, h1');
+      if (h1) {
+        pushItem(h1.textContent, courseTitle, '', '', window.location.href);
+        out.source = 'single_assignment_dom';
+      }
+    }
+    if (out.items.length > 0) {
+      window.infoProvider.onHomeworkResult(JSON.stringify(out));
+      return;
     }
   }
-  return trimmed;
-}
+
+  // 2. 当前位于某门课程的作业列表页 (/courses/<id>/assignments)
+  const courseListMatch = path.match(/^\\/courses\\/(\\d+)\\/assignments\\/?$/);
+  if (courseListMatch) {
+    const crumb = document.querySelector('#breadcrumbs li:nth-child(2) a, .ic-app-crumbs li:nth-child(2) a');
+    const courseTitle = crumb ? crumb.textContent : '';
+    const arr = await fetchCanvasJson('/api/v1/courses/' + courseListMatch[1] + '/assignments?include[]=submission&per_page=50');
+    if (Array.isArray(arr)) {
+      const nowMs = Date.now();
+      for (let i = 0; i < arr.length; i++) {
+        const a = arr[i];
+        if (!a) continue;
+        // 仅导入未截止、近期 14 天内或无截止日期但未提交的作业
+        const dueMs = a.due_at ? Date.parse(a.due_at) : 0;
+        if (dueMs > 0 && dueMs < nowMs - 14 * 86400000) continue;
+        ingestAssignmentObj(a, courseTitle);
+      }
+      if (out.items.length > 0) {
+        out.source = 'course_assignments_api';
+        window.infoProvider.onHomeworkResult(JSON.stringify(out));
+        return;
+      }
+    }
+  }
+
+  // 3. 并发查询 Canvas 个人待办核心接口：Planner / Todo / Upcoming / Missing
+  const startIso = new Date(Date.now() - 7 * 86400000).toISOString();
+  const [plannerRes, todoRes, upcomingRes, missingRes] = await Promise.all([
+    fetchCanvasJson('/api/v1/planner/items?start_date=' + encodeURIComponent(startIso) + '&per_page=60'),
+    fetchCanvasJson('/api/v1/users/self/todo?per_page=50'),
+    fetchCanvasJson('/api/v1/users/self/upcoming_events?per_page=50'),
+    fetchCanvasJson('/api/v1/users/self/missing_submissions?include[]=course&per_page=30')
+  ]);
+
+  if (Array.isArray(plannerRes)) {
+    for (let i = 0; i < plannerRes.length; i++) {
+      const p = plannerRes[i] || {};
+      const type = String(p.plannable_type || '').toLowerCase();
+      if (type !== 'assignment' && type !== 'quiz' && type !== 'discussion_topic') continue;
+      const sub = p.submissions || {};
+      if (sub && (sub.submitted === true || sub.graded === true || sub.excused === true)) continue;
+      const pl = p.plannable || {};
+      const title = pl.title || pl.name || '';
+      const due = pl.due_at || p.plannable_date || '';
+      const rawUrl = p.html_url || pl.html_url || '';
+      const fullUrl = rawUrl && rawUrl.startsWith('/') ? (window.location.origin + rawUrl) : rawUrl;
+      pushItem(title, p.context_name || '', '', due, fullUrl);
+    }
+    if (out.items.length > 0 && !out.source) out.source = 'planner_api';
+  }
+
+  if (Array.isArray(todoRes)) {
+    for (let i = 0; i < todoRes.length; i++) {
+      const t = todoRes[i] || {};
+      const a = t.assignment || {};
+      pushItem(a.name || t.title || '', t.context_name || '', a.description || '', a.due_at || '', a.html_url || t.html_url || '');
+    }
+    if (out.items.length > 0 && !out.source) out.source = 'todo_api';
+  }
+
+  if (Array.isArray(upcomingRes)) {
+    for (let i = 0; i < upcomingRes.length; i++) {
+      const ev = upcomingRes[i] || {};
+      const a = ev.assignment || {};
+      if (!a.name && ev.type !== 'assignment') continue;
+      pushItem(a.name || ev.title || '', ev.context_name || '', a.description || ev.description || '', a.due_at || ev.end_at || ev.start_at || '', a.html_url || ev.html_url || '');
+    }
+    if (out.items.length > 0 && !out.source) out.source = 'upcoming_api';
+  }
+
+  if (Array.isArray(missingRes)) {
+    const nowMs = Date.now();
+    for (let i = 0; i < missingRes.length; i++) {
+      const m = missingRes[i] || {};
+      const dueMs = m.due_at ? Date.parse(m.due_at) : 0;
+      if (dueMs > 0 && dueMs < nowMs - 30 * 86400000) continue;
+      const cName = (m.course && m.course.name) ? m.course.name : '';
+      pushItem(m.name || '', cName, m.description || '', m.due_at || '', m.html_url || '');
+    }
+    if (out.items.length > 0 && !out.source) out.source = 'missing_api';
+  }
+
+  // 4. 若上述待办接口无记录，主动扫描当前全部在修课程的近期/未提交作业
+  if (out.items.length === 0) {
+    const courses = await fetchCanvasJson('/api/v1/courses?enrollment_state=active&per_page=30');
+    if (Array.isArray(courses) && courses.length > 0) {
+      const activeCourses = courses.filter(c => c && c.id && c.name).slice(0, 15);
+      const lists = await Promise.all(activeCourses.map(async (c) => {
+        const up = await fetchCanvasJson('/api/v1/courses/' + c.id + '/assignments?bucket=upcoming&include[]=submission&per_page=20');
+        const un = await fetchCanvasJson('/api/v1/courses/' + c.id + '/assignments?bucket=unsubmitted&include[]=submission&per_page=20');
+        return {
+          courseName: c.name,
+          list: (Array.isArray(up) ? up : []).concat(Array.isArray(un) ? un : [])
+        };
+      }));
+      const nowMs = Date.now();
+      for (let i = 0; i < lists.length; i++) {
+        const bucket = lists[i];
+        for (let j = 0; j < bucket.list.length; j++) {
+          const a = bucket.list[j];
+          const dueMs = a && a.due_at ? Date.parse(a.due_at) : 0;
+          if (dueMs > 0 && dueMs < nowMs - 14 * 86400000) continue;
+          ingestAssignmentObj(a, bucket.courseName);
+        }
+      }
+      if (out.items.length > 0) out.source = 'active_courses_api';
+    }
+  }
+
+  // 5. 被动捕获的网络响应兜底
+  if (out.items.length === 0 && Array.isArray(window.__tjCanvasCaptured)) {
+    for (let i = 0; i < window.__tjCanvasCaptured.length; i++) {
+      const arr = window.__tjCanvasCaptured[i].json;
+      if (!Array.isArray(arr)) continue;
+      for (let j = 0; j < arr.length; j++) {
+        const x = arr[j] || {};
+        if (x.assignment) {
+          ingestAssignmentObj(x.assignment, x.context_name || '');
+        } else if (x.plannable && (x.plannable.title || x.plannable.name)) {
+          pushItem(x.plannable.title || x.plannable.name, x.context_name || '', '', x.plannable.due_at || x.plannable_date || '', x.html_url || '');
+        } else if (x.name && x.due_at) {
+          ingestAssignmentObj(x, '');
+        }
+      }
+      if (out.items.length > 0) {
+        out.source = 'captured_api';
+        break;
+      }
+    }
+  }
+
+  // 6. 页面 DOM 兜底提取（适用于已在课程作业列表或仪表盘看到作业卡片时）
+  if (out.items.length === 0) {
+    try {
+      const crumb = document.querySelector('#breadcrumbs li:nth-child(2) a, .ic-app-crumbs li:nth-child(2) a');
+      const fallbackCourse = crumb ? crumb.textContent : '';
+      const rows = document.querySelectorAll('.ig-row, .assignment, .PlannerItem-styles__root, .todo-list-item, li.todo');
+      for (let i = 0; i < rows.length; i++) {
+        const el = rows[i];
+        const link = el.querySelector('a.ig-title, a[href*="/assignments/"], a[href*="/quizzes/"], a');
+        if (!link) continue;
+        const title = (link.textContent || '').trim();
+        if (!title) continue;
+        const href = link.getAttribute('href') || '';
+        const fullUrl = href.startsWith('/') ? (window.location.origin + href) : href;
+        pushItem(title, fallbackCourse, '', '', fullUrl);
+      }
+      if (out.items.length > 0) out.source = 'dom_fallback';
+    } catch (e) {}
+  }
+
+  try {
+    if (window.infoProvider && typeof window.infoProvider.onHomeworkResult === 'function') {
+      window.infoProvider.onHomeworkResult(JSON.stringify(out));
+    }
+  } catch (e) {}
+})();
+`;
 
 @Builder
 export function GHWBuilder(_name: string) {
@@ -121,6 +357,11 @@ struct HomeworkImportPage {
   pathStack: NavPathStack = new NavPathStack();
   webAutoDarkMode: boolean = UnifiedPreferences.getBoolSync('webAutoDarkMode', true);
   haveTriedLogin: boolean = false;
+  private extractTimer: number = -1;
+  private bridge: CanvasHomeworkBridge = new CanvasHomeworkBridge((payloadJson: string) => {
+    this.handleHomeworkResult(payloadJson);
+  });
+
   dialogController: CustomDialogController = new CustomDialogController({
     builder: PasswordDialog({
       isFromSetting: false,
@@ -134,9 +375,21 @@ struct HomeworkImportPage {
   @State loadingProgress: number = 0;
   @State loadError: string = '';
   @State showGetHint: boolean = true;
+  @State isImporting: boolean = false;
   @State downloadPercent: number = 100;
   @State downloadItemNum: number = 0;
   @State downloadItemTotal: number = 0;
+
+  aboutToDisappear(): void {
+    this.clearExtractTimer();
+  }
+
+  private clearExtractTimer(): void {
+    if (this.extractTimer !== -1) {
+      clearTimeout(this.extractTimer);
+      this.extractTimer = -1;
+    }
+  }
 
   private toast(msg: ResourceStr): void {
     try {
@@ -148,45 +401,73 @@ struct HomeworkImportPage {
 
   /** 导入同济 Canvas 当前作业或一键批量同步 Canvas 待办作业到 TodoStorage（自动按标题+DDL去重） */
   importHomework(): void {
+    if (this.isImporting) {
+      return;
+    }
     const currentUrl = this.webviewController.getUrl();
     if (!currentUrl.includes('canvas.tongji.edu.cn')) {
       this.toast('请先完成同济统一身份认证登录，进入 Canvas 平台后再点击导入');
       return;
     }
 
-    this.webviewController.runJavaScript(CANVAS_HOMEWORK_EXTRACT_JS, (error, result) => {
-      if (error || !result) {
-        this.toast($r('app.string.import_failed'));
+    this.isImporting = true;
+    this.clearExtractTimer();
+    this.extractTimer = setTimeout(() => {
+      if (this.isImporting) {
+        this.isImporting = false;
+        this.toast('Canvas 作业拉取超时，请稍后重试或进入具体课程作业页后再点导入');
+      }
+    }, 15000);
+
+    try {
+      this.webviewController.runJavaScript(CANVAS_HOMEWORK_EXTRACT_JS, (error) => {
+        if (error) {
+          this.clearExtractTimer();
+          this.isImporting = false;
+          this.toast($r('app.string.import_failed'));
+        }
+      });
+    } catch (_e) {
+      this.clearExtractTimer();
+      this.isImporting = false;
+      this.toast($r('app.string.import_failed'));
+    }
+  }
+
+  private handleHomeworkResult(payloadJson: string): void {
+    this.clearExtractTimer();
+    this.isImporting = false;
+    try {
+      const envelope = JSON.parse(payloadJson) as CanvasHomeworkEnvelope;
+      const rawList = envelope.items ?? [];
+      const parsed = parseCanvasTodoItems(rawList);
+      if (parsed.length === 0) {
+        this.toast('未检测到未提交的 Canvas 作业，也可进入具体课程的「作业」页后再点导入');
         return;
       }
-      try {
-        const rawList = JSON.parse(unwrapJsJson(result)) as CanvasRawTodoItem[];
-        const parsed = parseCanvasTodoItems(rawList);
-        if (parsed.length === 0) {
-          this.toast('未检测到未提交的 Canvas 作业，也可进入具体作业详情页后再点导入');
-          return;
+      const existing = getItems();
+      let addedCount = 0;
+      for (let i = 0; i < parsed.length; i++) {
+        const candidate: TodoItem = parsed[i];
+        const duplicated = existing.some((ex: TodoItem): boolean =>
+          ex.text === candidate.text && (ex.ddl ?? 0) === (candidate.ddl ?? 0)
+        );
+        if (!duplicated) {
+          addItem(candidate);
+          existing.push(candidate);
+          addedCount++;
         }
-        const existing = getItems();
-        let addedCount = 0;
-        for (let i = 0; i < parsed.length; i++) {
-          const candidate: TodoItem = parsed[i];
-          const duplicated = existing.some((ex: TodoItem): boolean =>
-            ex.text === candidate.text && (ex.ddl ?? 0) === (candidate.ddl ?? 0)
-          );
-          if (!duplicated) {
-            addItem(candidate);
-            addedCount++;
-          }
-        }
-        if (addedCount === 0) {
-          this.toast(`检测到 ${parsed.length} 项 Canvas 作业，均已存在于待办列表中`);
-        } else {
-          this.toast(`成功从 Canvas 导入 ${addedCount} 项作业到待办`);
-        }
-      } catch (_e) {
-        this.toast($r('app.string.import_failed'));
       }
-    });
+      if (addedCount === 0) {
+        this.toast(`检测到 ${parsed.length} 项 Canvas 作业，均已存在于待办列表中`);
+      } else {
+        this.toast(`成功从 Canvas 导入 ${addedCount} 项作业到待办`);
+        this.webviewController.terminateRenderProcess();
+        this.pathStack.pop();
+      }
+    } catch (_e) {
+      this.toast($r('app.string.import_failed'));
+    }
   }
 
   @Builder
@@ -194,30 +475,31 @@ struct HomeworkImportPage {
     Row({ space: 6 }) {
       Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
         Image($r('app.media.close'))
-          .height(22)
+          .height(20)
           .draggable(false)
       }
-      .height(40)
-      .width(40)
+      .height(38)
+      .width(38)
       .onClick(() => {
         this.webviewController.terminateRenderProcess();
         this.pathStack.pop();
       })
 
       Text('导入 Canvas 作业')
-        .fontSize(20)
+        .fontSize(18)
         .fontWeight(FontWeight.Bold)
+        .fontColor($r('app.color.normal_text'))
         .layoutWeight(1)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
 
       Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
         Image($r('app.media.back'))
-          .height(22)
+          .height(20)
           .draggable(false)
       }
-      .height(40)
-      .width(40)
+      .height(38)
+      .width(38)
       .onClick(() => {
         if (this.webviewController.accessBackward()) {
           this.webviewController.backward();
@@ -228,20 +510,32 @@ struct HomeworkImportPage {
 
       Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
         Image($r('app.media.refresh'))
-          .height(22)
+          .height(20)
           .draggable(false)
       }
-      .height(40)
-      .width(40)
+      .height(38)
+      .width(38)
       .onClick(() => this.webviewController.refresh())
 
-      Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
-        Image($r('app.media.get'))
-          .height(22)
-          .draggable(false)
+      Button() {
+        Row({ space: 4 }) {
+          if (this.isImporting) {
+            LoadingProgress()
+              .width(14)
+              .height(14)
+              .color(Color.White)
+          }
+          Text(this.isImporting ? '导入中' : '导入作业')
+            .fontSize(13)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(Color.White)
+        }
+        .padding({ left: 12, right: 12 })
       }
-      .height(40)
-      .width(40)
+      .height(36)
+      .borderRadius(18)
+      .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor)
+      .enabled(!this.isImporting)
       .onClick(() => this.importHomework())
     }
     .padding({ left: 12, right: 12 })
@@ -253,22 +547,33 @@ struct HomeworkImportPage {
   build() {
     NavDestination() {
       Stack({ alignContent: Alignment.TopStart }) {
-        Web({ src: 'https://canvas.tongji.edu.cn', controller: this.webviewController })
+        Web({ src: 'https://canvas.tongji.edu.cn/', controller: this.webviewController })
           .javaScriptProxy({
-            object: accountInfoProvider,
+            object: this.bridge,
             name: 'infoProvider',
-            methodList: ['getUID', 'getPassword'],
+            methodList: ['getUID', 'getPassword', 'onHomeworkResult'],
             controller: this.webviewController,
             asyncMethodList: []
           })
           .domStorageAccess(true)
+          .databaseAccess(true)
+          .fileAccess(true)
           .javaScriptAccess(true)
+          .mixedMode(MixedMode.All)
+          .multiWindowAccess(true)
+          .onWindowNew((event) => {
+            if (event && event.targetUrl) {
+              this.webviewController.loadUrl(event.targetUrl);
+            }
+            if (event && event.handler) {
+              event.handler.setWebController(null);
+            }
+          })
           .width('100%')
           .height('100%')
           .darkMode(this.webAutoDarkMode ? WebDarkMode.Auto : WebDarkMode.Off)
           .forceDarkAccess(this.webAutoDarkMode)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-          .backgroundColor(BackgroundImage.blurLevel === undefined ? undefined : Color.Transparent)
           .onErrorReceive((event) => {
             if (event && event.request.isMainFrame()) {
               this.loadError = event.error.getErrorInfo();
@@ -339,6 +644,9 @@ struct HomeworkImportPage {
           })
           .onPageEnd(() => {
             const currentUrl = this.webviewController.getUrl();
+            if (currentUrl.includes('canvas.tongji.edu.cn')) {
+              this.webviewController.runJavaScript(CANVAS_NETWORK_HOOK_JS, () => {});
+            }
             if (!this.haveTriedLogin && (currentUrl.includes('iam.tongji.edu.cn') || currentUrl.includes('ids.tongji.edu.cn'))) {
               if (!(UnifiedPreferences.hasSync(UID_KEY) && UnifiedPreferences.hasSync(PASSWORD_KEY))) {
                 if (UnifiedPreferences.getBoolSync(REMIND_KEY, true)) {
@@ -380,11 +688,12 @@ struct HomeworkImportPage {
           .height('100%')
           .justifyContent(FlexAlign.Center)
           .alignItems(HorizontalAlign.Center)
+          .backgroundColor(BackgroundImage.pageBgColor)
         }
 
         ExceptionPrompt({
           options: {
-            tip: '登录同济 Canvas 后，点右上角按钮可批量导入待办作业（或在作业详情页单独导入）',
+            tip: '登录同济 Canvas 后，点右上角「导入作业」自动同步全部课程未交作业（也可进入单门课程作业页导入）',
             marginType: MarginType.DEFAULT_MARGIN,
             marginTop: 7,
             isShown: this.showGetHint,
@@ -398,7 +707,7 @@ struct HomeworkImportPage {
         Line()
           .visibility(this.loadingProgress === 100 ? Visibility.None : Visibility.Visible)
           .width(`${this.loadingProgress}%`)
-          .height(4)
+          .height(3)
           .startPoint([0, 0])
           .backgroundColor(presetColor[BackgroundImage.themeColor].accentColor);
 
@@ -437,6 +746,10 @@ struct HomeworkImportPage {
       this.pathStack = context.pathStack;
     })
     .onBackPressed(() => {
+      if (this.webviewController.accessBackward()) {
+        this.webviewController.backward();
+        return true;
+      }
       this.webviewController.terminateRenderProcess();
       return false;
     })

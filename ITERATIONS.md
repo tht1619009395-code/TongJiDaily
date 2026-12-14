@@ -265,3 +265,13 @@
   - 通过 `javaScriptProxy` (`infoProvider.onExtractResult`) 替代无法等待 Promise 的 `runJavaScript` 返回值，彻底解决异步抓取返回空对象的问题。
   - 层 1：无侵入式 XHR/Fetch 响应被动观测（进入课表/考试页时自动缓存真实 JSON）；层 2：自动携带 `sessionStorage` Token 与 `currentTermCalendar` 调取同济 1 系统真实 `findStudentTimetab` 与考试接口；层 3：兼容 ElementUI 分离表头 `.el-table`、`rowspan` 合并行周课表网格及课程列表的智能 DOM 提取。
   - 增强 `formatExamRangeString` 对中文日期（`YYYY年MM月DD日`）及日期时间合并字段的解析能力。
+
+---
+
+## V1.0.22 — 消除考试/课表页底部白条 + 修复待办导入 Canvas 课程作业失败
+
+- **彻底消除高标题栏子页面底部白条** (`entry/src/main/ets/view/NavWallpaperBackdrop.ets`):
+  - 修复 `NavDestination.background()` 按内容区高度（屏幕高度减去标题栏高度）布局导致「考试信息」「本地课表」等页面底部出现与标题栏等高白条的问题：通过 `display.getDefaultDisplaySync()` 计算真实全屏 vp 高度并从 `(0, 0)` 铺满至屏幕底端，随窗口尺寸变化自动同步，与首页壁纸 100% 像素对齐。
+- **重构 Canvas 课程作业多源异步导入引擎** (`entry/src/main/ets/pages/GetHomework.ets`):
+  - 改用 `javaScriptProxy` (`infoProvider.onHomeworkResult`) 替代无法等待 Promise 的 `runJavaScript` 回调，并统一剥离 Canvas API 的 `while(1);` 防劫持前缀。
+  - 并发覆盖 Canvas `/api/v1/planner/items`、`/users/self/todo`、`/users/self/upcoming_events`、`/users/self/missing_submissions`、在修课程近期/未交作业、单作业/课程作业页及页面 DOM 兜底，导入成功后自动返回待办页并刷新列表。
