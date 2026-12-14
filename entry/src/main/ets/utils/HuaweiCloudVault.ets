@@ -1,11 +1,9 @@
-import { authentication } from '@kit.AccountKit';
 import { asset } from '@kit.AssetStoreKit';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
-import { hostContext } from '../constants/BasicConstants';
 import accountInfoProvider from './Encryption';
 import UnifiedPreferences, { PASSWORD_KEY, UID_KEY } from './UnifyPreference';
 import { aesCbcDecrypt, aesCbcEncrypt, decodeBase64, encodeBase64, encodeUtf8 } from './sync/CryptoAes';
@@ -15,9 +13,6 @@ import {
   importJsonIntoStore
 } from './canvas/CanvasAccountTransfer';
 
-const HW_OPEN_ID_KEY: string = 'hw_account_open_id';
-const HW_UNION_ID_KEY: string = 'hw_account_union_id';
-const HW_SIGNED_IN_AT_KEY: string = 'hw_account_signed_in_at';
 const HW_CLOUD_SYNC_ENABLED_KEY: string = 'hw_cloud_sync_enabled';
 const HW_LAST_SYNC_AT_KEY: string = 'hw_cloud_last_sync_at';
 const HW_LAST_SYNC_MODE_KEY: string = 'hw_cloud_last_sync_mode';
@@ -28,20 +23,10 @@ const VAULT_CHUNK_SIZE: number = 700;
 const ASSET_NOT_FOUND: number = 24000002;
 const FILE_VAULT_MAGIC: string = 'TJVAULT1';
 
-export interface HuaweiAccountState {
-  signedIn: boolean;
-  openID: string;
-  unionID: string;
-  signedInAt: number;
+export interface HuaweiCloudState {
   cloudSyncEnabled: boolean;
   lastSyncAt: number;
   lastSyncMode: string;
-}
-
-export interface HuaweiAuthOutcome {
-  success: boolean;
-  message: string;
-  state: HuaweiAccountState;
 }
 
 export interface CloudSyncOutcome {
@@ -89,27 +74,14 @@ function deriveAes128Key(passphrase: string): Uint8Array {
   return digest.slice(0, 16);
 }
 
-export function maskHuaweiId(id: string): string {
-  if (id.length <= 10) {
-    return id;
-  }
-  return `${id.substring(0, 6)}...${id.substring(id.length - 4)}`;
-}
-
 /**
- * 华为账号登录与华为云端凭据保险箱：
- * 1. 通过 @kit.AccountKit 登录华为账号（获取 OpenID / UnionID）；
- * 2. 通过 @kit.AssetStoreKit (SYNC_TYPE = TRUSTED_ACCOUNT) 将同济账号密码与 Canvas 账号加密同步至华为云密钥链；
- * 3. 同时支持 AES-128-CBC 加密的 .tjvault 文件导出至华为云空间（系统文件选择器）与解密恢复。
+ * 华为云端凭据保险箱（直接复用本机已登录的系统华为账号，无需单独二次登录）：
+ * 1. 通过 @kit.AssetStoreKit (SYNC_TYPE = TRUSTED_ACCOUNT) 将同济账号密码与 Canvas 账号加密同步至华为云密钥链；
+ * 2. 同时支持 AES-128-CBC 加密的 .tjvault 文件导出至华为云空间（系统文件选择器）与解密恢复。
  */
 class HuaweiCloudVault {
-  getState(): HuaweiAccountState {
-    const openID = UnifiedPreferences.getSync(HW_OPEN_ID_KEY, '');
+  getState(): HuaweiCloudState {
     return {
-      signedIn: openID !== '',
-      openID: openID,
-      unionID: UnifiedPreferences.getSync(HW_UNION_ID_KEY, ''),
-      signedInAt: UnifiedPreferences.getNumberSync(HW_SIGNED_IN_AT_KEY, 0),
       cloudSyncEnabled: UnifiedPreferences.getBoolSync(HW_CLOUD_SYNC_ENABLED_KEY, false),
       lastSyncAt: UnifiedPreferences.getNumberSync(HW_LAST_SYNC_AT_KEY, 0),
       lastSyncMode: UnifiedPreferences.getSync(HW_LAST_SYNC_MODE_KEY, '')
@@ -118,87 +90,6 @@ class HuaweiCloudVault {
 
   setCloudSyncEnabled(enabled: boolean): void {
     UnifiedPreferences.putSync(HW_CLOUD_SYNC_ENABLED_KEY, enabled);
-  }
-
-  async signInWithHuaweiID(context: common.UIAbilityContext): Promise<HuaweiAuthOutcome> {
-    try {
-      const provider = new authentication.HuaweiIDProvider();
-      const loginRequest = provider.createLoginWithHuaweiIDRequest();
-      loginRequest.forceLogin = true;
-      loginRequest.idTokenSignAlgorithm = authentication.IdTokenSignAlgorithm.PS256;
-      loginRequest.state = util.generateRandomUUID();
-      loginRequest.nonce = util.generateRandomUUID();
-
-      const controller = new authentication.AuthenticationController(context);
-      const response = await controller.executeRequest(loginRequest) as authentication.LoginWithHuaweiIDResponse;
-      const credential = response.data;
-      const resolvedOpenId = credential?.openID ?? '';
-      const resolvedUnionId = credential?.unionID ?? '';
-      if (credential === undefined || (resolvedOpenId === '' && resolvedUnionId === '')) {
-        return {
-          success: false,
-          message: '未获取到华为账号凭据，请重试',
-          state: this.getState()
-        };
-      }
-
-      UnifiedPreferences.putSync(HW_OPEN_ID_KEY, resolvedOpenId !== '' ? resolvedOpenId : resolvedUnionId);
-      UnifiedPreferences.putSync(HW_UNION_ID_KEY, resolvedUnionId);
-      UnifiedPreferences.putSync(HW_SIGNED_IN_AT_KEY, Date.now());
-      UnifiedPreferences.putSync(HW_CLOUD_SYNC_ENABLED_KEY, true);
-
-      return {
-        success: true,
-        message: '华为账号登录成功，已开启云端凭据同步',
-        state: this.getState()
-      };
-    } catch (error) {
-      const err = error as BusinessError;
-      const code = err.code ?? 0;
-      let detail = `华为账号登录失败（错误码 ${code}）：${err.message ?? '未知错误'}`;
-      if (code === 1001502003) {
-        detail = '华为账号服务校验未通过（1001502003：Client ID 或签名 Profile 尚未在华为 AppGallery Connect 后台绑定）。如需使用原生账号授权，请在 AGC 为 com.tongji.daily 创建应用并配置正式 Client ID 与调试证书指纹；下方「华为云凭据同步」已直接复用系统已登录华为账号，可正常云同步与恢复。';
-      } else if (code === 1001500001) {
-        detail = '应用签名证书指纹与华为 AGC 后台不匹配（1001500001）。请在 AGC 后台添加当前调试证书 SHA-256 公钥指纹后重试；下方「华为云凭据同步」不受影响，可直接使用。';
-      } else if (code === 1001502014) {
-        detail = '当前应用尚未在 AGC 后台开通 Account Kit 授权范围（1001502014）。下方「华为云凭据同步」不受影响，可直接使用。';
-      } else if (code === 1001502012) {
-        detail = '已取消华为账号登录';
-      } else if (code === 1001502001) {
-        detail = '本机尚未在「系统设置 → 华为账号」登录华为账号，请先在系统设置中登录后重试';
-      } else if (code === 1001502005) {
-        detail = '网络连接异常（1001502005），请检查网络后重试';
-      } else if (code === 1001500002) {
-        detail = '正在处理上一次登录请求，请稍后再试';
-      } else if (code === 1001502009) {
-        detail = '华为账号服务暂时繁忙（1001502009），请稍后重试';
-      }
-      return {
-        success: false,
-        message: detail,
-        state: this.getState()
-      };
-    }
-  }
-
-  async signOutHuaweiID(context: common.UIAbilityContext): Promise<HuaweiAuthOutcome> {
-    try {
-      const provider = new authentication.HuaweiIDProvider();
-      const cancelRequest = provider.createCancelAuthorizationRequest();
-      cancelRequest.state = `tj_out_${Date.now()}`;
-      const controller = new authentication.AuthenticationController(context);
-      await controller.executeRequest(cancelRequest);
-    } catch (_e) {
-      // 撤销授权失败不影响清理本地登录态
-    }
-    UnifiedPreferences.deleteSync(HW_OPEN_ID_KEY);
-    UnifiedPreferences.deleteSync(HW_UNION_ID_KEY);
-    UnifiedPreferences.deleteSync(HW_SIGNED_IN_AT_KEY);
-    return {
-      success: true,
-      message: '已退出华为账号',
-      state: this.getState()
-    };
   }
 
   private buildVaultPayload(): CloudVaultPayload {

@@ -894,7 +894,7 @@
     },
     {
       "name": "huawei_account_cloud",
-      "value": "华为账号与云同步"
+      "value": "华为云凭据同步"
     },
     {
       "name": "EntryFormAbility_desc",

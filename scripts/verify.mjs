@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.10 version metadata are consistent', () => {
+test('Bundle name & V1.0.11 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.10');
-  assert.equal(appCfg.app.versionCode, 1000010);
+  assert.equal(appCfg.app.versionName, '1.0.11');
+  assert.equal(appCfg.app.versionCode, 1000011);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -70,10 +70,13 @@ test('Bundle name & V1.0.10 version metadata are consistent', () => {
 
   const modCfg = readJson('entry/src/main/module.json5');
   assert.ok(modCfg.module.requestPermissions.some(p => p.name === 'ohos.permission.CAMERA'));
-  assert.ok(
-    Array.isArray(modCfg.module.metadata) && modCfg.module.metadata.some(m => m.name === 'client_id' && m.value.length > 0),
-    'module.json5 must declare non-empty client_id metadata for Account Kit'
-  );
+
+  const hwPage = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'HuaweiAccountPage.ets'), 'utf8');
+  assert.ok(!hwPage.includes('使用华为账号登录'), 'Redundant Account Kit login button should be removed');
+
+  const webSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'Webview.ets'), 'utf8');
+  assert.ok(webSrc.includes('onFirstContentfulPaint'), 'Webview should use smooth first-paint loading transition');
+  assert.ok(!webSrc.includes("app.color.pink"), 'Legacy pink loading widgets should be replaced with Tongji Blue');
 });
 
 test('All router_map.json targets exist and export their buildFunction', () => {
@@ -140,9 +143,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_10..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_11..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }

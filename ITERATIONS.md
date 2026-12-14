@@ -129,3 +129,16 @@
 
 - **正式 Account Kit 配置** (`entry/src/main/module.json5`):
   - 将 `module.metadata` 中的 `client_id` 更新为华为 AppGallery Connect 后台正式 OAuth 2.0 Client ID（`6917624410127454818`），并递增 `versionCode` 至 `1000010` 以刷新系统 Account Kit 鉴权缓存。
+
+---
+
+## V1.0.11 — 精简华为云同步页 + 同济蓝第三方网页加载界面全面美化
+
+- **精简华为云凭据同步** (`entry/src/main/ets/pages/HuaweiAccountPage.ets`、`entry/src/main/ets/utils/HuaweiCloudVault.ets`):
+  - 移除依赖 AGC 手动证书签名的独立 Account Kit 登录按钮及冗余 `client_id` 配置，页面聚焦于直接复用本机系统华为账号的 `AssetStoreKit (TRUSTED_ACCOUNT)` 云密钥链同步与华为云盘 `.tjvault` 加密文件备份，清爽零报错。
+  - 设置页入口更名为「华为云凭据同步」。
+- **第三方网站加载体验重构** (`entry/src/main/ets/pages/Webview.ets`):
+  - 移除原粗粉红进度条与左上角大号粉红加载圈，彻底统一为深浅色自适应的「同济蓝」现代视觉风格。
+  - 新增**首屏沉浸式同济蓝加载过渡卡片**（双层光晕动效环 + 网站标题 + 安全域名胶囊 + 渐进式线性进度条与连接阶段文字），在 `onFirstContentfulPaint` 或进度达标后平滑淡出，告别白屏闪烁。
+  - 顶栏升级为「标题 + 当前域名」双行显示；页内二次跳转仅展示顶部 3vp 同济蓝渐变细进度条与右上角非阻塞悬浮小胶囊。
+  - 重构网络加载失败界面为现代卡片样式，统一下载进度胶囊配色为同济蓝。

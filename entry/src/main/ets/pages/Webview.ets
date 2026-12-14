@@ -6,7 +6,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { WantAbility } from '../utils/WantAbility';
 import PasswordDialog from '../view/PasswordDialog';
 import accountInfoProvider from '../utils/Encryption';
-import BackgroundImage from '../utils/BgImageManager';
+import BackgroundImage, { presetColor } from '../utils/BgImageManager';
 import { MultiPageMenu, webName } from '../view/MultiPageMenu';
 import { fillInformationJS } from '../utils/tools';
 import UnifiedPreferences, { PASSWORD_KEY, REMIND_KEY, UID_KEY} from '../utils/UnifyPreference';
@@ -20,6 +20,17 @@ import { HdsSnackBar, SnackBarOperationType } from '@kit.UIDesignKit';
 
 const desktopUrl: string[] = ['https://1.tongji.edu.cn', 'https://canvas.tongji.edu.cn']; // 需要默认访问桌面版站点时使用
 const autoJumpUrl: string[] = ['https://1.tongji.edu.cn/myCourses', 'https://1.tongji.edu.cn/myExams', 'https://1.tongji.edu.cn/myGrades'];
+
+function extractDisplayHost(rawUrl: string): string {
+  if (!rawUrl) {
+    return '';
+  }
+  if (rawUrl.startsWith('resource://')) {
+    return '本地离线页面';
+  }
+  const match = rawUrl.match(/^https?:\/\/([^/?#]+)/i);
+  return match && match[1] ? match[1] : rawUrl;
+}
 
 let eachDownloadPercent = new Map<string, number>();
 
@@ -42,9 +53,30 @@ struct Webview {
   webAutoDarkMode: boolean = UnifiedPreferences.getBoolSync('webAutoDarkMode', true);
   webBackPress: boolean = UnifiedPreferences.getBoolSync('webBackPress', true);
   @State loadingProgress: number = 0;
+  @State hasFirstContent: boolean = false;
+  @State isLoadingPage: boolean = true;
+  @State currentHost: string = '';
+  @State pageTitle: string = '';
   @State downloadPercent: number = 100;
   @State downloadItemNum: number = 0;
   @State downloadItemTotal: number = 0;
+
+  private webAccent(): string {
+    if (BackgroundImage.darkMode && BackgroundImage.themeColor === 0) {
+      return '#5CA4FF';
+    }
+    return presetColor[BackgroundImage.themeColor].accentColor;
+  }
+
+  private loadingStageText(): string {
+    if (this.loadingProgress < 25) {
+      return '正在建立安全连接...';
+    }
+    if (this.loadingProgress < 65) {
+      return '正在加载页面资源...';
+    }
+    return '即将渲染完成...';
+  }
   haveJumped: boolean = true;
   // @State infoProvider: accountInfoProvider = new accountInfoProvider();
   haveTriedLogin: boolean = false;
@@ -244,21 +276,37 @@ struct Webview {
           .darkMode(this.webAutoDarkMode ? WebDarkMode.Auto : WebDarkMode.Off)
           .forceDarkAccess(this.webAutoDarkMode)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-          .onPageBegin(() => {
-            if (this.webviewController.getUrl().startsWith("resource://"))
+          .onPageBegin((event) => {
+            const activeUrl = (event && event.url) ? event.url : this.webviewController.getUrl();
+            if (activeUrl.startsWith("resource://"))
               this.allowSysOpen = false;
             else
               this.allowSysOpen = true;
+            this.currentHost = extractDisplayHost(activeUrl || this.url);
+            this.isLoadingPage = true;
             this.loadError = '';
             if (!this.haveJumped) { // 不在白名单中的网站已在 aboutToAppear 中设置不跳转
-              if (this.webviewController.getUrl().startsWith('https://1.tongji.edu.cn/workbench')) {
+              if (activeUrl.startsWith('https://1.tongji.edu.cn/workbench')) {
                 this.webviewController.loadUrl(this.url);
                 this.haveJumped = true;
               }
             }
           })
+          .onFirstContentfulPaint(() => {
+            this.hasFirstContent = true;
+          })
+          .onTitleReceive((event) => {
+            if (event && event.title && event.title.trim() !== '' && !event.title.startsWith('http')) {
+              this.pageTitle = event.title.trim();
+            }
+          })
           .onPageEnd(() => {
+            this.hasFirstContent = true;
+            this.isLoadingPage = false;
             const currentUrl = this.webviewController.getUrl();
+            if (currentUrl) {
+              this.currentHost = extractDisplayHost(currentUrl);
+            }
             if (!this.haveTriedLogin && (currentUrl.includes('iam.tongji.edu.cn') || currentUrl.includes('ids.tongji.edu.cn'))) {
               this.haveTriedLogin = true;
               if (!(UnifiedPreferences.hasSync(UID_KEY) && UnifiedPreferences.hasSync(PASSWORD_KEY))
@@ -285,11 +333,19 @@ struct Webview {
           .onErrorReceive((event) => {
             // Only handle loading errors of the main framework to avoid duplicate processing of errors in sub-resources
             if (event && event.request.isMainFrame()) {
+              this.hasFirstContent = true;
+              this.isLoadingPage = false;
               this.loadError = event.error.getErrorInfo();
             }
           })
           .onProgressChange((event) => {
             this.loadingProgress = event.newProgress;
+            if (event.newProgress >= 75) {
+              this.hasFirstContent = true;
+            }
+            if (event.newProgress >= 100) {
+              this.isLoadingPage = false;
+            }
           })
           .onControllerAttached(() => {
             if (desktopUrl.includes(this.url)) {
@@ -464,22 +520,143 @@ struct Webview {
             }
           })
 
+        // 首屏沉浸式同济蓝加载过渡页（首屏绘制前覆盖白屏，绘制完成丝滑淡出）
+        if (!this.hasFirstContent && this.loadError === '') {
+          Column({ space: 18 }) {
+            Column({ space: 16 }) {
+              Stack() {
+                Column()
+                  .width(74)
+                  .height(74)
+                  .borderRadius(37)
+                  .backgroundColor(BackgroundImage.darkMode ? '#225CA4FF' : '#120B4EA2')
+                Column()
+                  .width(56)
+                  .height(56)
+                  .borderRadius(28)
+                  .backgroundColor(BackgroundImage.darkMode ? '#335CA4FF' : '#1E0B4EA2')
+                LoadingProgress()
+                  .width(36)
+                  .height(36)
+                  .color(this.webAccent())
+              }
+              .width(74)
+              .height(74)
+
+              Column({ space: 8 }) {
+                Text(this.pageTitle !== '' ? this.pageTitle : (this.title !== '' ? this.title : '正在打开校园服务'))
+                  .fontSize(18)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor($r('app.color.normal_text'))
+                  .textAlign(TextAlign.Center)
+                  .maxLines(2)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                Row({ space: 6 }) {
+                  Circle({ width: 6, height: 6 })
+                    .fill('#22C55E')
+                  Text(this.currentHost !== '' ? this.currentHost : extractDisplayHost(this.url))
+                    .fontSize(12)
+                    .fontColor(this.webAccent())
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                }
+                .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+                .borderRadius(12)
+                .backgroundColor(BackgroundImage.darkMode ? '#1F5CA4FF' : '#120B4EA2')
+              }
+              .alignItems(HorizontalAlign.Center)
+              .width('100%')
+
+              Column({ space: 8 }) {
+                Progress({ value: Math.max(this.loadingProgress, 8), total: 100, type: ProgressType.Linear })
+                  .width('100%')
+                  .height(4)
+                  .color(this.webAccent())
+                  .backgroundColor(BackgroundImage.darkMode ? '#295CA4FF' : '#1A0B4EA2')
+                  .style({ strokeWidth: 4, strokeRadius: 2, enableSmoothEffect: true })
+
+                Row() {
+                  Text(this.loadingStageText())
+                    .fontSize(12)
+                    .fontColor($r('app.color.transparent_text'))
+                    .layoutWeight(1)
+                  Text(`${Math.min(Math.max(this.loadingProgress, 8), 99)}%`)
+                    .fontSize(12)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(this.webAccent())
+                }
+                .width('100%')
+              }
+              .width('100%')
+              .margin({ top: 4 })
+            }
+            .width('84%')
+            .constraintSize({ maxWidth: 340 })
+            .padding({ left: 24, right: 24, top: 28, bottom: 24 })
+            .borderRadius(24)
+            .backgroundColor($r('app.color.grid_background'))
+            .shadow(ShadowStyle.OUTER_DEFAULT_SM)
+
+            Text('济事通 · 校园安全浏览')
+              .fontSize(11)
+              .fontColor($r('app.color.transparent_text'))
+              .opacity(0.75)
+          }
+          .width('100%')
+          .height('100%')
+          .justifyContent(FlexAlign.Center)
+          .alignItems(HorizontalAlign.Center)
+          .backgroundColor($r('app.color.normal_background'))
+          .transition(TransitionEffect.OPACITY.animation({ duration: 220, curve: Curve.EaseOut }))
+        }
+
+        // 网络加载异常卡片（同济蓝现代卡片风）
         if (this.loadError !== '') {
           Column() {
-            Column() {
-              Image($r('app.media.thinking'))
-                .layoutWeight(1)
-                .objectFit(ImageFit.Contain)
-                .constraintSize({ maxWidth: '60%', maxHeight: 300 })
+            Column({ space: 14 }) {
+              Stack() {
+                Image($r('app.media.info_circle'))
+                  .width(28)
+                  .height(28)
+                  .fillColor($r('app.color.red'))
+              }
+              .width(56)
+              .height(56)
+              .borderRadius(28)
+              .backgroundColor('#1AE84026')
+
               Text($r('app.string.network_error'))
                 .fontWeight(FontWeight.Bold)
-                .fontSize(27)
-                .fontColor($r('app.color.red'))
-              Text($r('app.string.network_error_explain', this.loadError))
-                .textAlign(TextAlign.Center)
-                .margin({ top: 6, bottom: 10 })
-              Row({ space: 6 }) {
+                .fontSize(19)
+                .fontColor($r('app.color.normal_text'))
+
+              Column({ space: 4 }) {
+                if (this.currentHost !== '') {
+                  Text(this.currentHost)
+                    .fontSize(12)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(this.webAccent())
+                    .textAlign(TextAlign.Center)
+                }
+                Text($r('app.string.network_error_explain', this.loadError))
+                  .fontSize(12)
+                  .lineHeight(18)
+                  .fontColor($r('app.color.transparent_text'))
+                  .textAlign(TextAlign.Center)
+              }
+              .width('100%')
+              .padding(12)
+              .borderRadius(12)
+              .backgroundColor($r('app.color.normal_background'))
+
+              Row({ space: 10 }) {
                 Button($r('app.string.back_to_last_page'))
+                  .buttonStyle(ButtonStyleMode.NORMAL)
+                  .fontColor(this.webAccent())
+                  .height(40)
+                  .layoutWeight(1)
+                  .borderRadius(20)
                   .onClick(() => {
                     if (this.webviewController.accessBackward()) {
                       this.webviewController.backward();
@@ -489,61 +666,109 @@ struct Webview {
                     }
                   })
                 Button($r('app.string.refresh'))
-                  .onClick(() => {
-                    this.webviewController.refresh();
+                  .fontColor(Color.White)
+                  .backgroundColor(Color.Transparent)
+                  .linearGradient({
+                    angle: 90,
+                    colors: [['#2078F0', 0.0], ['#0B4EA2', 1.0]]
                   })
-                Button($r('app.string.close_this_hint'))
+                  .height(40)
+                  .layoutWeight(1)
+                  .borderRadius(20)
                   .onClick(() => {
                     this.loadError = '';
-                    this.getUIContext().getPromptAction().showToast({ message: $r('app.string.after_close') });
+                    this.hasFirstContent = false;
+                    this.isLoadingPage = true;
+                    this.loadingProgress = 10;
+                    this.webviewController.refresh();
                   })
               }
+              .width('100%')
+
+              Button($r('app.string.close_this_hint'))
+                .buttonStyle(ButtonStyleMode.TEXTUAL)
+                .fontSize(13)
+                .fontColor($r('app.color.transparent_text'))
+                .onClick(() => {
+                  this.loadError = '';
+                  this.getUIContext().getPromptAction().showToast({ message: $r('app.string.after_close') });
+                })
             }
-            .padding({ left: 12, right: 12 })
+            .width('86%')
+            .constraintSize({ maxWidth: 360 })
+            .padding({ left: 22, right: 22, top: 26, bottom: 18 })
+            .borderRadius(22)
+            .backgroundColor($r('app.color.grid_background'))
+            .shadow(ShadowStyle.OUTER_DEFAULT_SM)
           }
           .width('100%')
           .height('100%')
           .justifyContent(FlexAlign.Center)
           .alignItems(HorizontalAlign.Center)
-          .hitTestBehavior(HitTestMode.Transparent);
+          .backgroundColor($r('app.color.normal_background'))
         }
 
-        Line()
-          .visibility(this.loadingProgress == 100 ? Visibility.None : Visibility.Visible)
-          .width(`${this.loadingProgress}%`)
-          .height(5)
-          .startPoint([0, 0])
-          .backgroundColor($r('app.color.pink'))
+        // 顶部极细同济蓝渐变加载条
+        if (this.loadingProgress > 0 && this.loadingProgress < 100) {
+          Row()
+            .width(`${this.loadingProgress}%`)
+            .height(3)
+            .borderRadius({ topRight: 2, bottomRight: 2 })
+            .linearGradient({
+              angle: 90,
+              colors: [['#2078F0', 0.0], ['#5CA4FF', 1.0]]
+            })
+            .animation({ duration: 200, curve: Curve.EaseOut })
+        }
 
+        // 页内跳转轻量化悬浮胶囊 & 文件下载状态胶囊（不遮挡主体内容）
         Row() {
-          Row({ space: 5 }) {
-            LoadingProgress()
-              .width(45)
-              .height(45)
-              .color($r('app.color.pink'));
-            Text($r('app.string.loading'))
-              .fontColor($r('app.color.pink'));
-          }
-          .visibility(this.loadingProgress === 100 ? Visibility.Hidden : Visibility.Visible);
+          Blank()
 
-          Row({ space: 5 }) {
-            Text($r('app.string.downloading_d', this.downloadItemNum))
-              .fontColor($r('app.color.pink'));
-            Progress({ value: this.downloadPercent, total: 100, type: ProgressType.Ring })
-              .color($r('app.color.pink'))
-              .style({ strokeWidth: 4, enableScanEffect: true, shadow: true })
-              .height(30);
+          Row({ space: 8 }) {
+            if (this.hasFirstContent && this.isLoadingPage && this.loadingProgress > 0 && this.loadingProgress < 100 && this.loadError === '') {
+              Row({ space: 6 }) {
+                LoadingProgress()
+                  .width(16)
+                  .height(16)
+                  .color(this.webAccent())
+                Text(`加载中 ${this.loadingProgress}%`)
+                  .fontSize(12)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(this.webAccent())
+              }
+              .height(30)
+              .padding({ left: 10, right: 12 })
+              .borderRadius(15)
+              .backgroundColor($r('app.color.grid_background'))
+              .shadow(ShadowStyle.OUTER_DEFAULT_XS)
+              .transition(TransitionEffect.OPACITY.animation({ duration: 180, curve: Curve.EaseOut }))
+            }
+
+            if (this.downloadItemTotal !== 0) {
+              Row({ space: 6 }) {
+                Text($r('app.string.downloading_d', this.downloadItemNum))
+                  .fontSize(12)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(this.webAccent())
+                Progress({ value: this.downloadPercent, total: 100, type: ProgressType.Ring })
+                  .color(this.webAccent())
+                  .style({ strokeWidth: 3, enableScanEffect: true })
+                  .width(22)
+                  .height(22)
+              }
+              .height(32)
+              .backgroundColor($r('app.color.grid_background'))
+              .borderRadius(16)
+              .padding({ left: 12, right: 8 })
+              .shadow(ShadowStyle.OUTER_DEFAULT_XS)
+            }
           }
-          .backgroundColor($r('app.color.grid_background'))
-          .borderRadius(20)
-          .padding({ left: 13, top: 5, right: 5, bottom: 5})
-          .visibility(this.downloadItemTotal === 0 ? Visibility.Hidden : Visibility.Visible);
         }
-        .justifyContent(FlexAlign.SpaceBetween)
         .alignItems(VerticalAlign.Top)
         .width('100%')
-        .padding({ left: 5, top: 5, right: 5 })
-        .hitTestBehavior(HitTestMode.Transparent)
+        .padding({ left: 12, top: 10, right: 12 })
+        .hitTestBehavior(HitTestMode.None)
       }
       .layoutWeight(1)
     }
@@ -555,6 +780,8 @@ struct Webview {
     .backgroundColor(BackgroundImage.blurLevel === undefined ? undefined : Color.Transparent)
     .onReady((context: NavDestinationContext) => {
       this.pathStack = context.pathStack;
+      this.currentHost = extractDisplayHost(this.url);
+      this.pageTitle = this.title;
 
       if (autoJumpUrl.includes(this.url))
         this.haveJumped = false;
@@ -585,12 +812,23 @@ struct Webview {
         this.pathStack.pop();
       })
 
-      Text(this.title)
-        .fontSize(20)
-        .fontWeight(FontWeight.Bold)
-        .layoutWeight(1)
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      Column({ space: 1 }) {
+        Text(this.pageTitle !== '' ? this.pageTitle : this.title)
+          .fontSize(17)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.normal_text'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        if (this.currentHost !== '') {
+          Text(this.currentHost)
+            .fontSize(11)
+            .fontColor($r('app.color.transparent_text'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
 
       Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
         Image($r('app.media.back'))
@@ -631,7 +869,15 @@ struct Webview {
       }
       .height(40)
       .width(40)
-      .onClick(() => this.webviewController.refresh())
+      .onClick(() => {
+        if (this.loadError !== '') {
+          this.loadError = '';
+          this.hasFirstContent = false;
+        }
+        this.isLoadingPage = true;
+        this.loadingProgress = 10;
+        this.webviewController.refresh();
+      })
 
       Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
         Image($r('app.media.more_opinion'))
