@@ -332,3 +332,17 @@
   - 工作台「快捷工具」升级为 3×2 对称六宫格（Canvas 签到、本地课表、待办与作业、同济绩点、专注自习、嘉定时刻表）。
   - 首页顶部日期/教学周升级为可点击「同济 12 节次作息时间表」半模态弹窗，实时展示学期进度条与「上课中 / 下一节」高亮。
   - 待办事项页右下角新增 54vp 同济蓝悬浮 `+` 按钮，方便单手快速新建待办。
+
+---
+
+## V1.0.27 — 深色模式全面精调 + 网页自动深色常驻隐藏 + 设置页架构重构
+
+- **全局深色模式视觉体验深度优化** (`dark/color.json`、`BgImageManager.ets`、`CardContainer.ets`、`ImmersiveAtmosphere.ets`、`GridComponent.ets`、`Schedule.ets`、`BusSchedulePage.ets`、`GpaCalculatorPage.ets`、`CleanStorage.ets`、`ThemeSetting.ets`):
+  - 建立清晰的三层 OLED 暗色表面层次（`#0A0E17` 深夜底色 / `#141C2B` 卡片 / `#1C273D` 内嵌卡片 / `#0F1624` 内凹信息区）与全应用统一 `0.6vp` 细描边（`#26344C`），新增自适应 `accentColor`（`#60A5FA`）与 `switchColor`（`#3B82F6`），消除深色下暗蓝开关与文字对比度不足问题。
+  - 补齐 `dark/media/tj_gpa.svg` 与 `dark/media/tj_focus.svg`（`#64A8FF`），使工作台全部 15 枚同济矢量图标在深色模式下统一锐利明亮。
+  - 为课表彩色课程块、嘉定班车时刻表图片内框增加深色护眼柔光亮度调节（`0.86–0.90`），优化深色顶部星光沉浸氛围梯度。
+- **默认开启并隐藏「网页自动深色模式」** (`Webview.ets`、`GetSchedule.ets`、`GetHomework.ets`、`GetLibrary.ets`、`SyncFallbackPage.ets`、`CanvasLoginPage.ets`、`BgImageManager.ets`):
+  - 全应用 6 处 WebView 统一无条件启用 `.darkMode(WebDarkMode.Auto)` 与 `.forceDarkAccess(true)`，并设置 `.backgroundColor(BackgroundImage.pageBgColor)` 消除深色模式下打开网页瞬间的白屏闪烁；在设置页彻底隐藏该选项。
+- **设置页功能重构（去冗余 + 补刚需）** (`SettingsSources.ets`、`Index.ets`、`string.json`、`help.json`):
+  - **精简移除**：隐藏「网页自动深色模式」、移除冗余的「默认浏览器标识」（内置浏览器已支持按站点自动匹配及页内切换）、移除过时的「退出应用」，并将 3 项零散日历条目收拢为单一「系统日历同步」半模态面板。
+  - **新增刚需**：顶部账号卡新增「Canvas 签到账号」直达与实时数量状态；「外观与显示」顶部内置 1 键即时「浅色 / 深色 / 跟随系统」切换胶囊并增加「首页显示卡片」入口；「数据与关于」新增面向普通用户的「数据备份与恢复」（ZIP 一键导出与换机恢复）；同步更新「使用帮助」中已过时的条目。

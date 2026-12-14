@@ -55,11 +55,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.0.26 version metadata are consistent', () => {
+test('Bundle name & V1.0.27 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.0.26');
-  assert.equal(appCfg.app.versionCode, 1000026);
+  assert.equal(appCfg.app.versionName, '1.0.27');
+  assert.equal(appCfg.app.versionCode, 1000027);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -77,14 +77,17 @@ test('Bundle name & V1.0.26 version metadata are consistent', () => {
   const webSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'Webview.ets'), 'utf8');
   assert.ok(webSrc.includes('onFirstContentfulPaint'), 'Webview should use smooth first-paint loading transition');
   assert.ok(webSrc.includes('onWindowNew(') && webSrc.includes('MixedMode.All'), 'Webview should support campus target=_blank and mixed content');
+  assert.ok(webSrc.includes('.darkMode(WebDarkMode.Auto)') && webSrc.includes('.forceDarkAccess(true)'), 'Webview must force-enable automatic web dark mode');
   assert.ok(!webSrc.includes("app.color.pink"), 'Legacy pink loading widgets should be replaced with Tongji Blue');
 
   const indexSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'Index.ets'), 'utf8');
   assert.ok(!indexSrc.includes('MostRecentComponent'), 'MostRecentComponent should be removed from Workbench');
-  assert.ok(indexSrc.includes('homeSettingsSheet') && indexSrc.includes('homeQuickHub') && indexSrc.includes('bellScheduleSheet') && indexSrc.includes('toggleHomeTodoDone') && indexSrc.includes('barBottomMargin: 18'), 'Index.ets must provide Home quick hub, bell schedule sheet, inline todo check, top-right card settings sheet, and elevated floating pill');
+  assert.ok(indexSrc.includes('homeSettingsSheet') && indexSrc.includes('homeQuickHub') && indexSrc.includes('bellScheduleSheet') && indexSrc.includes('calendarSyncSheet') && indexSrc.includes('dataBackupSheet') && indexSrc.includes('quickAppearancePill') && indexSrc.includes('toggleHomeTodoDone') && indexSrc.includes('barBottomMargin: 18'), 'Index.ets must provide Home quick hub, bell schedule sheet, quick appearance bar, calendar/backup sheets, inline todo check, top-right card settings sheet, and elevated floating pill');
 
   const settingsSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'constants', 'SettingsSources.ets'), 'utf8');
   assert.ok(!settingsSrc.includes('show_schedule_on_start_page') && !settingsSrc.includes('show_canvas_on_start_page'), 'Home card toggles should be removed from Settings list');
+  assert.ok(!settingsSrc.includes('web_auto_dark_mode') && !settingsSrc.includes('set_default_UA') && !settingsSrc.includes('exit_app'), 'Hidden/redundant settings items (webAutoDarkMode, DefaultUA, ExitApp) should be removed from Settings list');
+  assert.ok(fs.existsSync(path.join(ENTRY_MAIN, 'resources', 'dark', 'media', 'tj_gpa.svg')) && fs.existsSync(path.join(ENTRY_MAIN, 'resources', 'dark', 'media', 'tj_focus.svg')), 'Dark mode variants for tj_gpa.svg and tj_focus.svg must exist');
 
   const linksSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'constants', 'Links.ets'), 'utf8');
   for (const removed of [
@@ -196,9 +199,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_0_26..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_0_27..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25', 'v1_0_26']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25', 'v1_0_26', 'v1_0_27']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }

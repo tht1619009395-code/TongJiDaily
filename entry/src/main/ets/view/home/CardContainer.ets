@@ -21,8 +21,8 @@ export struct CardContainer {
     .clip(true)
     .backgroundColor(BackgroundImage.cardBgColor)
     .border({
-      width: 0.6,
-      color: BackgroundImage.darkMode ? '#1FFFFFFF' : '#100B4EA2'
+      width: BackgroundImage.cardBorderWidth,
+      color: BackgroundImage.cardBorderColor
     })
     .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
   }

@@ -83,9 +83,7 @@ export struct GridComponent {
                 .width('44vp')
                 .height('44vp')
                 .borderRadius(14)
-                .backgroundColor(BackgroundImage.showImage
-                  ? (BackgroundImage.darkMode ? '#66223656' : '#B8EBF3FF')
-                  : (BackgroundImage.darkMode ? '#223656' : '#EBF3FF'))
+                .backgroundColor(BackgroundImage.darkMode ? '#20324E' : '#EBF3FF')
 
                 Text(item.title)
                   .fontSize('13fp')
@@ -111,9 +109,11 @@ export struct GridComponent {
               .justifyContent(FlexAlign.Center)
               .alignItems(HorizontalAlign.Center)
               .borderRadius(16)
-              .backgroundColor(BackgroundImage.showImage
-                ? (BackgroundImage.darkMode ? '#A8142033' : '#CCFFFFFF')
-                : (BackgroundImage.darkMode ? '#142033' : '#FFFFFF'))
+              .backgroundColor(BackgroundImage.darkMode ? '#142034' : '#FFFFFF')
+              .border({
+                width: BackgroundImage.darkMode ? 0.6 : 0,
+                color: '#2B4166'
+              })
               .shadow(ShadowStyle.OUTER_DEFAULT_XS)
               .stateStyles({
                 normal: { .scale({ x: 1, y: 1 }) },
@@ -135,13 +135,9 @@ export struct GridComponent {
       .backgroundBlurStyle(BackgroundImage.cardBlurStyle)
       .linearGradient({
         angle: 135,
-        colors: BackgroundImage.showImage
-          ? (BackgroundImage.darkMode
-            ? [['#B8164488', 0.0], ['#B80B2752', 1.0]]
-            : [['#CC2078F0', 0.0], ['#CC0B4EA2', 1.0]])
-          : (BackgroundImage.darkMode
-            ? [['#164488', 0.0], ['#0B2752', 1.0]]
-            : [['#2078F0', 0.0], ['#0B4EA2', 1.0]])
+        colors: BackgroundImage.darkMode
+          ? [['#153B7A', 0.0], ['#0B2046', 1.0]]
+          : [['#2078F0', 0.0], ['#0B4EA2', 1.0]]
       })
       .border({
         width: BackgroundImage.cardBorderWidth,
@@ -190,9 +186,7 @@ export struct GridComponent {
                 .width('42vp')
                 .height('42vp')
                 .borderRadius(13)
-                .backgroundColor(BackgroundImage.showImage
-                  ? (BackgroundImage.darkMode ? '#701F314D' : '#CCFFFFFF')
-                  : (BackgroundImage.darkMode ? '#1F314D' : '#FFFFFF'))
+                .backgroundColor(BackgroundImage.darkMode ? '#223352' : '#FFFFFF')
                 .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
 
                 Column({ space: 2 }) {
@@ -291,9 +285,7 @@ export struct GridComponent {
                 .width('44vp')
                 .height('44vp')
                 .borderRadius(14)
-                .backgroundColor(BackgroundImage.showImage
-                  ? (BackgroundImage.darkMode ? '#701F314D' : '#CCFFFFFF')
-                  : (BackgroundImage.darkMode ? '#1F314D' : '#FFFFFF'))
+                .backgroundColor(BackgroundImage.darkMode ? '#223352' : '#FFFFFF')
                 .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
 
                 Text(item.title)

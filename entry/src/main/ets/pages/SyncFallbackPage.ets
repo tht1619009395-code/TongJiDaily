@@ -34,7 +34,7 @@ struct SyncFallbackPage {
   request: FallbackRequest | undefined = undefined;
   webviewController: webview.WebviewController = new webview.WebviewController();
   pathStack: NavPathStack = new NavPathStack();
-  webAutoDarkMode: boolean = UnifiedPreferences.getBoolSync('webAutoDarkMode', true);
+  // 网页自动深色模式默认常驻开启
   haveTriedLogin: boolean = false;
   extracting: boolean = false;
   finished: boolean = false;
@@ -189,10 +189,10 @@ struct SyncFallbackPage {
           .javaScriptAccess(true)
           .width('100%')
           .height('100%')
-          .darkMode(this.webAutoDarkMode ? WebDarkMode.Auto : WebDarkMode.Off)
-          .forceDarkAccess(this.webAutoDarkMode)
+          .darkMode(WebDarkMode.Auto)
+          .forceDarkAccess(true)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-          .backgroundColor(BackgroundImage.blurLevel === undefined ? undefined : Color.Transparent)
+          .backgroundColor(BackgroundImage.pageBgColor)
           .onErrorReceive((event) => {
             this.loadError = event.error.getErrorInfo();
           })
@@ -216,7 +216,7 @@ struct SyncFallbackPage {
               Text($r('app.string.network_error_explain', this.loadError))
                 .textAlign(TextAlign.Center)
                 .margin({ top: 6, bottom: 10 })
-                .fontColor(this.webAutoDarkMode ? $r('app.color.normal_text') : '#000000')
+                .fontColor($r('app.color.normal_text'))
               Row({ space: 6 }) {
                 Button($r('app.string.refresh'))
                   .onClick(() => {

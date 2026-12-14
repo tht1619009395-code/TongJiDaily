@@ -51,7 +51,6 @@ struct Webview {
   @State uaMode: number = MOBILE_MODE;
   title: string = '';
   url: string = '';
-  webAutoDarkMode: boolean = UnifiedPreferences.getBoolSync('webAutoDarkMode', true);
   webBackPress: boolean = UnifiedPreferences.getBoolSync('webBackPress', true);
   @State loadingProgress: number = 0;
   @State hasFirstContent: boolean = false;
@@ -279,9 +278,9 @@ struct Webview {
           .multiWindowAccess(true)
           .width('100%')
           .height('100%')
-          .backgroundColor(BackgroundImage.blurLevel === undefined ? undefined : Color.Transparent)
-          .darkMode(this.webAutoDarkMode ? WebDarkMode.Auto : WebDarkMode.Off)
-          .forceDarkAccess(this.webAutoDarkMode)
+          .backgroundColor(BackgroundImage.pageBgColor)
+          .darkMode(WebDarkMode.Auto)
+          .forceDarkAccess(true)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
           .onWindowNew((event) => {
             // 承接同济一网通办 / 一卡通 / 图书馆等站点中的 target="_blank" 与 window.open 跳转

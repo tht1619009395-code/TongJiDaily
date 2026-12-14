@@ -150,12 +150,13 @@ struct CleanStorage {
               Text($r('app.string.clean_cache'))
                 .layoutWeight(1)
                 .fontSize(16)
+                .fontColor($r('app.color.normal_text'))
             }
             .width('100%')
             .onClick(() => this.clearCache())
             .height(42)
 
-            Divider();
+            Divider().color($r('app.color.grid_border'));
 
             Row({ space: 5 }) {
               Image($r('app.media.remove_cookie'))
@@ -165,6 +166,7 @@ struct CleanStorage {
               Text($r('app.string.wipe_cookie'))
                 .layoutWeight(1)
                 .fontSize(16)
+                .fontColor($r('app.color.normal_text'))
             }
             .width('100%')
             .height(42)
@@ -180,7 +182,7 @@ struct CleanStorage {
               }
             })
 
-            Divider();
+            Divider().color($r('app.color.grid_border'));
 
             Row({ space: 5 }) {
               Image($r('app.media.picture_damage'))
@@ -190,6 +192,7 @@ struct CleanStorage {
               Text($r('app.string.delete_avatar_image'))
                 .layoutWeight(1)
                 .fontSize(16)
+                .fontColor($r('app.color.normal_text'))
             }
             .width('100%')
             .height(42)
@@ -203,7 +206,7 @@ struct CleanStorage {
               }
             })
 
-            Divider();
+            Divider().color($r('app.color.grid_border'));
 
             Row({ space: 5 }) {
               Image($r('app.media.exclamationmark_circle'))

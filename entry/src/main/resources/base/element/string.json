@@ -1251,6 +1251,26 @@
     {
       "name": "auto_update",
       "value": "自动更新数据"
+    },
+    {
+      "name": "canvas_accounts_setting",
+      "value": "Canvas 签到账号"
+    },
+    {
+      "name": "home_cards_setting",
+      "value": "首页显示卡片"
+    },
+    {
+      "name": "calendar_sync_setting",
+      "value": "系统日历同步"
+    },
+    {
+      "name": "data_backup_setting",
+      "value": "数据备份与恢复"
+    },
+    {
+      "name": "immersion_appearance_setting",
+      "value": "沉浸光感与粒子"
     }
   ]
 }

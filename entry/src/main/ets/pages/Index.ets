@@ -1,5 +1,7 @@
 
-import { common } from '@kit.AbilityKit'
+import { common, ConfigurationConstant } from '@kit.AbilityKit'
+import { ArchiveStatus, exportArchive, importArchive } from '../utils/DataArchive'
+import { DATA_MODULES } from '../utils/DataModules'
 import { LengthUnit } from '@kit.ArkUI'
 import { scanBarcode, scanCore } from '@kit.ScanKit'
 import { BusinessError } from '@kit.BasicServicesKit'
@@ -43,7 +45,7 @@ import ItemData from '../view/SettingsComponent'
 
 import display from '@ohos.display'
 import { WantAbility } from '../utils/WantAbility'
-import { currentAppVersion, initHostContext, deviceType, hostContext } from '../constants/BasicConstants'
+import { currentAppVersion, currentIteration, initHostContext, deviceType, hostContext } from '../constants/BasicConstants'
 import { hdsMaterial, HdsNavigation, HdsNavigationTitleMode, HdsTabs, HdsTabsController, ScrollEffectType } from '@kit.UIDesignKit'
 import accountInfoProvider from '../utils/Encryption'
 import { LinkSet, LINK, MultiLink } from '../constants/Links'
@@ -189,7 +191,9 @@ struct Index {
   @State showNotifications: boolean = false;
   @State showHomeSettings: boolean = false;
   @State showBellSchedule: boolean = false;
-  @State webAutoDarkMode: boolean = UnifiedPreferences.getBoolSync('webAutoDarkMode', true);
+  @State showCalendarSheet: boolean = false;
+  @State showBackupSheet: boolean = false;
+  @State backupBusy: boolean = false;
   @State webBackPress: boolean = UnifiedPreferences.getBoolSync('webBackPress', true);
   @State currentTime: Date = new Date();
   private autoRefreshTimer: number = -1;
@@ -702,6 +706,19 @@ struct Index {
     this.searchResults = [];
   }
 
+  private settingTrailingHint(id: number): string {
+    if (id === SettingId.CanvasAccounts) {
+      if (this.canvasAccountCount === 0) {
+        return '去添加';
+      }
+      return `已选 ${this.canvasSelectedCount}/${this.canvasAccountCount}`;
+    }
+    if (id === SettingId.About) {
+      return currentIteration;
+    }
+    return '';
+  }
+
   /**
    * 全局资源: 设置
    */
@@ -710,56 +727,64 @@ struct Index {
       Row() {
         Image(item.img)
           .height('22vp')
+          .width('22vp')
+          .objectFit(ImageFit.Contain)
           .margin({ left: '16vp', right: '12vp' })
           .draggable(false)
         Text(item.title)
-          .fontSize('16fp')
+          .fontSize('15.5fp')
           .fontColor($r('app.color.normal_text'))
       }
+      .layoutWeight(1)
 
       if (item.others === undefined) {
-        Image($r('app.media.right_arrow'))
-          .width('12vp')
-          .height('12vp')
-          .draggable(false)
+        Row({ space: 6 }) {
+          if (this.settingTrailingHint(item.id) !== '') {
+            Text(this.settingTrailingHint(item.id))
+              .fontSize('12.5fp')
+              .fontColor($r('app.color.transparent_text'))
+          }
+          Image($r('app.media.right_arrow'))
+            .width('12vp')
+            .height('12vp')
+            .opacity(0.65)
+            .draggable(false)
+        }
+        .alignItems(VerticalAlign.Center)
       } else if (item.id === SettingId.ShowRecentCourse) {
         Toggle({ type: ToggleType.Switch, isOn: $$this.showRecentCourse })
-          .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+          .selectedColor(BackgroundImage.switchColor)
           .onChange((value: boolean) => this.saveToggle(SettingId.ShowRecentCourse, value));
       } else if (item.id === SettingId.ShowExamDetail) {
         Toggle({ type: ToggleType.Switch, isOn: $$this.showExamDetail })
-          .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+          .selectedColor(BackgroundImage.switchColor)
           .onChange((value: boolean) => this.saveToggle(SettingId.ShowExamDetail, value));
       } else if (item.id === SettingId.ShowTodo) {
         Toggle({ type: ToggleType.Switch, isOn: $$this.showTodo })
-          .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+          .selectedColor(BackgroundImage.switchColor)
           .onChange((value: boolean) => this.saveToggle(SettingId.ShowTodo, value));
       } else if (item.id === SettingId.ShowCanvasSignIn) {
         Toggle({ type: ToggleType.Switch, isOn: $$this.showCanvasSignIn })
-          .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+          .selectedColor(BackgroundImage.switchColor)
           .onChange((value: boolean) => this.saveToggle(SettingId.ShowCanvasSignIn, value));
       } else if (item.id === SettingId.ShowSecondClass) {
         Toggle({ type: ToggleType.Switch, isOn: $$this.showSecondClass })
-          .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+          .selectedColor(BackgroundImage.switchColor)
           .onChange((value: boolean) => {
             this.saveToggle(SettingId.ShowSecondClass, value);
             this.refreshSecondClass();
           });
-      } else if (item.id === SettingId.WebAutoDarkMode) {
-        Toggle({ type: ToggleType.Switch, isOn: $$this.webAutoDarkMode })
-          .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
-          .onChange((value: boolean) => this.saveToggle(SettingId.WebAutoDarkMode, value));
       } else if (item.id === SettingId.WebBackPress) {
         Toggle({ type: ToggleType.Switch, isOn: $$this.webBackPress })
-          .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+          .selectedColor(BackgroundImage.switchColor)
           .onChange((value: boolean) => this.saveToggle(SettingId.WebBackPress, value));
       }
     }
     .justifyContent(FlexAlign.SpaceBetween)
     .width('100%')
     .padding({
-      left: '8vp',
-      right: '22vp'
+      left: '6vp',
+      right: '18vp'
     })
   }
 
@@ -894,8 +919,63 @@ struct Index {
   }
 
   private settingsGroupTitle(groupIndex: number): string {
-    const titles: string[] = ['外观与浏览', '系统日历提醒', '存储与关于'];
+    const titles: string[] = ['外观与显示', '日程与浏览', '数据与关于'];
     return groupIndex < titles.length ? titles[groupIndex] : '';
+  }
+
+  private applyQuickColorMode(mode: number): void {
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      ctx.getApplicationContext().setColorMode(mode);
+      UnifiedPreferences.putSync('ColorMode', mode);
+      BackgroundImage.colorMode = mode;
+      BackgroundImage.syncDarkMode(ctx);
+      const label = mode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
+        ? '深色模式'
+        : (mode === ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT ? '浅色模式' : '跟随系统');
+      this.showMessage(`已切换为${label}`, 1200);
+    } catch (e) {
+      console.error(`applyQuickColorMode failed: ${JSON.stringify(e)}`);
+    }
+  }
+
+  private async exportLocalBackup(): Promise<void> {
+    if (this.backupBusy) {
+      return;
+    }
+    this.backupBusy = true;
+    try {
+      const outcome = await exportArchive(hostContext(), DATA_MODULES);
+      if (outcome.status === ArchiveStatus.Success) {
+        this.showMessage(`备份导出成功（含 ${outcome.modules.length} 个模块）`, 2200);
+      } else if (outcome.status === ArchiveStatus.Failed) {
+        this.showMessage(`导出失败：${outcome.detail || '请重试'}`, 2400);
+      }
+    } finally {
+      this.backupBusy = false;
+    }
+  }
+
+  private async importLocalBackup(): Promise<void> {
+    if (this.backupBusy) {
+      return;
+    }
+    this.backupBusy = true;
+    try {
+      const outcome = await importArchive(hostContext());
+      if (outcome.status === ArchiveStatus.Success) {
+        ScheduleManager.init();
+        examManager.readStoredExam();
+        this.refreshInfo();
+        this.refreshTodo();
+        this.showMessage(`已恢复 ${outcome.modules.length} 个模块数据`, 2200);
+        this.showBackupSheet = false;
+      } else if (outcome.status === ArchiveStatus.Failed) {
+        this.showMessage(`恢复失败：${outcome.detail || '备份文件无效'}`, 2400);
+      }
+    } finally {
+      this.backupBusy = false;
+    }
   }
 
   private bellPeriodIndices(): number[] {
@@ -1408,13 +1488,13 @@ struct Index {
             .fontColor($r('app.color.normal_text'))
             .layoutWeight(1)
           Toggle({ type: ToggleType.Switch, isOn: $$this.showRecentCourse })
-            .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+            .selectedColor(BackgroundImage.switchColor)
             .onChange((value: boolean) => this.saveToggle(SettingId.ShowRecentCourse, value))
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 13, bottom: 13 })
 
-        Divider().margin({ left: 16, right: 16 })
+        Divider().color($r('app.color.grid_border')).margin({ left: 16, right: 16 })
 
         Row({ space: 12 }) {
           Image($r('app.media.doc_plaintext_and_pencil'))
@@ -1425,13 +1505,13 @@ struct Index {
             .fontColor($r('app.color.normal_text'))
             .layoutWeight(1)
           Toggle({ type: ToggleType.Switch, isOn: $$this.showExamDetail })
-            .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+            .selectedColor(BackgroundImage.switchColor)
             .onChange((value: boolean) => this.saveToggle(SettingId.ShowExamDetail, value))
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 13, bottom: 13 })
 
-        Divider().margin({ left: 16, right: 16 })
+        Divider().color($r('app.color.grid_border')).margin({ left: 16, right: 16 })
 
         Row({ space: 12 }) {
           Image($r('app.media.checkmark_clipboard'))
@@ -1442,13 +1522,13 @@ struct Index {
             .fontColor($r('app.color.normal_text'))
             .layoutWeight(1)
           Toggle({ type: ToggleType.Switch, isOn: $$this.showTodo })
-            .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+            .selectedColor(BackgroundImage.switchColor)
             .onChange((value: boolean) => this.saveToggle(SettingId.ShowTodo, value))
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 13, bottom: 13 })
 
-        Divider().margin({ left: 16, right: 16 })
+        Divider().color($r('app.color.grid_border')).margin({ left: 16, right: 16 })
 
         Row({ space: 12 }) {
           Image($r('app.media.bbJiaoXuePingTai'))
@@ -1459,7 +1539,7 @@ struct Index {
             .fontColor($r('app.color.normal_text'))
             .layoutWeight(1)
           Toggle({ type: ToggleType.Switch, isOn: $$this.showCanvasSignIn })
-            .selectedColor(presetColor[BackgroundImage.themeColor].accentColor)
+            .selectedColor(BackgroundImage.switchColor)
             .onChange((value: boolean) => this.saveToggle(SettingId.ShowCanvasSignIn, value))
         }
         .width('100%')
@@ -2010,12 +2090,239 @@ struct Index {
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 
+  /** 设置页半模态：系统日历日程同步中心 */
+  @Builder
+  calendarSyncSheet() {
+    Column({ space: 14 }) {
+      Row() {
+        Column({ space: 2 }) {
+          Text('系统日历同步')
+            .fontSize(19)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.normal_text'))
+          Text('将课表与考试写入鸿蒙系统日历，支持自定义提前提醒')
+            .fontSize(12)
+            .fontColor($r('app.color.transparent_text'))
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
+          Image($r('app.media.close'))
+            .width(18)
+            .height(18)
+            .draggable(false)
+        }
+        .width(34)
+        .height(34)
+        .onClick(() => {
+          this.showCalendarSheet = false;
+        })
+      }
+      .width('100%')
+
+      Column() {
+        Row({ space: 12 }) {
+          Image($r('app.media.calendar_badge_clock_class'))
+            .width(22)
+            .height(22)
+          Column({ space: 2 }) {
+            Text('同步本学期上课日程')
+              .fontSize(15)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.normal_text'))
+            Text('选择提前提醒时间，写入默认学期所有课程')
+              .fontSize(11.5)
+              .fontColor($r('app.color.transparent_text'))
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+          Image($r('app.media.right_arrow'))
+            .width(12)
+            .height(12)
+            .opacity(0.6)
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+        .onClick(() => {
+          this.showCalendarSheet = false;
+          if (WriteCalendar.askForCalendar(2)) {
+            WriteCalendar.setClassCalendar();
+          }
+        })
+
+        Divider().color($r('app.color.grid_border')).margin({ left: 16, right: 16 })
+
+        Row({ space: 12 }) {
+          Image($r('app.media.calendar_badge_clock_exam'))
+            .width(22)
+            .height(22)
+          Column({ space: 2 }) {
+            Text('同步期末考试日程')
+              .fontSize(15)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.normal_text'))
+            Text('为全部待考科目自动创建考前提醒日程')
+              .fontSize(11.5)
+              .fontColor($r('app.color.transparent_text'))
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+          Image($r('app.media.right_arrow'))
+            .width(12)
+            .height(12)
+            .opacity(0.6)
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+        .onClick(() => {
+          this.showCalendarSheet = false;
+          if (WriteCalendar.askForCalendar(3)) {
+            WriteCalendar.setExamCalendar();
+          }
+        })
+
+        Divider().color($r('app.color.grid_border')).margin({ left: 16, right: 16 })
+
+        Row({ space: 12 }) {
+          Image($r('app.media.bell_slash'))
+            .width(22)
+            .height(22)
+          Column({ space: 2 }) {
+            Text('清除全部提醒日程')
+              .fontSize(15)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.red'))
+            Text('仅清理济事通创建的日历账户，不影响个人日程')
+              .fontSize(11.5)
+              .fontColor($r('app.color.transparent_text'))
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+        .onClick(() => {
+          this.showCalendarSheet = false;
+          if (WriteCalendar.askForCalendar(1)) {
+            WriteCalendar.deleteCalendar();
+          }
+        })
+      }
+      .width('100%')
+      .borderRadius(20)
+      .backgroundColor($r('app.color.grid_background'))
+      .border({ width: BackgroundImage.cardBorderWidth, color: BackgroundImage.cardBorderColor })
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 16, bottom: 28 })
+  }
+
+  /** 设置页半模态：本地数据 ZIP 备份与恢复 */
+  @Builder
+  dataBackupSheet() {
+    Column({ space: 14 }) {
+      Row() {
+        Column({ space: 2 }) {
+          Text('数据备份与恢复')
+            .fontSize(19)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.normal_text'))
+          Text('将课表、考试、待办及附图打包为 ZIP，支持换机一键恢复')
+            .fontSize(12)
+            .fontColor($r('app.color.transparent_text'))
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
+          Image($r('app.media.close'))
+            .width(18)
+            .height(18)
+            .draggable(false)
+        }
+        .width(34)
+        .height(34)
+        .onClick(() => {
+          this.showBackupSheet = false;
+        })
+      }
+      .width('100%')
+
+      Column({ space: 10 }) {
+        Button(this.backupBusy ? '正在处理中...' : '导出本地数据备份（ZIP）')
+          .width('100%')
+          .height(46)
+          .fontSize(15)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(Color.White)
+          .backgroundColor(BackgroundImage.switchColor)
+          .borderRadius(16)
+          .enabled(!this.backupBusy)
+          .onClick(() => {
+            this.exportLocalBackup();
+          })
+
+        Button('从 ZIP 备份文件恢复数据')
+          .width('100%')
+          .height(46)
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(BackgroundImage.accentColor)
+          .backgroundColor(BackgroundImage.darkMode ? '#2460A5FA' : '#140B4EA2')
+          .borderRadius(16)
+          .enabled(!this.backupBusy)
+          .onClick(() => {
+            this.importLocalBackup();
+          })
+
+        Text('提示：恢复操作将使用备份包中的课表、考试与待办覆盖本地对应数据，不含账号密码（账号凭证请使用「华为云凭据同步」）。')
+          .fontSize(11.5)
+          .lineHeight(17)
+          .fontColor($r('app.color.transparent_text'))
+          .padding({ left: 4, right: 4, top: 2 })
+      }
+      .width('100%')
+      .padding(16)
+      .borderRadius(20)
+      .backgroundColor($r('app.color.grid_background'))
+      .border({ width: BackgroundImage.cardBorderWidth, color: BackgroundImage.cardBorderColor })
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 16, bottom: 28 })
+  }
+
+  /** 设置页内联 1 键深浅外观切换条 */
+  @Builder
+  quickAppearancePill(label: string, icon: Resource, mode: number) {
+    Row({ space: 5 }) {
+      Image(icon)
+        .width(15)
+        .height(15)
+        .fillColor(BackgroundImage.colorMode === mode ? Color.White : BackgroundImage.accentColor)
+        .draggable(false)
+      Text(label)
+        .fontSize(13)
+        .fontWeight(BackgroundImage.colorMode === mode ? FontWeight.Bold : FontWeight.Medium)
+        .fontColor(BackgroundImage.colorMode === mode ? Color.White : $r('app.color.normal_text'))
+        .maxLines(1)
+    }
+    .layoutWeight(1)
+    .height(36)
+    .justifyContent(FlexAlign.Center)
+    .alignItems(VerticalAlign.Center)
+    .borderRadius(14)
+    .backgroundColor(BackgroundImage.colorMode === mode ? BackgroundImage.switchColor : Color.Transparent)
+    .onClick(() => this.applyQuickColorMode(mode))
+  }
+
   /**
-   * 页面: 设置（现代分组卡片 + 清晰个人资料头 + 52vp 舒适点按行高）
+   * 页面: 设置（现代分组卡片 + 清晰个人资料头 + 一键深浅切换 + 52vp 舒适行高）
    */
   @State avatar: ResourceStr | undefined = undefined;
   @Builder pageSettings() {
     List({ space: 14 }) {
+      // 1. 账号与云同步（同济统一认证 + 华为云同步 + Canvas 签到账号）
       ListItemGroup() {
         ListItem() {
           Row({ space: 12 }) {
@@ -2050,10 +2357,10 @@ struct Index {
             Text('编辑账号')
               .fontSize(12.5)
               .fontWeight(FontWeight.Medium)
-              .fontColor(BackgroundImage.darkMode ? '#60A5FA' : presetColor[0].accentColor)
+              .fontColor(BackgroundImage.accentColor)
               .padding({ left: 12, right: 12, top: 7, bottom: 7 })
               .borderRadius(16)
-              .backgroundColor(BackgroundImage.darkMode ? '#2260A5FA' : '#120B4EA2')
+              .backgroundColor(BackgroundImage.darkMode ? '#2460A5FA' : '#120B4EA2')
               .onClick(() => this.dialogController.open())
           }
           .width('100%')
@@ -2069,23 +2376,34 @@ struct Index {
           clicked: { .backgroundColor($r('app.color.press_background')) }
         })
         .onClick(() => this.settingAction(SettingId.HuaweiCloud))
+
+        ListItem() {
+          this.settingCell(new ItemData(SettingId.CanvasAccounts, $r('app.string.canvas_accounts_setting'), $r('app.media.tj_canvas_sign')))
+        }
+        .height('52vp')
+        .stateStyles({
+          normal: { .backgroundColor(Color.Transparent) },
+          clicked: { .backgroundColor($r('app.color.press_background')) }
+        })
+        .onClick(() => this.settingAction(SettingId.CanvasAccounts))
       }
       .width('100%')
       .divider({
         strokeWidth: '0.6vp',
         color: $r('app.color.grid_border'),
-        startMargin: '16vp',
+        startMargin: '50vp',
         endMargin: '16vp'
       })
       .backgroundColor(BackgroundImage.cardBgColor)
       .border({
-        width: 0.6,
-        color: BackgroundImage.darkMode ? '#1FFFFFFF' : '#100B4EA2'
+        width: BackgroundImage.cardBorderWidth,
+        color: BackgroundImage.cardBorderColor
       })
       .borderRadius(22)
       .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
       .clip(true)
 
+      // 2. 分组设置卡片（首组内置「一键深浅外观切换」分段条）
       ForEach(SettingsData.getSettingListData(), (item: ItemData[], groupIdx: number) => {
         ListItem() {
           Column({ space: 6 }) {
@@ -2099,6 +2417,26 @@ struct Index {
             }
 
             Column() {
+              if (groupIdx === 0) {
+                Column() {
+                  Row({ space: 4 }) {
+                    this.quickAppearancePill('浅色', $r('app.media.brightness'), ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT)
+                    this.quickAppearancePill('深色', $r('app.media.moon'), ConfigurationConstant.ColorMode.COLOR_MODE_DARK)
+                    this.quickAppearancePill('跟随系统', $r('app.media.follow_system'), ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET)
+                  }
+                  .width('100%')
+                  .padding(4)
+                  .borderRadius(16)
+                  .backgroundColor(BackgroundImage.subtleBgColor)
+                }
+                .width('100%')
+                .padding({ left: 12, right: 12, top: 12, bottom: 10 })
+
+                Divider()
+                  .color($r('app.color.grid_border'))
+                  .margin({ left: 16, right: 16 })
+              }
+
               ForEach(item, (cell: ItemData, cellIdx: number) => {
                 if (cellIdx > 0) {
                   Divider()
@@ -2120,8 +2458,8 @@ struct Index {
             .width('100%')
             .backgroundColor(BackgroundImage.cardBgColor)
             .border({
-              width: 0.6,
-              color: BackgroundImage.darkMode ? '#1FFFFFFF' : '#100B4EA2'
+              width: BackgroundImage.cardBorderWidth,
+              color: BackgroundImage.cardBorderColor
             })
             .borderRadius(22)
             .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
@@ -2140,6 +2478,15 @@ struct Index {
     .contentEndOffset(118)
     .clip(false) // 不裁剪越界内容，使上滑时列表穿到标题栏下方
     .cachedCount(3, true) // 缓存移出屏幕的列表项，穿透到标题栏下方时不消失
+    .bindSheet($$this.showCalendarSheet, this.calendarSyncSheet(), {
+      detents: [SheetSize.FIT_CONTENT, SheetSize.MEDIUM],
+      preferType: SheetType.CENTER,
+      backgroundColor: Color.Transparent,
+      blurStyle: BlurStyle.Regular,
+      showClose: false,
+      enableFloatingDragBar: true,
+      mode: SheetMode.OVERLAY
+    })
   }
 
   settingAction(cellID: number) {
@@ -2162,27 +2509,28 @@ struct Index {
         pushIndexPage(this.pageInfo, 'HuaweiAccount');
         break;
 
+      case SettingId.CanvasAccounts:
+        pushIndexPage(this.pageInfo, 'CanvasSignIn');
+        break;
+
+      case SettingId.HomeCards:
+        this.showHomeSettings = true;
+        break;
+
+      case SettingId.CalendarSync:
+        this.showCalendarSheet = true;
+        break;
+
+      case SettingId.DataBackup:
+        this.showBackupSheet = true;
+        break;
+
       case SettingId.AutoSync:
         pushIndexPage(this.pageInfo, 'SyncSettings');
         break;
 
       case SettingId.AddDesktopForm:
         pushIndexPage(this.pageInfo, 'AddCard');
-        break;
-
-      case SettingId.DefaultUA:
-        this.getUIContext().showTextPickerDialog({
-          range: ['电脑端', '手机端', '平板端'],
-          selected: UnifiedPreferences.getNumberSync('UAMode', deviceType === 'phone' ? 1 : (deviceType === 'tablet' ? 2 : 0)),
-          canLoop: false,
-          onAccept: (value: TextPickerResult) => {
-            if (typeof value.index === "number")
-              UnifiedPreferences.putSync('UAMode', value.index);
-            else
-              UnifiedPreferences.putSync('UAMode', value.index[0]);
-            this.showMessage(`已更改为 ${value.value}`);
-          }
-        });
         break;
 
       case SettingId.ClearCalendar:
@@ -2215,9 +2563,6 @@ struct Index {
         pushIndexPage(this.pageInfo, 'About');
         break;
 
-      case SettingId.ExitApp:
-        WantAbility.quit(hostContext());
-
       default:
         this.showMessage($r('app.string.under_construction'));
         break;
@@ -2243,6 +2588,15 @@ struct Index {
         isDark: BackgroundImage.darkMode,
         previewMode: false,
         hasWallpaper: false
+      })
+      .bindSheet($$this.showBackupSheet, this.dataBackupSheet(), {
+        detents: [SheetSize.FIT_CONTENT, SheetSize.MEDIUM],
+        preferType: SheetType.CENTER,
+        backgroundColor: Color.Transparent,
+        blurStyle: BlurStyle.Regular,
+        showClose: false,
+        enableFloatingDragBar: true,
+        mode: SheetMode.OVERLAY
       })
 
       HdsNavigation(this.pageInfo) {

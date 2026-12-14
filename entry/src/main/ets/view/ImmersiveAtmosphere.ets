@@ -14,21 +14,21 @@ export struct ImmersiveAtmosphere {
   @Prop hasWallpaper: boolean = false;
 
   private primaryGlowOpacity(): number {
-    let base: number = this.isDark ? 0.30 : 0.14;
+    let base: number = this.isDark ? 0.24 : 0.14;
     if (this.level === IMMERSION_STRONG) {
-      base = this.isDark ? 0.52 : 0.24;
+      base = this.isDark ? 0.40 : 0.24;
     } else if (this.level === IMMERSION_WEAK) {
-      base = this.isDark ? 0.14 : 0.07;
+      base = this.isDark ? 0.12 : 0.07;
     }
     return this.hasWallpaper ? base * 0.35 : base;
   }
 
   private secondaryGlowOpacity(): number {
-    let base: number = this.isDark ? 0.22 : 0.10;
+    let base: number = this.isDark ? 0.18 : 0.10;
     if (this.level === IMMERSION_STRONG) {
-      base = this.isDark ? 0.38 : 0.18;
+      base = this.isDark ? 0.30 : 0.18;
     } else if (this.level === IMMERSION_WEAK) {
-      base = this.isDark ? 0.09 : 0.04;
+      base = this.isDark ? 0.08 : 0.04;
     }
     return this.hasWallpaper ? base * 0.35 : base;
   }
@@ -115,7 +115,7 @@ export struct ImmersiveAtmosphere {
         .linearGradient({
           angle: 180,
           colors: this.isDark
-            ? [['#2563EB', 0.0], ['#0B4EA2', 0.36], ['#000B4EA2', 1.0]]
+            ? [['#1E40AF', 0.0], ['#0F2A5F', 0.42], ['#000A0E17', 1.0]]
             : [['#3B8BFF', 0.0], ['#93C5FD', 0.38], ['#00EFF4FB', 1.0]]
         })
         .opacity(this.primaryGlowOpacity())

@@ -55,7 +55,7 @@ struct GpaCalculatorPage {
       case '优':
         return '#16A34A';
       case '良':
-        return '#0B4EA2';
+        return BackgroundImage.darkMode ? '#3B82F6' : '#0B4EA2';
       case '中':
         return '#D97706';
       case '及格':

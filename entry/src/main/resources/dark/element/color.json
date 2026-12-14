@@ -6,23 +6,23 @@
     },
     {
       "name": "pure_white_or_black",
-      "value": "#0B0F17"
+      "value": "#0A0E17"
     },
     {
       "name": "help_context",
-      "value": "#1E293B"
+      "value": "#192335"
     },
     {
       "name": "normal_background",
-      "value": "#0D111A"
+      "value": "#0A0E17"
     },
     {
       "name": "normal_background_transparent",
-      "value": "#CC0D111A"
+      "value": "#CC0A0E17"
     },
     {
       "name": "grid_background",
-      "value": "#171E2E"
+      "value": "#141C2B"
     },
     {
       "name": "normal_text",
@@ -30,7 +30,7 @@
     },
     {
       "name": "transparent_text",
-      "value": "#99E2E8F0"
+      "value": "#B3CBD5E1"
     },
     {
       "name": "active_text",
@@ -38,15 +38,15 @@
     },
     {
       "name": "list_item_count_background",
-      "value": "#2660A5FA"
+      "value": "#2A60A5FA"
     },
     {
       "name": "grid_border",
-      "value": "#263248"
+      "value": "#26344C"
     },
     {
       "name": "invert",
-      "value": "#0B0F17"
+      "value": "#0A0E17"
     },
     {
       "name": "pink",
@@ -74,7 +74,7 @@
     },
     {
       "name": "press_background",
-      "value": "#1FFFFFFF"
+      "value": "#1F60A5FA"
     }
   ]
 }

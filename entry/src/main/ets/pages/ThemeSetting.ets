@@ -287,7 +287,7 @@ struct ThemeSetting {
               .layoutWeight(1)
 
               Toggle({ type: ToggleType.Switch, isOn: $$this.particleEnabled })
-                .selectedColor(presetColor[0].accentColor)
+                .selectedColor(BackgroundImage.switchColor)
                 .onChange((val: boolean) => {
                   BackgroundImage.setParticleEnabled(val);
                 })
@@ -301,6 +301,7 @@ struct ThemeSetting {
           .width('100%')
           .borderRadius(20)
           .backgroundColor(BackgroundImage.cardBgColor)
+          .border({ width: BackgroundImage.cardBorderWidth, color: BackgroundImage.cardBorderColor })
           .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
 
           // 2. 深浅色外观模式（自适应高度 3 列选择卡）
@@ -354,6 +355,7 @@ struct ThemeSetting {
           .width('100%')
           .borderRadius(20)
           .backgroundColor(BackgroundImage.cardBgColor)
+          .border({ width: BackgroundImage.cardBorderWidth, color: BackgroundImage.cardBorderColor })
           .shadow(BackgroundImage.darkMode ? undefined : ShadowStyle.OUTER_DEFAULT_XS)
 
           // 底部主保存应用按钮

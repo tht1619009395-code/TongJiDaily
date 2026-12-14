@@ -13,10 +13,10 @@ export const FULL_TIME_FORMAT: Intl.DateTimeFormatOptions = {
 };
 
 export const APP_BUNDLE_NAME: string = "com.tongji.daily";
-export const currentIteration: string = "V1.0.26";
-export const currentAppVersion: string = "1.0.26";
+export const currentIteration: string = "V1.0.27";
+export const currentAppVersion: string = "1.0.27";
 export const currentScheduleVersion: string = "2.1.0"; // 保持课表文件格式兼容
-export const currentDataVersion: string = "1.0.26";
+export const currentDataVersion: string = "1.0.27";
 
 export const deviceType: string = deviceInfo.deviceType;
 

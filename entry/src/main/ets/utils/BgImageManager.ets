@@ -26,7 +26,7 @@ export interface iPresetColor {
 
 // [浅色标题背景，深色标题背景，通用按钮和进度条背景]
 export const presetColor: iPresetColor[] = [
-  { lightBgColor: '#EBF2FC', darkBgColor: '#0E203B', accentColor: '#0B4EA2', name: '同济蓝'},
+  { lightBgColor: '#EBF2FC', darkBgColor: '#0E1729', accentColor: '#0B4EA2', name: '同济蓝'},
   { lightBgColor: '#BEDCF0', darkBgColor: '#102542', accentColor: '#4A90E2', name: '冰山蓝调'},
   { lightBgColor: '#D7CDF0', darkBgColor: '#2A3166', accentColor: '#6B5B9A', name: '深海回音'},
   { lightBgColor: '#E6E6FA', darkBgColor: '#4B0082', accentColor: '#9B6BB6', name: '薰衣草田'},
@@ -259,6 +259,16 @@ class BackgroundImage {
     return `#${hex}${rgbHex}`;
   }
 
+  /** 全局自适应强调色：深色模式下自动提亮为通透天青同济蓝，确保高对比度可读 */
+  get accentColor(): string {
+    return this.darkMode ? '#60A5FA' : presetColor[0].accentColor;
+  }
+
+  /** Toggle / 主按钮选中色：深色模式下具备清晰饱和度 */
+  get switchColor(): string {
+    return this.darkMode ? '#3B82F6' : presetColor[0].accentColor;
+  }
+
   /** 全局卡片底色：统一原生主题底色 */
   get cardBgColor(): ResourceColor {
     return $r('app.color.grid_background');
@@ -266,12 +276,12 @@ class BackgroundImage {
 
   /** 二级嵌套卡片底色（工作台 Bento 小格 / 外观选项格） */
   get innerCardBgColor(): ResourceColor {
-    return this.darkMode ? '#16243A' : '#F4F8FF';
+    return this.darkMode ? '#1C273D' : '#F4F8FF';
   }
 
   /** 卡片内浅色信息区底色（状态栏 / 搜索框 / 分组内框） */
   get subtleBgColor(): ResourceColor {
-    return $r('app.color.normal_background');
+    return this.darkMode ? '#0F1624' : '#EEF3FA';
   }
 
   get cardBlurStyle(): BlurStyle | undefined {
@@ -283,11 +293,11 @@ class BackgroundImage {
   }
 
   get cardBorderColor(): ResourceColor {
-    return Color.Transparent;
+    return this.darkMode ? '#26344C' : '#120B4EA2';
   }
 
   get cardBorderWidth(): number {
-    return 0;
+    return 0.6;
   }
 
   get pageBgColor(): ResourceColor {
@@ -355,6 +365,10 @@ class BackgroundImage {
     this.avgBrightness = -1;
     this.colorMode = UnifiedPreferences.getNumberSync('ColorMode', ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
     this.avatarPath = UnifiedPreferences.getSync('AvatarPath', '');
+    // 网页自动深色模式默认常驻开启
+    if (!UnifiedPreferences.getBoolSync('webAutoDarkMode', true)) {
+      UnifiedPreferences.putSync('webAutoDarkMode', true);
+    }
 
     if (UnifiedPreferences.getBoolSync('ShowImage', false) || UnifiedPreferences.getSync('ImagePath', '') !== '') {
       this.cleanBackgroundFiles('');

@@ -368,7 +368,7 @@ struct HomeworkImportPage {
   webviewController: webview.WebviewController = new webview.WebviewController();
   downloadDelegate: webview.WebDownloadDelegate = new webview.WebDownloadDelegate();
   pathStack: NavPathStack = new NavPathStack();
-  webAutoDarkMode: boolean = UnifiedPreferences.getBoolSync('webAutoDarkMode', true);
+  // 网页自动深色模式默认常驻开启
   haveTriedLogin: boolean = false;
   private extractTimer: number = -1;
   private bridge: CanvasHomeworkBridge = new CanvasHomeworkBridge((payloadJson: string) => {
@@ -592,8 +592,9 @@ struct HomeworkImportPage {
           })
           .width('100%')
           .height('100%')
-          .darkMode(this.webAutoDarkMode ? WebDarkMode.Auto : WebDarkMode.Off)
-          .forceDarkAccess(this.webAutoDarkMode)
+          .backgroundColor(BackgroundImage.pageBgColor)
+          .darkMode(WebDarkMode.Auto)
+          .forceDarkAccess(true)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
           .onErrorReceive((event) => {
             if (event && event.request.isMainFrame()) {

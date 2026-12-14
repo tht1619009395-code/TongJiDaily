@@ -196,6 +196,9 @@ struct CanvasLoginPage {
           })
           .javaScriptAccess(true)
           .domStorageAccess(true)
+          .backgroundColor(BackgroundImage.pageBgColor)
+          .darkMode(WebDarkMode.Auto)
+          .forceDarkAccess(true)
           .layoutWeight(1)
           .width('100%')
           .onControllerAttached(() => {

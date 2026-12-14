@@ -721,7 +721,7 @@ struct TongjiGetSchedulePage {
   url: string = TONGJI_ONE_HOME_URL;
   importMode: string = 'schedule';
   webBackPress: boolean = UnifiedPreferences.getBoolSync('webBackPress', true);
-  webAutoDarkMode: boolean = UnifiedPreferences.getBoolSync('webAutoDarkMode', true);
+  // 网页自动深色模式默认常驻开启
 
   @State loadingProgress: number = 0;
   @State loadError: string = '';
@@ -872,8 +872,9 @@ struct TongjiGetSchedulePage {
           })
           .width('100%')
           .height('100%')
-          .darkMode(this.webAutoDarkMode ? WebDarkMode.Auto : WebDarkMode.Off)
-          .forceDarkAccess(this.webAutoDarkMode)
+          .backgroundColor(BackgroundImage.pageBgColor)
+          .darkMode(WebDarkMode.Auto)
+          .forceDarkAccess(true)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
           .onErrorReceive((event) => {
             if (event && event.request.isMainFrame()) {

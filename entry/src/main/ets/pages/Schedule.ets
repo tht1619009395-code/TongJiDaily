@@ -1162,7 +1162,9 @@ struct Schedule {
                 .columnStart(lesson.dayOfWeek + 1)
                 .columnEnd(lesson.dayOfWeek + 1)
                 .padding(2)
+                .borderRadius(6)
                 .backgroundColor(lesson.color)
+                .brightness(BackgroundImage.darkMode ? 0.86 : 1.0)
                 .border({
                   width: 0.6,
                   color: $r('app.color.grid_border')

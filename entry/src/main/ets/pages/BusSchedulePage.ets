@@ -239,7 +239,7 @@ struct BusSchedulePage {
             .fontColor(this.metroFilter === 'all' ? Color.White : $r('app.color.transparent_text'))
             .padding({ left: 8, right: 8, top: 5, bottom: 5 })
             .borderRadius(12)
-            .backgroundColor(this.metroFilter === 'all' ? '#0B4EA2' : BackgroundImage.subtleBgColor)
+            .backgroundColor(this.metroFilter === 'all' ? this.readableAccent() : BackgroundImage.subtleBgColor)
             .onClick(() => {
               this.metroFilter = 'all';
               this.refreshLiveDepartures();
@@ -464,18 +464,19 @@ struct BusSchedulePage {
                   .backgroundColor(BackgroundImage.subtleBgColor)
                   .alignItems(VerticalAlign.Center)
 
-                  // 洁净版无水印时刻表（固定纯白内框，深色模式下表格依旧清晰锐利）
+                  // 洁净版无水印时刻表（深色模式柔化内框与亮度，夜间查车不刺眼）
                   Column() {
                     Image(item.image)
                       .width('100%')
                       .objectFit(ImageFit.Contain)
                       .borderRadius(10)
+                      .brightness(BackgroundImage.darkMode ? 0.88 : 1.0)
                       .draggable(false)
                   }
                   .width('100%')
                   .padding(6)
                   .borderRadius(14)
-                  .backgroundColor('#FFFFFF')
+                  .backgroundColor(BackgroundImage.darkMode ? '#E2E8F0' : '#FFFFFF')
                   .border({
                     width: 0.8,
                     color: BackgroundImage.darkMode ? '#33FFFFFF' : '#140B4EA2'
@@ -553,7 +554,8 @@ struct BusSchedulePage {
                 .width('96%')
                 .objectFit(ImageFit.Contain)
                 .borderRadius(8)
-                .backgroundColor('#FFFFFF')
+                .backgroundColor(BackgroundImage.darkMode ? '#E2E8F0' : '#FFFFFF')
+                .brightness(BackgroundImage.darkMode ? 0.90 : 1.0)
                 .padding(4)
                 .scale({ x: this.zoomScale, y: this.zoomScale })
                 .translate({ x: this.offsetX, y: this.offsetY })
