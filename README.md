@@ -39,7 +39,7 @@
 | 平台 | 文件名 | 安装说明 |
 | :--- | :--- | :--- |
 | **Android（8.0+）** | `TJInterKnot_Android_V1.1.3.apk` | 由 GitHub Actions 云端自动测试并编译，下载后即可在任意安卓手机直接安装。 |
-| **HarmonyOS NEXT（API 18–23）** | `TJInterKnot_HarmonyOS_V1.1.3-signed.hap` | 调试签名 `.hap` 仅支持已注册 UDID 设备安装；其他鸿蒙真机请按下方步骤用 DevEco Studio 自动签名安装。 |
+| **HarmonyOS NEXT（API 18–23）** | `TJInterKnot_HarmonyOS_V1.1.3-unsigned.hap` | 无受限 ACL 权限，下载后可直接通过**小白调试助手**等手机重签名工具一键签名安装，或拉源码用 DevEco Studio 安装。 |
 
 ---
 

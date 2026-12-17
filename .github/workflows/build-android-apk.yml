@@ -60,7 +60,7 @@ jobs:
 
             ### 安装包说明（下方 Assets）
             - **Android 手机**：直接下载 `TJInterKnot_Android_${{ github.ref_name }}.apk` 即可一键安装使用。
-            - **HarmonyOS NEXT 手机**：下载 `TJInterKnot_HarmonyOS_${{ github.ref_name }}-signed.hap`（注：调试签名 `.hap` 仅限已注册 UDID 设备安装；其他鸿蒙真机请拉取 `main` 根目录源码在 DevEco Studio 5.1.0+ 自动签名安装）。
+            - **HarmonyOS NEXT 手机**：下载 `TJInterKnot_HarmonyOS_${{ github.ref_name }}-unsigned.hap`（无受限 ACL 权限，可直接在手机上通过**小白调试助手**等重签名工具一键签名安装，或拉取 `main` 根目录源码用 DevEco Studio 5.1.0+ 自动签名安装）。
 
             ### 双端核心特性
             - **同济 11 节次本地课表 & 官方校历自动识周**：严格适配现行 `08:00–20:55` 作息，内置 2024–2028 多学年校历自动识别教学周与考试周，支持深浅模式高对比度课表、「课表总览」周数区间压缩与系统日历提醒同步。

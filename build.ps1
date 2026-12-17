@@ -85,15 +85,21 @@ $UnsignedHap = Join-Path $ProjectDir "entry\build\default\outputs\default\entry-
 $DistDir = Join-Path $ProjectDir "dist"
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
 
+if (Test-Path $UnsignedHap) {
+  $UnsignedOut = Join-Path $DistDir "TJInterKnot_HarmonyOS_V$AppVersion-unsigned.hap"
+  Copy-Item -Force $UnsignedHap $UnsignedOut
+  Write-Host "未签名包（供小白调试助手 / GitHub Release Assets）: $UnsignedOut" -ForegroundColor Cyan
+}
+
 if (Test-Path $SignedHap) {
-  $OutFile = Join-Path $DistDir "TongJiDaily_V$AppVersion-signed.hap"
+  $OutFile = Join-Path $DistDir "TJInterKnot_HarmonyOS_V$AppVersion-signed.hap"
   Copy-Item -Force $SignedHap $OutFile
+  Copy-Item -Force $SignedHap (Join-Path $DistDir "TongJiDaily_V$AppVersion-signed.hap")
   Write-Host "== 构建成功（已签名，可直接 hdc install 安装）==" -ForegroundColor Green
   Write-Host "产物路径: $OutFile" -ForegroundColor Green
 } elseif (Test-Path $UnsignedHap) {
-  $OutFile = Join-Path $DistDir "TongJiDaily_V$AppVersion-unsigned.hap"
-  Copy-Item -Force $UnsignedHap $OutFile
-  Write-Host "== 构建成功（未签名，需在 DevEco Studio 配置自动签名后安装到真机）==" -ForegroundColor Yellow
+  $OutFile = Join-Path $DistDir "TJInterKnot_HarmonyOS_V$AppVersion-unsigned.hap"
+  Write-Host "== 构建成功（未签名，需在 DevEco Studio 配置自动签名或用小白调试助手安装）==" -ForegroundColor Yellow
   Write-Host "产物路径: $OutFile" -ForegroundColor Yellow
 } else {
   Write-Error "编译返回成功但未找到 .hap 产物，请检查 entry\build\default\outputs\default\"
