@@ -10,6 +10,12 @@ interface storedSchedule {
 let scheduleFilePath: string = '';
 let scheduleCache: storedSchedule | null = null;
 let fileReady: boolean = false;
+let onScheduleFlushedCallback: (() => void) | null = null;
+
+/** 注册课表写盘后的监听回调（由 EntryAbility 注入，用于实时刷新桌面与负一屏服务卡片） */
+export function setOnScheduleFlushed(callback: (() => void) | null): void {
+  onScheduleFlushedCallback = callback;
+}
 
 /**
  * 初始化 ScheduleStorage。必须在任何读写操作之前调用一次（EntryAbility.onCreate 中调用）。
@@ -53,6 +59,13 @@ function flushSchedule(): void {
     fileIo.writeSync(file.fd, JSON.stringify(scheduleCache ?? { defaultSemester: 0, semesters: [] }));
     fileIo.closeSync(file);
     fileReady = true;
+    if (onScheduleFlushedCallback !== null) {
+      try {
+        onScheduleFlushedCallback();
+      } catch (_cbErr) {
+        // 卡片刷新异常不影响课表持久化
+      }
+    }
   } catch (e) {
     console.error('ScheduleStorage: failed to save schedule file:', JSON.stringify(e));
   }

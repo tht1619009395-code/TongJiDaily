@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.tongji.daily.core.AndroidDeviceInspector
 import com.tongji.daily.core.formatBytesToGb
 import com.tongji.daily.core.formatRamBytesToGib
+import com.tongji.daily.ui.components.NavActionButton
 import com.tongji.daily.ui.components.SectionHeader
 import com.tongji.daily.ui.components.TongjiCard
 import com.tongji.daily.ui.components.TopNavBar
@@ -66,33 +67,23 @@ fun MyPhoneScreen(onBack: () -> Unit) {
             .navigationBarsPadding()
     ) {
         TopNavBar(title = "我的手机", subtitle = "实时硬件与系统状态", onBack = onBack) {
-            IconButton(
-                onClick = {
-                    info = AndroidDeviceInspector.collect(context)
-                    Toast.makeText(context, "已刷新实时硬件状态", Toast.LENGTH_SHORT).show()
-                },
-                modifier = Modifier.size(36.dp).clip(CircleShape).background(colors.cardBg)
-            ) {
-                Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = colors.textPrimary)
+            NavActionButton(Icons.Rounded.Refresh, "刷新", colors.textPrimary) {
+                info = AndroidDeviceInspector.collect(context)
+                Toast.makeText(context, "已刷新实时硬件状态", Toast.LENGTH_SHORT).show()
             }
-            IconButton(
-                onClick = {
-                    val summary = buildString {
-                        appendLine("设备型号：${info.brand} ${info.model} (${info.deviceCode})")
-                        appendLine("处理器：${info.chipName} (${info.cpuCores} 核 · 最高 ${info.cpuMaxFreqGhz})")
-                        appendLine("运行内存：${info.ramTierGb} GB（实测 ${formatRamBytesToGib(info.ramTotalBytes)}，可用 ${formatRamBytesToGib(info.ramAvailBytes)}）")
-                        appendLine("机身存储：${info.storageTierLabel}（分区总计 ${formatBytesToGb(info.storageTotalBytes)}，剩余 ${formatBytesToGb(info.storageFreeBytes)}）")
-                        appendLine("电池信息：${if (info.batteryDesignMah > 0) "${info.batteryDesignMah} mAh · " else ""}当前 ${info.batterySoc}% · ${info.chargingStatusText} · ${info.batteryTempC}°C")
-                        appendLine("屏幕规格：${info.screenResolution} · ${info.screenRefreshRate} Hz · ${info.screenDpi} DPI")
-                        appendLine("系统版本：${info.androidVersion} (API ${info.sdkInt})")
-                    }
-                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("MyPhone", summary))
-                    Toast.makeText(context, "已复制手机基础信息", Toast.LENGTH_SHORT).show()
-                },
-                modifier = Modifier.size(36.dp).clip(CircleShape).background(colors.cardBg)
-            ) {
-                Icon(Icons.Rounded.ContentCopy, contentDescription = "复制参数", tint = colors.accent)
+            NavActionButton(Icons.Rounded.ContentCopy, "复制参数", colors.accent) {
+                val summary = buildString {
+                    appendLine("设备型号：${info.brand} ${info.model} (${info.deviceCode})")
+                    appendLine("处理器：${info.chipName} (${info.cpuCores} 核 · 最高 ${info.cpuMaxFreqGhz})")
+                    appendLine("运行内存：${info.ramTierGb} GB（实测 ${formatRamBytesToGib(info.ramTotalBytes)}，可用 ${formatRamBytesToGib(info.ramAvailBytes)}）")
+                    appendLine("机身存储：${info.storageTierLabel}（分区总计 ${formatBytesToGb(info.storageTotalBytes)}，剩余 ${formatBytesToGb(info.storageFreeBytes)}）")
+                    appendLine("电池信息：${if (info.batteryDesignMah > 0) "${info.batteryDesignMah} mAh · " else ""}当前 ${info.batterySoc}% · ${info.chargingStatusText} · ${info.batteryTempC}°C")
+                    appendLine("屏幕规格：${info.screenResolution} · ${info.screenRefreshRate} Hz · ${info.screenDpi} DPI")
+                    appendLine("系统版本：${info.androidVersion} (API ${info.sdkInt})")
+                }
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("MyPhone", summary))
+                Toast.makeText(context, "已复制手机基础信息", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -177,7 +168,10 @@ fun MyPhoneScreen(onBack: () -> Unit) {
                         LinearProgressIndicator(
                             progress = { info.ramUsedPercent / 100f },
                             modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                            color = colors.accent
+                            color = colors.accent,
+                            trackColor = colors.border,
+                            gapSize = 0.dp,
+                            drawStopIndicator = {}
                         )
                         Row {
                             Text("实测总计 ${formatRamBytesToGib(info.ramTotalBytes)}", fontSize = 11.sp, color = colors.textSecondary, modifier = Modifier.weight(1f))
@@ -197,7 +191,10 @@ fun MyPhoneScreen(onBack: () -> Unit) {
                         LinearProgressIndicator(
                             progress = { info.storageUsedPercent / 100f },
                             modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                            color = if (info.storageUsedPercent >= 88) colors.danger else colors.success
+                            color = if (info.storageUsedPercent >= 88) colors.danger else colors.success,
+                            trackColor = colors.border,
+                            gapSize = 0.dp,
+                            drawStopIndicator = {}
                         )
                         Row {
                             Text("分区总计 ${formatBytesToGb(info.storageTotalBytes)}", fontSize = 11.sp, color = colors.textSecondary, modifier = Modifier.weight(1f))
@@ -214,7 +211,10 @@ fun MyPhoneScreen(onBack: () -> Unit) {
                     LinearProgressIndicator(
                         progress = { info.batterySoc / 100f },
                         modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                        color = if (info.batterySoc <= 20) colors.danger else colors.success
+                        color = if (info.batterySoc <= 20) colors.danger else colors.success,
+                        trackColor = colors.border,
+                        gapSize = 0.dp,
+                        drawStopIndicator = {}
                     )
                     Spacer(Modifier.height(8.dp))
                     if (info.batteryDesignMah > 0) {

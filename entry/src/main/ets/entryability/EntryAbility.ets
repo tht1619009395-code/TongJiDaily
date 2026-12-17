@@ -15,6 +15,7 @@ import AutoSyncManager from '../utils/sync/AutoSyncManager';
 import ScheduleManager from '../utils/Classes/ScheduleManager';
 import { migrate } from '../utils/MigrationManager';
 import BackgroundImage from '../utils/BgImageManager';
+import { initFormRegistry, refreshAllScheduleForms } from '../utils/FormCardManager';
 
 const DOMAIN = 0x0000;
 
@@ -39,6 +40,10 @@ export default class EntryAbility extends UIAbility {
     migrate();
     // 静态导入会让单例在本 Ability 模块加载时（存储 init 之前）就构造，那时无法读盘，需在此显式初始化
     ScheduleManager.init();
+    initFormRegistry(this.context);
+    ScheduleStorage.setOnScheduleFlushed(() => {
+      refreshAllScheduleForms(this.context);
+    });
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
     if (want?.parameters?.router) {
       this.routerPath = want.parameters.router.toString();
@@ -106,6 +111,7 @@ export default class EntryAbility extends UIAbility {
   onForeground(): void {
     // Ability has brought to foreground
     UnifiedPreferences.putSync('FaultOccurred', true);
+    refreshAllScheduleForms(this.context);
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onForeground');
   }
 
@@ -114,6 +120,7 @@ export default class EntryAbility extends UIAbility {
     UnifiedPreferences.putSync('FaultOccurred', false);
     // 同步期间进入后台：取消在途请求，不写半成品，下次冷启动重跑
     AutoSyncManager.cancel();
+    refreshAllScheduleForms(this.context);
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onBackground');
   }
 }

@@ -43,6 +43,7 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
     'entry/src/main/module.json5',
     'entry/src/main/resources/base/profile/router_map.json',
     'entry/src/main/resources/base/profile/shortcuts_config.json',
+    'entry/src/main/resources/base/profile/form_config.json',
     'entry/src/main/resources/base/element/string.json',
     'entry/src/main/resources/base/element/functions.json',
     'entry/src/main/resources/base/element/help.json',
@@ -55,11 +56,11 @@ test('All core JSON/JSON5 configs parse cleanly', () => {
   }
 });
 
-test('Bundle name & V1.1.3 version metadata are consistent', () => {
+test('Bundle name & V1.1.4 version metadata are consistent', () => {
   const appCfg = readJson('AppScope/app.json5');
   assert.equal(appCfg.app.bundleName, 'com.tongji.daily');
-  assert.equal(appCfg.app.versionName, '1.1.3');
-  assert.equal(appCfg.app.versionCode, 1001003);
+  assert.equal(appCfg.app.versionName, '1.1.4');
+  assert.equal(appCfg.app.versionCode, 1001004);
 
   const shortcuts = readJson('entry/src/main/resources/base/profile/shortcuts_config.json');
   assert.ok(shortcuts.shortcuts.length >= 3);
@@ -203,9 +204,9 @@ test('All $r(app.string/color/media) references in new & modified files resolve'
   assert.deepEqual(missing, [], `Unresolved resources:\n${missing.join('\n')}`);
 });
 
-test('UpdateInfo.ets version keys exist in help.json (v1_1_3..v1)', () => {
+test('UpdateInfo.ets version keys exist in help.json (v1_1_4..v1)', () => {
   const helpKeys = new Set(readJson('entry/src/main/resources/base/element/help.json').string.map(x => x.name));
-  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25', 'v1_0_26', 'v1_0_27', 'v1_0_28', 'v1_0_29', 'v1_0_30', 'v1_0_31', 'v1_1_0', 'v1_1_1', 'v1_1_2', 'v1_1_3']) {
+  for (const v of ['v1', 'v2', 'v3', 'v1_0_4', 'v1_0_5', 'v1_0_6', 'v1_0_7', 'v1_0_8', 'v1_0_9', 'v1_0_10', 'v1_0_11', 'v1_0_12', 'v1_0_13', 'v1_0_14', 'v1_0_15', 'v1_0_16', 'v1_0_17', 'v1_0_18', 'v1_0_19', 'v1_0_20', 'v1_0_21', 'v1_0_22', 'v1_0_23', 'v1_0_24', 'v1_0_25', 'v1_0_26', 'v1_0_27', 'v1_0_28', 'v1_0_29', 'v1_0_30', 'v1_0_31', 'v1_1_0', 'v1_1_1', 'v1_1_2', 'v1_1_3', 'v1_1_4']) {
     for (const suffix of ['date', 'extra', 'feat', 'fix']) {
       assert.ok(helpKeys.has(`version_${v}_${suffix}`), `Missing help key version_${v}_${suffix}`);
     }
@@ -627,6 +628,41 @@ test('HuaweiDeviceSpecs resolves Kirin SoC, battery capacity, and RAM/storage ti
   assert.equal(deviceMod.snapRamTierGb(11.3 * 1024 * 1024), 12);
   assert.equal(deviceMod.snapStorageTierLabel(475 * 1000 * 1000 * 1000), '512 GB');
   assert.equal(deviceMod.snapStorageTierLabel(960 * 1000 * 1000 * 1000), '1 TB');
+});
+
+test('Negative-screen & desktop schedule widget config, isolation, and real-time sync hooks are intact', () => {
+  const formCfg = readJson('entry/src/main/resources/base/profile/form_config.json');
+  const schedForm = formCfg.forms.find(f => f.name === 'class_schedule_daily');
+  assert.ok(schedForm, 'class_schedule_daily form entry must exist');
+  assert.equal(schedForm.isDynamic, true);
+  assert.equal(schedForm.isDefault, true);
+  assert.equal(schedForm.defaultDimension, '2*4');
+  assert.deepEqual(schedForm.supportDimensions, ['2*2', '2*4', '4*4']);
+  assert.equal(schedForm.updateEnabled, true);
+  assert.equal(schedForm.updateDuration, 2);
+
+  const cardSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'class_schedule_daily', 'pages', 'Class_schedule_dailyCard.ets'), 'utf8');
+  assert.ok(!cardSrc.includes('@kit.CoreFileKit') && !cardSrc.includes('@kit.FormKit') && !cardSrc.includes('@kit.BasicServicesKit'), 'Card page must remain isolated from non-card Kits');
+  assert.ok(cardSrc.includes('compactCardLayout') && cardSrc.includes('wideCardLayout') && cardSrc.includes('switchTab'), 'Card page must support 2x2/2x4/4x4 layouts and compact tab switching');
+  assert.ok(cardSrc.includes('今日无课') && cardSrc.includes('明日无课'), 'Card page must always render both today and tomorrow states');
+
+  const formAbilitySrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'entryformability', 'EntryFormAbility.ets'), 'utf8');
+  assert.ok(formAbilitySrc.includes('onSizeChanged(') && formAbilitySrc.includes('onFormLocationChanged('), 'EntryFormAbility must handle size and negative-screen location changes');
+  assert.ok(formAbilitySrc.includes("parsed.action === 'switchTab'"), 'EntryFormAbility must handle interactive compact tab toggle');
+
+  const abilitySrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'entryability', 'EntryAbility.ets'), 'utf8');
+  assert.ok(abilitySrc.includes('setOnScheduleFlushed') && abilitySrc.includes('refreshAllScheduleForms'), 'EntryAbility must push schedule updates to desktop & negative-screen widgets');
+
+  const addCardSrc = fs.readFileSync(path.join(ENTRY_MAIN, 'ets', 'pages', 'AddCard.ets'), 'utf8');
+  assert.ok(addCardSrc.includes('openFormManager') && addCardSrc.includes('负一屏') && addCardSrc.includes('Dimension_2_2') && addCardSrc.includes('Dimension_4_4'), 'AddCard must support negative-screen manager launch and 2x2/2x4/4x4 selection');
+
+  // Verify independent today/tomorrow week boundary (pre-semester Sunday 2026-09-13 -> Week 1 Monday 2026-09-14)
+  const w1Info = calMod.resolveTongjiCalendarWeek(new Date(2026, 8, 14, 9, 0, 0).getTime());
+  assert.equal(calMod.computeWeekFromBeginTime(new Date(2026, 8, 13, 0, 0, 0).getTime(), w1Info.sundayBeginTime), 0);
+  assert.equal(calMod.computeWeekFromBeginTime(new Date(2026, 8, 14, 0, 0, 0).getTime(), w1Info.sundayBeginTime), 1);
+  // Week 14 Sunday 2026-12-20 -> Week 15 Monday 2026-12-21
+  assert.equal(calMod.computeWeekFromBeginTime(new Date(2026, 11, 20, 0, 0, 0).getTime(), w1Info.sundayBeginTime), 14);
+  assert.equal(calMod.computeWeekFromBeginTime(new Date(2026, 11, 21, 0, 0, 0).getTime(), w1Info.sundayBeginTime), 15);
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed.`);

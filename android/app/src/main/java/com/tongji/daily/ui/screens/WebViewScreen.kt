@@ -8,6 +8,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +47,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.tongji.daily.data.AppStateViewModel
+import com.tongji.daily.ui.components.NavActionButton
 import com.tongji.daily.ui.components.TopNavBar
 import com.tongji.daily.ui.theme.LocalTongjiColors
 
@@ -115,28 +118,23 @@ fun WebViewScreen(
     ) {
         TopNavBar(title = pageTitle, subtitle = hostLabel, onBack = onBack) {
             if (!initialUrl.startsWith("file:///android_asset/")) {
-                IconButton(
-                    onClick = {
-                        desktopMode = !desktopMode
-                        webViewRef?.let { wv ->
-                            wv.settings.userAgentString = if (desktopMode) DESKTOP_UA else null
-                            wv.reload()
-                        }
-                    },
-                    modifier = Modifier.size(36.dp).clip(CircleShape).background(colors.cardBg)
+                NavActionButton(
+                    icon = if (desktopMode) Icons.Rounded.DesktopWindows else Icons.Rounded.PhoneAndroid,
+                    contentDescription = "切换 UA",
+                    tint = colors.accent
                 ) {
-                    Icon(
-                        if (desktopMode) Icons.Rounded.DesktopWindows else Icons.Rounded.PhoneAndroid,
-                        contentDescription = "切换 UA",
-                        tint = colors.accent,
-                        modifier = Modifier.size(19.dp)
-                    )
+                    desktopMode = !desktopMode
+                    webViewRef?.let { wv ->
+                        wv.settings.userAgentString = if (desktopMode) DESKTOP_UA else null
+                        wv.reload()
+                    }
                 }
-                IconButton(
-                    onClick = { webViewRef?.reload() },
-                    modifier = Modifier.size(36.dp).clip(CircleShape).background(colors.cardBg)
+                NavActionButton(
+                    icon = Icons.Rounded.Refresh,
+                    contentDescription = "刷新",
+                    tint = colors.textPrimary
                 ) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = colors.textPrimary, modifier = Modifier.size(19.dp))
+                    webViewRef?.reload()
                 }
             }
         }
@@ -145,7 +143,10 @@ fun WebViewScreen(
             LinearProgressIndicator(
                 progress = { progress / 100f },
                 modifier = Modifier.fillMaxWidth().height(3.dp),
-                color = colors.accent
+                color = colors.accent,
+                trackColor = Color.Transparent,
+                gapSize = 0.dp,
+                drawStopIndicator = {}
             )
         }
 
@@ -220,6 +221,7 @@ fun WebViewScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(22.dp))
                             .background(colors.cardBg)
+                            .border(0.8.dp, colors.border, RoundedCornerShape(22.dp))
                             .padding(horizontal = 32.dp, vertical = 26.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {

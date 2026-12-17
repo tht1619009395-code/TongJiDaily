@@ -83,6 +83,7 @@ fun AboutScreen(
                             modifier = Modifier
                                 .size(86.dp)
                                 .clip(RoundedCornerShape(22.dp))
+                                .border(1.dp, colors.border, RoundedCornerShape(22.dp))
                         )
                         Spacer(Modifier.height(10.dp))
                         Text("欢迎来到「同济绳网」!", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)

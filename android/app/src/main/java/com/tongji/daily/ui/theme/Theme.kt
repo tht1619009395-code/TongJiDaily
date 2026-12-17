@@ -2,6 +2,7 @@ package com.tongji.daily.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -9,9 +10,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 /**
- * 严格对齐鸿蒙版「同济绳网」V1.1.1 三层浅/深色表面色板。
+ * 严格对齐鸿蒙版「同济绳网」三层浅/深色表面色板与完整 Material 3 色彩映射，
+ * 彻底消除默认 M3 紫色残留，确保弹窗、开关、芯片、输入框、进度条全局同济蓝统一。
  */
 @Immutable
 data class TongjiColors(
@@ -25,7 +30,11 @@ data class TongjiColors(
     val accent: Color,
     val accentSoft: Color,
     val danger: Color,
+    val dangerSoft: Color,
     val success: Color,
+    val successSoft: Color,
+    val warning: Color,
+    val warningSoft: Color,
     val pillBg: Color
 )
 
@@ -34,65 +43,126 @@ val LightTongjiColors = TongjiColors(
     pageBg = Color(0xFFF2F5FA),
     cardBg = Color(0xFFFFFFFF),
     innerBg = Color(0xFFF4F7FC),
-    border = Color(0xFFE5EBF3),
-    textPrimary = Color(0xFF111827),
-    textSecondary = Color(0x99111827),
+    border = Color(0xFFE3EAF3),
+    textPrimary = Color(0xFF0F172A),
+    textSecondary = Color(0xFF64748B),
     accent = Color(0xFF0B4EA2),
-    accentSoft = Color(0x180B4EA2),
+    accentSoft = Color(0x160B4EA2),
     danger = Color(0xFFE11D48),
+    dangerSoft = Color(0x16E11D48),
     success = Color(0xFF16A34A),
-    pillBg = Color(0xEEFFFFFF)
+    successSoft = Color(0x1616A34A),
+    warning = Color(0xFFD97706),
+    warningSoft = Color(0x18D97706),
+    pillBg = Color(0xF5FFFFFF)
 )
 
 val DarkTongjiColors = TongjiColors(
     isDark = true,
     pageBg = Color(0xFF0A0E17),
-    cardBg = Color(0xFF141C2B),
-    innerBg = Color(0xFF192335),
-    border = Color(0xFF26344C),
+    cardBg = Color(0xFF131B2B),
+    innerBg = Color(0xFF1A2538),
+    border = Color(0xFF26354D),
     textPrimary = Color(0xFFF1F5F9),
-    textSecondary = Color(0xB3CBD5E1),
+    textSecondary = Color(0xFF94A3B8),
     accent = Color(0xFF60A5FA),
-    accentSoft = Color(0x2A60A5FA),
+    accentSoft = Color(0x2860A5FA),
     danger = Color(0xFFFB7185),
+    dangerSoft = Color(0x26FB7185),
     success = Color(0xFF4ADE80),
-    pillBg = Color(0xEB141C2B)
+    successSoft = Color(0x244ADE80),
+    warning = Color(0xFFFBBF24),
+    warningSoft = Color(0x24FBBF24),
+    pillBg = Color(0xF0131B2B)
 )
 
 val LocalTongjiColors = staticCompositionLocalOf { LightTongjiColors }
+
+private val TongjiTypography = Typography(
+    titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
+    titleMedium = TextStyle(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold),
+    titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+    bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
+    bodyMedium = TextStyle(fontSize = 13.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal),
+    labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
+)
+
+@Composable
+fun resolveIsDark(darkModeSetting: Int): Boolean = when (darkModeSetting) {
+    1 -> false
+    2 -> true
+    else -> isSystemInDarkTheme()
+}
 
 @Composable
 fun TongjiDailyTheme(
     darkModeSetting: Int = 0, // 0=跟随系统, 1=浅色, 2=深色
     content: @Composable () -> Unit
 ) {
-    val isDark = when (darkModeSetting) {
-        1 -> false
-        2 -> true
-        else -> isSystemInDarkTheme()
-    }
+    val isDark = resolveIsDark(darkModeSetting)
     val tjColors = if (isDark) DarkTongjiColors else LightTongjiColors
     val m3Scheme = if (isDark) {
         darkColorScheme(
             primary = tjColors.accent,
+            onPrimary = Color(0xFF071A33),
+            primaryContainer = Color(0xFF1A365D),
+            onPrimaryContainer = Color(0xFFDBEAFE),
+            secondary = Color(0xFF38BDF8),
+            onSecondary = Color(0xFF082F49),
+            secondaryContainer = Color(0xFF1B2B44),
+            onSecondaryContainer = Color(0xFFE0F2FE),
+            tertiary = tjColors.success,
             background = tjColors.pageBg,
-            surface = tjColors.cardBg,
             onBackground = tjColors.textPrimary,
+            surface = tjColors.cardBg,
             onSurface = tjColors.textPrimary,
-            error = tjColors.danger
+            surfaceVariant = tjColors.innerBg,
+            onSurfaceVariant = tjColors.textSecondary,
+            surfaceContainerLowest = tjColors.pageBg,
+            surfaceContainerLow = tjColors.cardBg,
+            surfaceContainer = tjColors.cardBg,
+            surfaceContainerHigh = tjColors.innerBg,
+            surfaceContainerHighest = Color(0xFF223049),
+            outline = tjColors.border,
+            outlineVariant = tjColors.border,
+            error = tjColors.danger,
+            onError = Color.White
         )
     } else {
         lightColorScheme(
             primary = tjColors.accent,
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFFDBEAFE),
+            onPrimaryContainer = Color(0xFF0B4EA2),
+            secondary = Color(0xFF0284C7),
+            onSecondary = Color.White,
+            secondaryContainer = Color(0xFFE0EEFF),
+            onSecondaryContainer = Color(0xFF0B4EA2),
+            tertiary = tjColors.success,
             background = tjColors.pageBg,
-            surface = tjColors.cardBg,
             onBackground = tjColors.textPrimary,
+            surface = tjColors.cardBg,
             onSurface = tjColors.textPrimary,
-            error = tjColors.danger
+            surfaceVariant = tjColors.innerBg,
+            onSurfaceVariant = tjColors.textSecondary,
+            surfaceContainerLowest = Color.White,
+            surfaceContainerLow = Color(0xFFF8FAFD),
+            surfaceContainer = tjColors.cardBg,
+            surfaceContainerHigh = tjColors.innerBg,
+            surfaceContainerHighest = Color(0xFFEAF0F8),
+            outline = tjColors.border,
+            outlineVariant = tjColors.border,
+            error = tjColors.danger,
+            onError = Color.White
         )
     }
 
     CompositionLocalProvider(LocalTongjiColors provides tjColors) {
-        MaterialTheme(colorScheme = m3Scheme, content = content)
+        MaterialTheme(
+            colorScheme = m3Scheme,
+            typography = TongjiTypography,
+            content = content
+        )
     }
 }

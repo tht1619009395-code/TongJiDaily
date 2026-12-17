@@ -406,7 +406,7 @@
     },
     {
       "name": "add_desktop_form",
-      "value": "添加桌面服务卡片"
+      "value": "桌面与负一屏服务卡片"
     },
     {
       "name": "web_auto_dark_mode",
@@ -914,11 +914,11 @@
     },
     {
       "name": "class_schedule_daily_desc",
-      "value": "显示今天和明天的课程"
+      "value": "在桌面与负一屏实时显示今天和明天的课程"
     },
     {
       "name": "class_schedule_daily_display_name",
-      "value": "你的课表"
+      "value": "今明课程"
     },
     {
       "name": "schedule_card_title",

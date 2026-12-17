@@ -435,3 +435,15 @@
 - **双端品牌全面升级** (`AppScope/resources/base/element/string.json`、`entry/src/main/resources/base/element/string.json`、`About.ets`、`android/app/src/main/res/values/strings.xml`、`AboutHelpScreens.kt`、`README.md`、`.github/workflows/build-android-apk.yml`):
   - HarmonyOS NEXT 与 Android 双端桌面应用名统一焕新为 **「同济绳网」**（英文副标 **TJ Inter-Knot**），与定制版星见雅图标及米哈游 Q 版角色生态完美契合。
   - 保留统一包名 `com.tongji.daily`，确保老版本覆盖升级零数据丢失；同步更新「关于」页、欢迎语、用户协议与隐私政策、系统日历事件前缀、分享卡片、README 及 GitHub Actions 自动 Release 产物命名（`TJInterKnot_Android_V1.1.3.apk` / `TJInterKnot_HarmonyOS_V1.1.3-signed.hap`）。
+
+---
+
+## V1.1.4 — 鸿蒙负一屏今明课程卡片升级 & 安卓版全站 UI 深度重构
+
+- **HarmonyOS NEXT 负一屏 & 桌面「今明课程」服务卡片全面升级** (`FormCardManager.ets`、`EntryFormAbility.ets`、`Class_schedule_dailyCard.ets`、`AddCard.ets`、`form_config.json`、`ScheduleStorage.ets`、`EntryAbility.ets`):
+  - 新增 `2×2`（内置「今 / 明」胶囊一键切换）、`2×4`（负一屏默认今明双栏常驻）与 `4×4`（含智能状态条、节次时间、教室与教师信息）三尺寸自适应布局，优化深色负一屏融合底色。
+  - 修复 ArkUI `@Builder` 按值传参导致卡片列表不刷新及周日/开学前跨周边界问题；接入 `formProvider.getPublishedRunningFormInfos()` + 跨进程注册表，课表变更或切回桌面时自动向负一屏和桌面卡片主动推送最新课表；定时刷新升级为每小时自动刷新（`updateDuration: 2`）。
+  - 「设置 → 桌面与负一屏服务卡片」支持实时预览个人今明课程、一键唤起系统卡片管理（`openFormManager`）与立即同步。
+- **Android 客户端全站 13 个 UI 文件深度重构优化** (`Theme.kt`、`MainActivity.kt`、`TongjiComponents.kt`、`HomeScreen.kt`、`WorkbenchScreen.kt`、`ScheduleScreen.kt`、`CanvasScreens.kt`、`CampusToolsScreens.kt`、`ExamTodoScreens.kt`、`SettingsScreen.kt`、`MyPhoneScreen.kt`、`WebViewScreen.kt`、`AboutHelpScreens.kt`):
+  - 补全完整 Material 3 同济蓝色彩系统（消除默认 M3 紫色残留），状态栏/导航栏图标随应用内深浅色切换动态反色，修复三键导航底部悬浮胶囊遮挡问题。
+  - 首页补齐快捷入口条与完整今明两日课程展示；课表改为周一为首日并显示真实公历日期与今日高亮，支持空白格快速加课与可视化星期/周数/配色编辑器；Canvas 账号卡片重排并新增扫码瞄准框与历史记录；修复班车筛选栏与工作台卡片窄屏溢出，专注番茄钟新增动态进度圆环。

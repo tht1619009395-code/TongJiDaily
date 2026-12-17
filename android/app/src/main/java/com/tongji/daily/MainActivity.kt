@@ -1,14 +1,24 @@
 package com.tongji.daily
 
+import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,6 +52,7 @@ import com.tongji.daily.ui.screens.WebViewScreen
 import com.tongji.daily.ui.screens.WorkbenchScreen
 import com.tongji.daily.ui.theme.LocalTongjiColors
 import com.tongji.daily.ui.theme.TongjiDailyTheme
+import com.tongji.daily.ui.theme.resolveIsDark
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,6 +61,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             val vm: AppStateViewModel = viewModel()
             val settings by vm.settings.collectAsState()
+            val isDark = resolveIsDark(settings.darkMode)
+            // 随应用内浅色/深色切换动态同步状态栏与导航栏图标对比度，杜绝白底白字/黑底黑字
+            SideEffect {
+                val barStyle = if (isDark) {
+                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            }
             TongjiDailyTheme(darkModeSetting = settings.darkMode) {
                 TongjiDailyApp(vm = vm)
             }
@@ -63,6 +84,9 @@ private fun TongjiDailyApp(vm: AppStateViewModel) {
     val colors = LocalTongjiColors.current
     val settings by vm.settings.collectAsState()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val homeListState = rememberLazyListState()
+    val workbenchListState = rememberLazyListState()
+    val settingsListState = rememberLazyListState()
 
     fun openWeb(title: String, url: String) {
         val t = Uri.encode(title)
@@ -73,6 +97,10 @@ private fun TongjiDailyApp(vm: AppStateViewModel) {
     NavHost(
         navController = navController,
         startDestination = "main",
+        enterTransition = { slideInHorizontally(tween(260)) { it / 4 } + fadeIn(tween(220)) },
+        exitTransition = { fadeOut(tween(180)) },
+        popEnterTransition = { fadeIn(tween(200)) },
+        popExitTransition = { slideOutHorizontally(tween(240)) { it / 4 } + fadeOut(tween(180)) },
         modifier = Modifier
             .fillMaxSize()
             .background(colors.pageBg)
@@ -87,13 +115,28 @@ private fun TongjiDailyApp(vm: AppStateViewModel) {
                     immersionLevel = settings.immersionLevel,
                     particlesEnabled = settings.particleEnabled
                 )
-                when (selectedTab) {
-                    0 -> HomeScreen(vm = vm, onNavigate = { navController.navigate(it) })
-                    1 -> WorkbenchScreen(
-                        onOpenRoute = { navController.navigate(it) },
-                        onOpenWeb = ::openWeb
-                    )
-                    else -> SettingsScreen(vm = vm, onNavigate = { navController.navigate(it) })
+                Crossfade(
+                    targetState = selectedTab,
+                    animationSpec = tween(200),
+                    label = "mainTabCrossfade"
+                ) { tab ->
+                    when (tab) {
+                        0 -> HomeScreen(
+                            vm = vm,
+                            listState = homeListState,
+                            onNavigate = { navController.navigate(it) }
+                        )
+                        1 -> WorkbenchScreen(
+                            listState = workbenchListState,
+                            onOpenRoute = { navController.navigate(it) },
+                            onOpenWeb = ::openWeb
+                        )
+                        else -> SettingsScreen(
+                            vm = vm,
+                            listState = settingsListState,
+                            onNavigate = { navController.navigate(it) }
+                        )
+                    }
                 }
                 FloatingNavPill(
                     selectedTab = selectedTab,
