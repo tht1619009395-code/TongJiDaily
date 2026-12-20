@@ -58,8 +58,12 @@ if (-not (Test-Path $HapPath)) {
 Write-Host "== 上传 $HapPath 至 GitHub Release $Tag ($Repo) ==" -ForegroundColor Cyan
 
 # 若对应 Release 尚未创建（例如 Actions 刚启动），则先创建 Release，否则直接追加/覆盖资产
-& $GhExe release view $Tag --repo $Repo *> $null
-if ($LASTEXITCODE -ne 0) {
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+& $GhExe release view $Tag --repo $Repo 2>&1 | Out-Null
+$viewExit = $LASTEXITCODE
+$ErrorActionPreference = $prevEap
+if ($viewExit -ne 0) {
   Write-Host "Release $Tag 尚未创建，正在自动创建并上传 HAP..." -ForegroundColor Yellow
   & $GhExe release create $Tag $HapPath --repo $Repo --title "$Tag — 同济绳网（TJ Inter-Knot）HarmonyOS & Android 双端统一版本" --generate-notes
 } else {
