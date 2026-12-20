@@ -2,158 +2,68 @@
   "routerMap": [
     {
       "name": "Schedule",
-      "pageSourceFile": "src/main/ets/pages/Schedule.ets",
-      "buildFunction": "ScheduleBuilder"
+      "pageSourceFile": "src/main/ets/ui/pages/SchedulePage.ets",
+      "buildFunction": "SchedulePageBuilder"
     },
     {
-      "name": "ExamDetail",
-      "pageSourceFile": "src/main/ets/pages/ExamDetail.ets",
-      "buildFunction": "ExamBuilder"
+      "name": "CanvasAccounts",
+      "pageSourceFile": "src/main/ets/ui/pages/CanvasAccountsPage.ets",
+      "buildFunction": "CanvasAccountsPageBuilder"
     },
     {
-      "name": "GetSchedule",
-      "pageSourceFile": "src/main/ets/pages/GetSchedule.ets",
-      "buildFunction": "GetBuilder"
+      "name": "CanvasSign",
+      "pageSourceFile": "src/main/ets/ui/pages/CanvasSignPage.ets",
+      "buildFunction": "CanvasSignPageBuilder"
     },
     {
-      "name": "About",
-      "pageSourceFile": "src/main/ets/pages/About.ets",
-      "buildFunction": "AboutBuilder"
+      "name": "Exams",
+      "pageSourceFile": "src/main/ets/ui/pages/ExamsPage.ets",
+      "buildFunction": "ExamsPageBuilder"
     },
     {
-      "name": "Help",
-      "pageSourceFile": "src/main/ets/pages/Help.ets",
-      "buildFunction": "HelpBuilder"
+      "name": "Todos",
+      "pageSourceFile": "src/main/ets/ui/pages/TodosPage.ets",
+      "buildFunction": "TodosPageBuilder"
     },
     {
-      "name": "Webview",
-      "pageSourceFile": "src/main/ets/pages/Webview.ets",
-      "buildFunction": "WebBuilder"
+      "name": "Gpa",
+      "pageSourceFile": "src/main/ets/ui/pages/GpaPage.ets",
+      "buildFunction": "GpaPageBuilder"
     },
     {
-      "name": "ThemeSetting",
-      "pageSourceFile": "src/main/ets/pages/ThemeSetting.ets",
-      "buildFunction": "ThemeBuilder"
+      "name": "Bus",
+      "pageSourceFile": "src/main/ets/ui/pages/BusPage.ets",
+      "buildFunction": "BusPageBuilder"
     },
     {
-      "name": "HuaweiAccount",
-      "pageSourceFile": "src/main/ets/pages/HuaweiAccountPage.ets",
-      "buildFunction": "HuaweiAccountBuilder"
-    },
-    {
-      "name": "AddCard",
-      "pageSourceFile": "src/main/ets/pages/AddCard.ets",
-      "buildFunction": "AddCardBuilder"
-    },
-    {
-      "name": "GetClassByName",
-      "pageSourceFile": "src/main/ets/pages/GetClassByName.ets",
-      "buildFunction": "GCBNBuilder"
-    },
-    {
-      "name": "MockPracticeList",
-      "pageSourceFile": "src/main/ets/pages/MockPractice/TestList.ets",
-      "buildFunction": "MPLBuilder"
-    },
-    {
-      "name": "MockPracticeMain",
-      "pageSourceFile": "src/main/ets/pages/MockPractice/OnAnswering.ets",
-      "buildFunction": "MPMBuilder"
-    },
-    {
-      "name": "MockPracticeRecord",
-      "pageSourceFile": "src/main/ets/pages/MockPractice/SessionRecord.ets",
-      "buildFunction": "MPRBuilder"
-    },
-    {
-      "name": "CleanStorage",
-      "pageSourceFile": "src/main/ets/pages/CleanStorage.ets",
-      "buildFunction": "CleanStorageBuilder"
-    },
-    {
-      "name": "Todo",
-      "pageSourceFile": "src/main/ets/pages/Todo.ets",
-      "buildFunction": "TodoBuilder"
-    },
-    {
-      "name": "GetHomework",
-      "pageSourceFile": "src/main/ets/pages/GetHomework.ets",
-      "buildFunction": "GHWBuilder"
-    },
-    {
-      "name": "GetLibrary",
-      "pageSourceFile": "src/main/ets/pages/GetLibrary.ets",
-      "buildFunction": "GLLibraryBuilder"
-    },
-    {
-      "name": "SyncFallback",
-      "pageSourceFile": "src/main/ets/pages/SyncFallbackPage.ets",
-      "buildFunction": "SyncFallbackBuilder"
-    },
-    {
-      "name": "SyncSettings",
-      "pageSourceFile": "src/main/ets/pages/SyncSettings.ets",
-      "buildFunction": "SyncSettingsBuilder"
-    },
-    {
-      "name": "SecondClassPage",
-      "pageSourceFile": "src/main/ets/pages/SecondClassPage.ets",
-      "buildFunction": "SecondClassBuilder"
-    },
-    {
-      "name": "SecondClassRulePage",
-      "pageSourceFile": "src/main/ets/pages/SecondClassRulePage.ets",
-      "buildFunction": "SecondClassRuleBuilder"
-    },
-    {
-      "name": "SecondClassWeb",
-      "pageSourceFile": "src/main/ets/pages/SecondClassWeb.ets",
-      "buildFunction": "SecondClassWebBuilder"
-    },
-    {
-      "name": "Reserve",
-      "pageSourceFile": "src/main/ets/pages/ReservePage.ets",
-      "buildFunction": "ReserveBuilder"
-    },
-    {
-      "name": "CanvasSignIn",
-      "pageSourceFile": "src/main/ets/pages/canvas/CanvasHomePage.ets",
-      "buildFunction": "CanvasHomeBuilder"
-    },
-    {
-      "name": "CanvasLogin",
-      "pageSourceFile": "src/main/ets/pages/canvas/CanvasLoginPage.ets",
-      "buildFunction": "CanvasLoginBuilder"
-    },
-    {
-      "name": "CanvasBatchSign",
-      "pageSourceFile": "src/main/ets/pages/canvas/CanvasBatchSignPage.ets",
-      "buildFunction": "CanvasBatchSignBuilder"
-    },
-    {
-      "name": "CanvasHistory",
-      "pageSourceFile": "src/main/ets/pages/canvas/CanvasHistoryPage.ets",
-      "buildFunction": "CanvasHistoryBuilder"
-    },
-    {
-      "name": "BusSchedule",
-      "pageSourceFile": "src/main/ets/pages/BusSchedulePage.ets",
-      "buildFunction": "BusScheduleBuilder"
-    },
-    {
-      "name": "GpaCalculator",
-      "pageSourceFile": "src/main/ets/pages/GpaCalculatorPage.ets",
-      "buildFunction": "GpaCalculatorBuilder"
-    },
-    {
-      "name": "StudyFocus",
-      "pageSourceFile": "src/main/ets/pages/StudyFocusPage.ets",
-      "buildFunction": "StudyFocusBuilder"
+      "name": "Focus",
+      "pageSourceFile": "src/main/ets/ui/pages/FocusPage.ets",
+      "buildFunction": "FocusPageBuilder"
     },
     {
       "name": "MyPhone",
-      "pageSourceFile": "src/main/ets/pages/MyPhonePage.ets",
-      "buildFunction": "MyPhoneBuilder"
+      "pageSourceFile": "src/main/ets/ui/pages/MyPhonePage.ets",
+      "buildFunction": "MyPhonePageBuilder"
+    },
+    {
+      "name": "CampusWeb",
+      "pageSourceFile": "src/main/ets/ui/pages/CampusWebPage.ets",
+      "buildFunction": "CampusWebPageBuilder"
+    },
+    {
+      "name": "Widgets",
+      "pageSourceFile": "src/main/ets/ui/pages/WidgetsPage.ets",
+      "buildFunction": "WidgetsPageBuilder"
+    },
+    {
+      "name": "Help",
+      "pageSourceFile": "src/main/ets/ui/pages/HelpPage.ets",
+      "buildFunction": "HelpPageBuilder"
+    },
+    {
+      "name": "About",
+      "pageSourceFile": "src/main/ets/ui/pages/AboutPage.ets",
+      "buildFunction": "AboutPageBuilder"
     }
   ]
 }

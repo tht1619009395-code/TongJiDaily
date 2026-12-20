@@ -1,80 +1,18 @@
 {
   "color": [
-    {
-      "name": "transparent",
-      "value": "#00FFFFFF"
-    },
-    {
-      "name": "pure_white_or_black",
-      "value": "#FFFFFF"
-    },
-    {
-      "name": "help_context",
-      "value": "#F4F7FC"
-    },
-    {
-      "name": "normal_background",
-      "value": "#F2F5FA"
-    },
-    {
-      "name": "normal_background_transparent",
-      "value": "#CCF2F5FA"
-    },
-    {
-      "name": "grid_background",
-      "value": "#FFFFFF"
-    },
-    {
-      "name": "normal_text",
-      "value": "#111827"
-    },
-    {
-      "name": "transparent_text",
-      "value": "#85111827"
-    },
-    {
-      "name": "active_text",
-      "value": "#0B4EA2"
-    },
-    {
-      "name": "list_item_count_background",
-      "value": "#140B4EA2"
-    },
-    {
-      "name": "grid_border",
-      "value": "#E5EBF3"
-    },
-    {
-      "name": "invert",
-      "value": "#FFFFFF"
-    },
-    {
-      "name": "pink",
-      "value": "#0B4EA2"
-    },
-    {
-      "name": "red",
-      "value": "#E11D48"
-    },
-    {
-      "name": "green",
-      "value": "#16A34A"
-    },
-    {
-      "name": "bright_blue",
-      "value": "#2563EB"
-    },
-    {
-      "name": "hour",
-      "value": "#4F46E5"
-    },
-    {
-      "name": "minute",
-      "value": "#0EA5E9"
-    },
-    {
-      "name": "press_background",
-      "value": "#0F0B4EA2"
-    }
+    { "name": "page_bg", "value": "#F3F6FB" },
+    { "name": "card_bg", "value": "#FFFFFF" },
+    { "name": "inner_bg", "value": "#F4F7FC" },
+    { "name": "card_border", "value": "#E2E8F0" },
+    { "name": "text_primary", "value": "#111827" },
+    { "name": "text_secondary", "value": "#64748B" },
+    { "name": "accent", "value": "#0B4EA2" },
+    { "name": "accent_soft", "value": "#E8F1FC" },
+    { "name": "success", "value": "#16A34A" },
+    { "name": "success_soft", "value": "#E7F7ED" },
+    { "name": "danger", "value": "#DC2626" },
+    { "name": "danger_soft", "value": "#FEE2E2" },
+    { "name": "warning", "value": "#D97706" },
+    { "name": "warning_soft", "value": "#FEF3C7" }
   ]
 }

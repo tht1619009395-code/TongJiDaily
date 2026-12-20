@@ -1,9 +1,9 @@
 {
   "app": {
     "bundleName": "com.tongji.daily",
-    "vendor": "$string:developer",
-    "versionCode": 1001004,
-    "versionName": "1.1.4",
+    "vendor": "tht1619009395-code",
+    "versionCode": 2000000,
+    "versionName": "2.0.0",
     "icon": "$media:layered_image",
     "label": "$string:app_name"
   }

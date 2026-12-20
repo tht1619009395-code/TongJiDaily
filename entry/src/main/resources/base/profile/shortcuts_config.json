@@ -1,8 +1,8 @@
 {
   "shortcuts": [
     {
-      "shortcutId": "menu_schedule",
-      "label": "$string:local_schedule",
+      "shortcutId": "shortcut_schedule",
+      "label": "$string:shortcut_schedule_label",
       "icon": "$media:shortcut_schedule",
       "wants": [
         {
@@ -16,8 +16,8 @@
       ]
     },
     {
-      "shortcutId": "menu_exam_detail",
-      "label": "$string:exam_detail",
+      "shortcutId": "shortcut_exams",
+      "label": "$string:shortcut_exams_label",
       "icon": "$media:shortcut_exam",
       "wants": [
         {
@@ -25,22 +25,22 @@
           "moduleName": "entry",
           "abilityName": "EntryAbility",
           "parameters": {
-            "router": "ExamDetail"
+            "router": "Exams"
           }
         }
       ]
     },
     {
-      "shortcutId": "menu_canvas_signin",
-      "label": "$string:CanvasSignIn",
-      "icon": "$media:shortcut_schedule",
+      "shortcutId": "shortcut_canvas",
+      "label": "$string:shortcut_canvas_label",
+      "icon": "$media:tj_canvas_sign",
       "wants": [
         {
           "bundleName": "com.tongji.daily",
           "moduleName": "entry",
           "abilityName": "EntryAbility",
           "parameters": {
-            "router": "CanvasSignIn"
+            "router": "CanvasAccounts"
           }
         }
       ]

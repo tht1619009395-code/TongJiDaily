@@ -16,16 +16,18 @@
     "abilities": [
       {
         "name": "EntryAbility",
-        "metadata": [{
-          "name": "ohos.ability.shortcuts",
-          "resource": "$profile:shortcuts_config"
-        }],
-        "srcEntry": "./ets/entryability/EntryAbility.ets",
+        "metadata": [
+          {
+            "name": "ohos.ability.shortcuts",
+            "resource": "$profile:shortcuts_config"
+          }
+        ],
+        "srcEntry": "./ets/ability/EntryAbility.ets",
         "description": "$string:EntryAbility_desc",
         "icon": "$media:layered_image",
         "label": "$string:EntryAbility_label",
         "startWindowIcon": "$media:startIcon",
-        "startWindowBackground": "$color:normal_background",
+        "startWindowBackground": "$color:page_bg",
         "exported": true,
         "launchType": "singleton",
         "orientation": "auto_rotation_restricted",
@@ -44,7 +46,7 @@
     "extensionAbilities": [
       {
         "name": "EntryBackupAbility",
-        "srcEntry": "./ets/entrybackupability/EntryBackupAbility.ets",
+        "srcEntry": "./ets/ability/EntryBackupAbility.ets",
         "type": "backup",
         "exported": false,
         "metadata": [
@@ -52,11 +54,11 @@
             "name": "ohos.extension.backup",
             "resource": "$profile:backup_config"
           }
-        ],
+        ]
       },
       {
         "name": "EntryFormAbility",
-        "srcEntry": "./ets/entryformability/EntryFormAbility.ets",
+        "srcEntry": "./ets/widgets/EntryFormAbility.ets",
         "label": "$string:EntryFormAbility_label",
         "description": "$string:EntryFormAbility_desc",
         "type": "form",
@@ -72,39 +74,23 @@
       {
         "name": "ohos.permission.INTERNET",
         "usedScene": {
-          "abilities": [
-            "EntryAbility"
-          ],
+          "abilities": ["EntryAbility"],
           "when": "always"
         },
-        "reason": "{LoadWebPages}"
+        "reason": "$string:internet_permission_reason"
       },
       {
         "name": "ohos.permission.GET_NETWORK_INFO",
         "usedScene": {
-          "abilities": [
-            "EntryAbility"
-          ],
+          "abilities": ["EntryAbility"],
           "when": "always"
         },
-        "reason": "{CheckInternetStatus}"
-      },
-      {
-        "name": "ohos.permission.APPROXIMATELY_LOCATION",
-        "usedScene": {
-          "abilities": [
-            "EntryAbility"
-          ],
-          "when": "always"
-        },
-        "reason": "$string:location_permission_reason"
+        "reason": "$string:network_permission_reason"
       },
       {
         "name": "ohos.permission.WRITE_CALENDAR",
         "usedScene": {
-          "abilities": [
-            "EntryAbility"
-          ],
+          "abilities": ["EntryAbility"],
           "when": "always"
         },
         "reason": "$string:write_calendar_permission_reason"
@@ -112,23 +98,15 @@
       {
         "name": "ohos.permission.READ_CALENDAR",
         "usedScene": {
-          "abilities": [
-            "EntryAbility"
-          ],
+          "abilities": ["EntryAbility"],
           "when": "always"
         },
         "reason": "$string:read_calendar_permission_reason"
       },
       {
-        "name": "ohos.permission.ACCESS_BIOMETRIC",
-        "reason": "$string:access_biometric_permission_reason"
-      },
-      {
         "name": "ohos.permission.CAMERA",
         "usedScene": {
-          "abilities": [
-            "EntryAbility"
-          ],
+          "abilities": ["EntryAbility"],
           "when": "inuse"
         },
         "reason": "$string:camera_permission_reason"

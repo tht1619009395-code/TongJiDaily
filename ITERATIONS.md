@@ -447,3 +447,22 @@
 - **Android 客户端全站 13 个 UI 文件深度重构优化** (`Theme.kt`、`MainActivity.kt`、`TongjiComponents.kt`、`HomeScreen.kt`、`WorkbenchScreen.kt`、`ScheduleScreen.kt`、`CanvasScreens.kt`、`CampusToolsScreens.kt`、`ExamTodoScreens.kt`、`SettingsScreen.kt`、`MyPhoneScreen.kt`、`WebViewScreen.kt`、`AboutHelpScreens.kt`):
   - 补全完整 Material 3 同济蓝色彩系统（消除默认 M3 紫色残留），状态栏/导航栏图标随应用内深浅色切换动态反色，修复三键导航底部悬浮胶囊遮挡问题。
   - 首页补齐快捷入口条与完整今明两日课程展示；课表改为周一为首日并显示真实公历日期与今日高亮，支持空白格快速加课与可视化星期/周数/配色编辑器；Canvas 账号卡片重排并新增扫码瞄准框与历史记录；修复班车筛选栏与工作台卡片窄屏溢出，专注番茄钟新增动态进度圆环。
+
+
+---
+
+## V2.0.0（2000000）— HarmonyOS NEXT 100% 底层自主重写与架构焕新
+
+- **彻底 Clean-Room 去依赖化**：
+  - 删除全部旧版 `DailyNic_HMOS` / USTC 遗留源码、第三方 `jsencrypt`、第三方 `module_imagepreview` HAR 模块与冗余rawfile，全工程零第三方 OHPM 依赖，协议正式切换为 **MIT License**。
+  - 去重整合 17 份重复看板娘图片为单一 `mascot_furina.png`，资源目录精简至 35 项纯净自定义视觉资产。
+- **HarmonyOS NEXT ArkUI 状态管理 V2 全面升级**：
+  - 构建清晰的 `core/ → ui/ → ability/ → widgets/` 分层架构，使用 `@ObservedV2` + `@Trace` 打造全局属性级响应式 `AppStateStore`，彻底取代旧版 2,753 行单体 `Index.ets`。
+  - 根壳采用原生 `HdsTabs` 悬浮毛玻璃胶囊底栏 + `Particle` 星光微粒三档光感背景 + 13 个 `@ComponentV2` 独立子页面（通过 `router_map.json` 声明式路由注册）。
+- **鸿蒙系统能力深度原生优化**：
+  - `@kit.AssetStoreKit` 硬件安全加密库：独立保护统一身份认证密码与 Canvas 令牌。
+  - `@kit.FormKit` 桌面与负一屏服务卡片：重构 `ScheduleCard`（`2×2`/`2×4`/`4×4`）、`ExamCard`、`TodoCard`，采用直接响应式绑定杜绝异步渲染丢数据，深色负一屏专属 `#131B2B` 质感表面。
+  - `@kit.NetworkKit` + `@kit.ScanKit` 无状态并发批量签到内核，兼容 BatchTJ / BatchTJ Web JSON 互通。
+  - 自研 `PinchGesture` + `PanGesture` + 双击 `TapGesture` 高清手势看图器（用于嘉定班车高清时刻表）。
+  - 全新 V2 存储引擎（`filesDir/interknot_v2/`）、`@kit.CalendarKit` 日历同步与 JSON 本地备份恢复。
+- **双端版本统一**：同步对齐 Android 端版本号至 `V2.0.0` (`2000000`) 与 MIT 协议。

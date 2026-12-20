@@ -12,8 +12,8 @@ android {
         applicationId = "com.tongji.daily"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1001004
-        versionName = "1.1.4"
+        versionCode = 2000000
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

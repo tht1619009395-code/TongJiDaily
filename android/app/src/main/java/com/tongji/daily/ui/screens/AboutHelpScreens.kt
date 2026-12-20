@@ -167,7 +167,7 @@ fun AboutScreen(
 
                         Spacer(Modifier.height(14.dp))
                         Text(
-                            "致谢上游开源作者：Your-USTC/DailyNic_HMOS (GPLv3) 与 mmmlllnnn/TongJi_Canvas",
+                            "100% 自主研发校园助手 · MIT 协议开源发布",
                             fontSize = 12.sp,
                             color = colors.textSecondary,
                             textAlign = TextAlign.Center
@@ -184,12 +184,12 @@ fun AboutScreen(
                                 }
                             )
                             Text(
-                                "GPLv3 开源许可",
+                                "MIT 开源许可",
                                 fontSize = 12.sp,
                                 color = colors.accent,
                                 textDecoration = TextDecoration.Underline,
                                 modifier = Modifier.clickable {
-                                    onOpenWeb("GPLv3 开源许可", "file:///android_asset/OpenSourceLicense.html")
+                                    onOpenWeb("MIT 开源许可", "file:///android_asset/OpenSourceLicense.html")
                                 }
                             )
                         }

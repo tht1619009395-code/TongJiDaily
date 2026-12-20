@@ -1,10 +1,10 @@
 {
   "forms": [
     {
-      "name": "class_schedule_daily",
-      "displayName": "$string:class_schedule_daily_display_name",
-      "description": "$string:class_schedule_daily_desc",
-      "src": "./ets/class_schedule_daily/pages/Class_schedule_dailyCard.ets",
+      "name": "schedule_card",
+      "displayName": "$string:schedule_card_display",
+      "description": "$string:schedule_card_desc",
+      "src": "./ets/widgets/ScheduleCard.ets",
       "uiSyntax": "arkts",
       "window": {
         "designWidth": 720,
@@ -14,7 +14,8 @@
       "isDynamic": true,
       "isDefault": true,
       "updateEnabled": true,
-      "updateDuration": 2,
+      "scheduledUpdateTime": "00:05",
+      "updateDuration": 1,
       "defaultDimension": "2*4",
       "supportDimensions": [
         "2*2",
@@ -23,10 +24,10 @@
       ]
     },
     {
-      "name": "exam_info",
-      "displayName": "$string:exam_info_display_name",
-      "description": "$string:exam_info_desc",
-      "src": "./ets/exam_info/pages/Exam_infoCard.ets",
+      "name": "exam_card",
+      "displayName": "$string:exam_card_display",
+      "description": "$string:exam_card_desc",
+      "src": "./ets/widgets/ExamCard.ets",
       "uiSyntax": "arkts",
       "window": {
         "designWidth": 720,
@@ -36,18 +37,18 @@
       "isDynamic": true,
       "isDefault": false,
       "updateEnabled": true,
-      "updateDuration": 6,
+      "scheduledUpdateTime": "00:10",
+      "updateDuration": 2,
       "defaultDimension": "2*4",
       "supportDimensions": [
-        "2*4",
-        "4*4"
+        "2*4"
       ]
     },
     {
-      "name": "todo_info",
-      "displayName": "$string:todo_info_display_name",
-      "description": "$string:todo_info_desc",
-      "src": "./ets/todo_info/pages/Todo_infoCard.ets",
+      "name": "todo_card",
+      "displayName": "$string:todo_card_display",
+      "description": "$string:todo_card_desc",
+      "src": "./ets/widgets/TodoCard.ets",
       "uiSyntax": "arkts",
       "window": {
         "designWidth": 720,
@@ -57,11 +58,11 @@
       "isDynamic": true,
       "isDefault": false,
       "updateEnabled": true,
-      "updateDuration": 6,
+      "scheduledUpdateTime": "00:15",
+      "updateDuration": 2,
       "defaultDimension": "2*4",
       "supportDimensions": [
-        "2*4",
-        "4*4"
+        "2*4"
       ]
     }
   ]
