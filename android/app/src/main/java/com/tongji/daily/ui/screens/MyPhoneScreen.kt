@@ -78,7 +78,7 @@ fun MyPhoneScreen(vm: AppStateViewModel, onBack: () -> Unit) {
     }
 
     val powerWatts = remember(info.batteryVoltageV, info.batteryCurrentMa) {
-        val v = info.batteryVoltageV.toDoubleOrNull() ?: 0.0
+        val v = info.batteryVoltageV.toDouble()
         if (v > 0.0 && info.batteryCurrentMa != 0) {
             abs(v * info.batteryCurrentMa / 1000.0)
         } else 0.0
