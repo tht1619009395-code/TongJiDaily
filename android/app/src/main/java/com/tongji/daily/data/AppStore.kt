@@ -25,6 +25,8 @@ import java.util.zip.ZipOutputStream
  */
 data class AppSettings(
     val nickname: String = "同济人",
+    val avatarUri: String = "",
+    val lastSeenVersion: String = "",
     val darkMode: Int = 0, // 0=跟随系统, 1=浅色, 2=深色
     val immersionLevel: Int = 1, // 0=弱, 1=均衡, 2=强
     val particleEnabled: Boolean = true,
@@ -33,6 +35,14 @@ data class AppSettings(
     val showExamCard: Boolean = true,
     val showTodoCard: Boolean = true,
     val webBackPressHome: Boolean = true
+)
+
+data class FocusStats(
+    val dateKey: String = "",
+    val todayMinutes: Int = 0,
+    val todaySessions: Int = 0,
+    val totalMinutes: Int = 0,
+    val totalSessions: Int = 0
 )
 
 class AppStore(context: Context) {
@@ -57,6 +67,8 @@ class AppStore(context: Context) {
     // === 基础设置 ===
     fun loadSettings(): AppSettings = AppSettings(
         nickname = prefs.getString("nickname", "同济人") ?: "同济人",
+        avatarUri = prefs.getString("avatarUri", "") ?: "",
+        lastSeenVersion = prefs.getString("lastSeenVersion", "") ?: "",
         darkMode = prefs.getInt("darkMode", 0),
         immersionLevel = prefs.getInt("immersionLevel", 1),
         particleEnabled = prefs.getBoolean("particleEnabled", true),
@@ -70,6 +82,8 @@ class AppStore(context: Context) {
     fun saveSettings(s: AppSettings) {
         prefs.edit()
             .putString("nickname", s.nickname)
+            .putString("avatarUri", s.avatarUri)
+            .putString("lastSeenVersion", s.lastSeenVersion)
             .putInt("darkMode", s.darkMode)
             .putInt("immersionLevel", s.immersionLevel)
             .putBoolean("particleEnabled", s.particleEnabled)
@@ -78,6 +92,29 @@ class AppStore(context: Context) {
             .putBoolean("showExamCard", s.showExamCard)
             .putBoolean("showTodoCard", s.showTodoCard)
             .putBoolean("webBackPressHome", s.webBackPressHome)
+            .apply()
+    }
+
+    // === 专注自习统计 ===
+    fun loadFocusStats(todayKey: String): FocusStats {
+        val savedDate = prefs.getString("focus_date_key", "") ?: ""
+        val sameDay = savedDate == todayKey
+        return FocusStats(
+            dateKey = todayKey,
+            todayMinutes = if (sameDay) prefs.getInt("focus_today_min", 0) else 0,
+            todaySessions = if (sameDay) prefs.getInt("focus_today_sess", 0) else 0,
+            totalMinutes = prefs.getInt("focus_total_min", 0),
+            totalSessions = prefs.getInt("focus_total_sess", 0)
+        )
+    }
+
+    fun saveFocusStats(stats: FocusStats) {
+        prefs.edit()
+            .putString("focus_date_key", stats.dateKey)
+            .putInt("focus_today_min", stats.todayMinutes)
+            .putInt("focus_today_sess", stats.todaySessions)
+            .putInt("focus_total_min", stats.totalMinutes)
+            .putInt("focus_total_sess", stats.totalSessions)
             .apply()
     }
 

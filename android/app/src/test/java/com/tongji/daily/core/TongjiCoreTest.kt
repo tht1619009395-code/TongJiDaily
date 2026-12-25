@@ -82,4 +82,29 @@ class TongjiCoreTest {
         assertEquals(16, snapRamTierGbFromBytes(15L * 1024 * 1024 * 1024))
         assertEquals("512 GB", snapStorageTierLabelFromBytes(470L * 1_000_000_000))
     }
+
+    @Test
+    fun tongjiScheduleAndExamParserHandlesRealFormats() {
+        assertEquals("2026-12-29 13:30~15:30", formatExamRangeString("2026-12-29 第16周 星期二 13:30-15:30"))
+        val range = parseExamRangeMillis("2026-12-29 第16周 星期二 13:30-15:30")
+        assertTrue(range != null && range.second > range.first)
+
+        val courseJson = org.json.JSONArray(
+            """[{"courseName":"大学物理","teacherName":"王老师","roomName":"博楼B213","dayOfWeek":2,"timeStart":3,"timeEnd":4,"weeksText":"1-16周","credits":"4"}]"""
+        )
+        val courses = parseTongjiTimetableArray(courseJson)
+        assertEquals(1, courses.size)
+        assertEquals("大学物理", courses[0].name)
+        assertEquals(listOf(3, 4), courses[0].timeSpan)
+        assertEquals(16, courses[0].weekOfTerm.size)
+
+        val examJson = org.json.JSONArray(
+            """[{"courseName":"高等数学","examDate":"2026-12-29 第16周 星期二 08:00-10:00","roomName":"广楼G204","seatNo":"12"}]"""
+        )
+        val exams = parseTongjiExamArray(examJson)
+        assertEquals(1, exams.size)
+        assertEquals("高等数学", exams[0].subject)
+        assertEquals("2026-12-29 08:00~10:00", exams[0].startTimeText)
+        assertTrue(exams[0].location.contains("座12"))
+    }
 }

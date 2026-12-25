@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,20 +28,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,7 +53,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -63,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -72,10 +74,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tongji.daily.BuildConfig
-import com.tongji.daily.R
 import com.tongji.daily.data.AppStateViewModel
+import com.tongji.daily.ui.components.AVATAR_PRESETS
 import com.tongji.daily.ui.components.SegmentedControl
+import com.tongji.daily.ui.components.SheetHeaderBar
 import com.tongji.daily.ui.components.TongjiCard
+import com.tongji.daily.ui.components.UserAvatarImage
+import com.tongji.daily.ui.components.copyGalleryAvatarToPrivateDir
 import com.tongji.daily.ui.components.mainTabContentPadding
 import com.tongji.daily.ui.theme.LocalTongjiColors
 
@@ -92,13 +97,28 @@ fun SettingsScreen(
     val studentId by vm.studentId.collectAsState()
     val canvasAccounts by vm.canvasAccounts.collectAsState()
 
-    var showAuthDialog by remember { mutableStateOf(false) }
+    var showAuthSheet by remember { mutableStateOf(false) }
     var showImmersionSheet by remember { mutableStateOf(false) }
     var showCalendarSheet by remember { mutableStateOf(false) }
     var showBackupSheet by remember { mutableStateOf(false) }
+    var pendingCalendarMode by remember { mutableStateOf("course") }
 
     val deviceModelLabel = remember {
         "${Build.BRAND.replaceFirstChar { it.uppercase() }} ${Build.MODEL}"
+    }
+
+    val avatarPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            val savedPath = copyGalleryAvatarToPrivateDir(context, uri)
+            if (savedPath != null) {
+                vm.updateSettings { it.copy(avatarUri = savedPath) }
+                Toast.makeText(context, "已更换自定义相册头像", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, "读取相册图片失败", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     val exportZipLauncher = rememberLauncherForActivityResult(
@@ -132,8 +152,9 @@ fun SettingsScreen(
     ) { perms ->
         val granted = perms[Manifest.permission.WRITE_CALENDAR] == true
         if (granted) {
-            val n = vm.syncCoursesToSystemCalendar()
-            Toast.makeText(context, if (n >= 0) "已写入 $n 条上课日程" else "未找到系统日历账户", Toast.LENGTH_SHORT).show()
+            val n = if (pendingCalendarMode == "exam") vm.syncExamsToSystemCalendar() else vm.syncCoursesToSystemCalendar()
+            val label = if (pendingCalendarMode == "exam") "考试提醒" else "上课日程"
+            Toast.makeText(context, if (n >= 0) "已写入 $n 条$label" else "未找到系统日历账户", Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(context, "请授予日历读写权限后再试", Toast.LENGTH_SHORT).show()
         }
@@ -160,52 +181,53 @@ fun SettingsScreen(
             )
         }
 
-        // 1. 顶部账号与 Canvas 签到卡
+        // 1. 顶部头像、昵称、统一认证与 Canvas 账号卡（1:1 对齐鸿蒙 V2.0.4）
         item {
             TongjiCard {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .clickable { showAuthDialog = true }
+                        .clickable { showAuthSheet = true }
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.app_icon_round),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape)
-                            .border(1.dp, colors.border, CircleShape)
-                    )
+                    Box(contentAlignment = Alignment.BottomEnd) {
+                        UserAvatarImage(
+                            avatarUri = settings.avatarUri,
+                            size = 54.dp,
+                            borderColor = colors.border
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clip(CircleShape)
+                                .background(colors.accentSolid)
+                                .border(1.4.dp, colors.cardBg, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.CameraAlt, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
+                        }
+                    }
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             settings.nickname.ifBlank { "同济人" },
-                            fontSize = 17.5.sp,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = colors.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            if (studentId.isNotBlank()) "学号：$studentId · 已本地加密" else "点击配置同济统一身份认证自动填充",
+                            if (studentId.isNotBlank()) "学号：$studentId · 点击换头像或改认证" else "点击自定义头像、昵称与统一身份认证",
                             fontSize = 12.sp,
                             color = colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.accentSoft),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.Key, null, tint = colors.accent, modifier = Modifier.size(18.dp))
-                    }
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
                 }
                 HorizontalDivider(color = colors.border, modifier = Modifier.padding(vertical = 10.dp))
                 SettingRow(
@@ -217,7 +239,7 @@ fun SettingsScreen(
             }
         }
 
-        // 2. 外观与显示（内置 1 键 浅色 / 深色 / 跟随系统 切换条）
+        // 2. 外观与显示
         item {
             TongjiCard {
                 Text("外观模式", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
@@ -243,7 +265,7 @@ fun SettingsScreen(
                 SettingRow(
                     icon = Icons.Rounded.CalendarMonth,
                     title = "系统日历同步",
-                    trailingText = "写入/清理",
+                    trailingText = "写入 / 清理",
                     onClick = { showCalendarSheet = true }
                 )
                 HorizontalDivider(color = colors.border, modifier = Modifier.padding(vertical = 6.dp))
@@ -272,7 +294,7 @@ fun SettingsScreen(
             }
         }
 
-        // 4. 数据、设备与关于（含「我的手机」）
+        // 4. 数据、设备与关于
         item {
             TongjiCard {
                 SettingRow(
@@ -305,43 +327,144 @@ fun SettingsScreen(
         }
     }
 
-    // 统一身份认证与昵称弹窗
-    if (showAuthDialog) {
+    // 昵称、自定义头像与统一身份认证底部弹窗（1:1 复刻鸿蒙 V2.0.4）
+    if (showAuthSheet) {
         var nick by remember { mutableStateOf(settings.nickname) }
         var uid by remember { mutableStateOf(studentId) }
         var pwd by remember { mutableStateOf(vm.loadUnifiedPassword()) }
-        AlertDialog(
-            onDismissRequest = { showAuthDialog = false },
-            containerColor = colors.cardBg,
-            title = { Text("昵称与统一身份认证", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(value = nick, onValueChange = { nick = it }, label = { Text("首页昵称") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = uid, onValueChange = { uid = it }, label = { Text("同济学号/工号") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(
-                        value = pwd,
-                        onValueChange = { pwd = it },
-                        label = { Text("统一认证密码（仅本地加密存储）") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+
+        ModalBottomSheet(onDismissRequest = { showAuthSheet = false }, containerColor = colors.cardBg) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SheetHeaderBar(title = "昵称、头像与统一认证", onClose = { showAuthSheet = false })
+
+                // 自定义头像预览与相册选择
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.innerBg)
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    UserAvatarImage(
+                        avatarUri = settings.avatarUri,
+                        size = 56.dp,
+                        borderColor = colors.accent
                     )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.updateSettings { it.copy(nickname = nick.trim().ifBlank { "同济人" }) }
-                    if (uid.isNotBlank() && pwd.isNotBlank()) {
-                        vm.saveUnifiedAuth(uid, pwd)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("个人头像", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                        Text(
+                            text = "从系统相册选择照片",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.accent,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(colors.accentSoft)
+                                .clickable { avatarPickerLauncher.launch("image/*") }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
                     }
-                    showAuthDialog = false
-                    Toast.makeText(context, "已安全保存至本地加密库", Toast.LENGTH_SHORT).show()
-                }) { Text("保存", fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAuthDialog = false }) { Text("取消") }
+                }
+
+                // 内置 5 款角色头像快捷切换
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AVATAR_PRESETS.forEach { preset ->
+                        val active = settings.avatarUri == preset.id
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    vm.updateSettings { it.copy(avatarUri = preset.id) }
+                                    Toast.makeText(context, "已切换头像：${preset.label}", Toast.LENGTH_SHORT).show()
+                                }
+                                .padding(vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(preset.drawableRes),
+                                contentDescription = preset.label,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .border(if (active) 2.dp else 0.7.dp, if (active) colors.accent else colors.border, CircleShape)
+                            )
+                            Text(
+                                text = preset.label,
+                                fontSize = 10.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                color = if (active) colors.accent else colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    "账号与密码通过 Android Keystore（AES-256-GCM）仅加密保存在本机，用于内置校园网页自动填充。",
+                    fontSize = 11.5.sp,
+                    color = colors.textSecondary
+                )
+
+                OutlinedTextField(value = nick, onValueChange = { nick = it }, label = { Text("首页显示昵称") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = uid, onValueChange = { uid = it }, label = { Text("同济学号 / 工号") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = pwd,
+                    onValueChange = { pwd = it },
+                    label = { Text("统一身份认证密码（仅本地加密存储）") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    if (studentId.isNotBlank()) {
+                        OutlinedButton(
+                            onClick = {
+                                vm.clearUnifiedAuth()
+                                uid = ""
+                                pwd = ""
+                                Toast.makeText(context, "已清除本地凭据", Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.weight(1f).height(46.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, colors.danger.copy(alpha = 0.5f))
+                        ) { Text("清除凭据", color = colors.danger, fontWeight = FontWeight.SemiBold) }
+                    }
+                    Button(
+                        onClick = {
+                            vm.updateSettings { it.copy(nickname = nick.trim().ifBlank { "同济人" }) }
+                            if (uid.isNotBlank() && pwd.isNotBlank()) {
+                                vm.saveUnifiedAuth(uid, pwd)
+                            }
+                            showAuthSheet = false
+                            Toast.makeText(context, "已安全保存至本地加密库", Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.weight(1f).height(46.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.accentSolid)
+                    ) { Text("安全保存", color = Color.White, fontWeight = FontWeight.Bold) }
+                }
+                Spacer(Modifier.height(14.dp))
             }
-        )
+        }
     }
 
     // 沉浸光感与粒子设置面板
@@ -354,7 +477,7 @@ fun SettingsScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("沉浸光感与粒子特效", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                SheetHeaderBar(title = "沉浸光感与粒子特效", onClose = { showImmersionSheet = false })
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     listOf(
                         Triple(0, "弱", "轻柔省电"),
@@ -366,8 +489,8 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (active) colors.accent else colors.innerBg)
-                                .border(0.7.dp, if (active) colors.accent else colors.border, RoundedCornerShape(14.dp))
+                                .background(if (active) colors.accentSolid else colors.innerBg)
+                                .border(0.7.dp, if (active) colors.accentSolid else colors.border, RoundedCornerShape(14.dp))
                                 .clickable { vm.updateSettings { it.copy(immersionLevel = lv) } }
                                 .padding(vertical = 12.dp, horizontal = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -394,7 +517,7 @@ fun SettingsScreen(
         }
     }
 
-    // 系统日历同步面板
+    // 系统日历同步面板（课程 + 考试 + 清理）
     if (showCalendarSheet) {
         ModalBottomSheet(onDismissRequest = { showCalendarSheet = false }, containerColor = colors.cardBg) {
             Column(
@@ -404,23 +527,33 @@ fun SettingsScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("系统日历同步", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
-                Text("将本地课表一键写入手机系统日历提醒，或清除所有「[同济绳网]」创建的日程。", fontSize = 13.sp, color = colors.textSecondary)
+                SheetHeaderBar(title = "系统日历同步", onClose = { showCalendarSheet = false })
+                Text("将本学期 11 节次课表与考试安排一键写入系统日历提醒，或清除全部「[同济绳网]」日程。", fontSize = 13.sp, color = colors.textSecondary)
                 Button(
                     onClick = {
+                        pendingCalendarMode = "course"
                         calendarPermLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
                     },
                     modifier = Modifier.fillMaxWidth().height(46.dp),
-                    shape = RoundedCornerShape(999.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.accentSolid)
                 ) { Text("写入本学期上课日程", color = Color.White, fontWeight = FontWeight.SemiBold) }
+                OutlinedButton(
+                    onClick = {
+                        pendingCalendarMode = "exam"
+                        calendarPermLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
+                    },
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.45f))
+                ) { Text("写入考试提醒日程", color = colors.accent, fontWeight = FontWeight.SemiBold) }
                 OutlinedButton(
                     onClick = {
                         val n = vm.clearTongjiCalendarEvents()
                         Toast.makeText(context, "已清理 $n 条日程", Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.fillMaxWidth().height(46.dp),
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, colors.danger.copy(alpha = 0.45f))
                 ) { Text("清除所有同济绳网提醒日程", color = colors.danger, fontWeight = FontWeight.SemiBold) }
                 Spacer(Modifier.height(14.dp))
@@ -438,18 +571,18 @@ fun SettingsScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("本地数据备份与恢复", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                SheetHeaderBar(title = "本地数据备份与恢复", onClose = { showBackupSheet = false })
                 Text("支持导出/导入包含课表、考试、待办与绩点记录的 ZIP 归档包，换机迁移零门槛。", fontSize = 13.sp, color = colors.textSecondary)
                 Button(
                     onClick = { exportZipLauncher.launch("TongJiDaily_Backup.zip") },
                     modifier = Modifier.fillMaxWidth().height(46.dp),
-                    shape = RoundedCornerShape(999.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.accentSolid)
                 ) { Text("导出全部数据 (.zip)", color = Color.White, fontWeight = FontWeight.SemiBold) }
                 OutlinedButton(
                     onClick = { importZipLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
                     modifier = Modifier.fillMaxWidth().height(46.dp),
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.45f))
                 ) { Text("从备份包导入恢复", color = colors.accent, fontWeight = FontWeight.SemiBold) }
                 Spacer(Modifier.height(14.dp))

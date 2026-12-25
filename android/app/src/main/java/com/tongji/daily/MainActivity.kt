@@ -18,10 +18,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,6 +38,7 @@ import androidx.navigation.navArgument
 import com.tongji.daily.data.AppStateViewModel
 import com.tongji.daily.ui.components.FloatingNavPill
 import com.tongji.daily.ui.components.ImmersiveAtmosphere
+import com.tongji.daily.ui.components.WelcomeUpdateModal
 import com.tongji.daily.ui.screens.AboutScreen
 import com.tongji.daily.ui.screens.BusScheduleScreen
 import com.tongji.daily.ui.screens.CanvasBatchSignScreen
@@ -62,7 +66,6 @@ class MainActivity : ComponentActivity() {
             val vm: AppStateViewModel = viewModel()
             val settings by vm.settings.collectAsState()
             val isDark = resolveIsDark(settings.darkMode)
-            // 随应用内浅色/深色切换动态同步状态栏与导航栏图标对比度，杜绝白底白字/黑底黑字
             SideEffect {
                 val barStyle = if (isDark) {
                     SystemBarStyle.dark(AndroidColor.TRANSPARENT)
@@ -84,14 +87,22 @@ private fun TongjiDailyApp(vm: AppStateViewModel) {
     val colors = LocalTongjiColors.current
     val settings by vm.settings.collectAsState()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var showWelcomeModal by remember { mutableStateOf(false) }
     val homeListState = rememberLazyListState()
     val workbenchListState = rememberLazyListState()
     val settingsListState = rememberLazyListState()
 
-    fun openWeb(title: String, url: String) {
+    LaunchedEffect(Unit) {
+        if (vm.hasUnseenUpdate()) {
+            showWelcomeModal = true
+        }
+    }
+
+    fun openWeb(title: String, url: String, mode: String = "none") {
         val t = Uri.encode(title)
         val u = Uri.encode(url)
-        navController.navigate("web?title=$t&url=$u")
+        val m = Uri.encode(mode)
+        navController.navigate("web?title=$t&url=$u&mode=$m")
     }
 
     NavHost(
@@ -129,7 +140,7 @@ private fun TongjiDailyApp(vm: AppStateViewModel) {
                         1 -> WorkbenchScreen(
                             listState = workbenchListState,
                             onOpenRoute = { navController.navigate(it) },
-                            onOpenWeb = ::openWeb
+                            onOpenWeb = { t, u -> openWeb(t, u, "none") }
                         )
                         else -> SettingsScreen(
                             vm = vm,
@@ -150,28 +161,29 @@ private fun TongjiDailyApp(vm: AppStateViewModel) {
             ScheduleScreen(
                 vm = vm,
                 onBack = { navController.popBackStack() },
-                onOpenImportWeb = { openWeb("同济 1 系统课表", "https://1.tongji.edu.cn/myCourses") }
+                onOpenImportWeb = { openWeb("同济 1 系统课表导入", "https://1.tongji.edu.cn", "schedule") }
             )
         }
         composable("exams") {
             ExamScreen(
                 vm = vm,
                 onBack = { navController.popBackStack() },
-                onOpenImportWeb = { openWeb("同济 1 系统考试", "https://1.tongji.edu.cn/myExams") }
+                onOpenImportWeb = { openWeb("同济 1 系统考试导入", "https://1.tongji.edu.cn", "exam") }
             )
         }
         composable("todos") {
             TodoScreen(
                 vm = vm,
                 onBack = { navController.popBackStack() },
-                onOpenCanvasWeb = { openWeb("同济 Canvas 作业", "https://canvas.tongji.edu.cn") }
+                onOpenCanvasWeb = { openWeb("同济 Canvas 作业", "https://canvas.tongji.edu.cn", "none") }
             )
         }
         composable("canvas_home") {
             CanvasHomeScreen(
                 vm = vm,
                 onBack = { navController.popBackStack() },
-                onStartScan = { navController.navigate("canvas_scan") }
+                onStartScan = { navController.navigate("canvas_scan") },
+                onOpenWebLogin = { title, url -> openWeb(title, url, "canvas_cookie") }
             )
         }
         composable("canvas_scan") {
@@ -184,38 +196,52 @@ private fun TongjiDailyApp(vm: AppStateViewModel) {
             GpaCalculatorScreen(vm = vm, onBack = { navController.popBackStack() })
         }
         composable("bus") {
-            BusScheduleScreen(onBack = { navController.popBackStack() })
+            BusScheduleScreen(vm = vm, onBack = { navController.popBackStack() })
         }
         composable("focus") {
-            StudyFocusScreen(onBack = { navController.popBackStack() })
+            StudyFocusScreen(vm = vm, onBack = { navController.popBackStack() })
         }
         composable("my_phone") {
-            MyPhoneScreen(onBack = { navController.popBackStack() })
+            MyPhoneScreen(vm = vm, onBack = { navController.popBackStack() })
         }
         composable("help") {
-            HelpScreen(onBack = { navController.popBackStack() })
+            HelpScreen(vm = vm, onBack = { navController.popBackStack() })
         }
         composable("about") {
             AboutScreen(
+                vm = vm,
                 onBack = { navController.popBackStack() },
-                onOpenWeb = ::openWeb
+                onOpenWeb = { t, u -> openWeb(t, u, "none") },
+                onShowChangelog = { showWelcomeModal = true }
             )
         }
         composable(
-            route = "web?title={title}&url={url}",
+            route = "web?title={title}&url={url}&mode={mode}",
             arguments = listOf(
                 navArgument("title") { type = NavType.StringType; defaultValue = "校园服务" },
-                navArgument("url") { type = NavType.StringType; defaultValue = "https://1.tongji.edu.cn" }
+                navArgument("url") { type = NavType.StringType; defaultValue = "https://1.tongji.edu.cn" },
+                navArgument("mode") { type = NavType.StringType; defaultValue = "none" }
             )
         ) { backStackEntry ->
             val title = backStackEntry.arguments?.getString("title").orEmpty()
             val url = backStackEntry.arguments?.getString("url").orEmpty()
+            val mode = backStackEntry.arguments?.getString("mode").orEmpty().ifBlank { "none" }
             WebViewScreen(
                 vm = vm,
                 initialTitle = title,
                 initialUrl = url,
+                extractMode = mode,
                 onBack = { navController.popBackStack() }
             )
         }
+    }
+
+    if (showWelcomeModal) {
+        WelcomeUpdateModal(
+            onDismiss = {
+                vm.markCurrentVersionSeen()
+                showWelcomeModal = false
+            }
+        )
     }
 }

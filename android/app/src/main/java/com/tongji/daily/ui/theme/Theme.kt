@@ -15,19 +15,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * 严格对齐鸿蒙版「同济绳网」三层浅/深色表面色板与完整 Material 3 色彩映射，
- * 彻底消除默认 M3 紫色残留，确保弹窗、开关、芯片、输入框、进度条全局同济蓝统一。
+ * 1:1 对齐鸿蒙版「同济绳网」V2.0.4 液态玻璃 + 曜石深色双主题色板。
  */
 @Immutable
 data class TongjiColors(
     val isDark: Boolean,
     val pageBg: Color,
     val cardBg: Color,
+    val glassCardBg: Color,
+    val glassThinBg: Color,
+    val glassPillBg: Color,
+    val glassBorderTop: Color,
+    val glassBorderSide: Color,
     val innerBg: Color,
     val border: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val accent: Color,
+    val accentSolid: Color,
     val accentSoft: Color,
     val danger: Color,
     val dangerSoft: Color,
@@ -40,40 +45,52 @@ data class TongjiColors(
 
 val LightTongjiColors = TongjiColors(
     isDark = false,
-    pageBg = Color(0xFFF2F5FA),
+    pageBg = Color(0xFFECF3FC),
     cardBg = Color(0xFFFFFFFF),
-    innerBg = Color(0xFFF4F7FC),
+    glassCardBg = Color(0xC8FFFFFF),
+    glassThinBg = Color(0xA6FFFFFF),
+    glassPillBg = Color(0x6EFFFFFF),
+    glassBorderTop = Color(0xF5FFFFFF),
+    glassBorderSide = Color(0xB8FFFFFF),
+    innerBg = Color(0xCCF4F7FC),
     border = Color(0xFFE3EAF3),
     textPrimary = Color(0xFF0F172A),
     textSecondary = Color(0xFF64748B),
     accent = Color(0xFF0B4EA2),
-    accentSoft = Color(0x160B4EA2),
+    accentSolid = Color(0xFF0B4EA2),
+    accentSoft = Color(0x1C0B4EA2),
     danger = Color(0xFFE11D48),
-    dangerSoft = Color(0x16E11D48),
+    dangerSoft = Color(0x18E11D48),
     success = Color(0xFF16A34A),
-    successSoft = Color(0x1616A34A),
+    successSoft = Color(0x1816A34A),
     warning = Color(0xFFD97706),
-    warningSoft = Color(0x18D97706),
-    pillBg = Color(0xF5FFFFFF)
+    warningSoft = Color(0x1AD97706),
+    pillBg = Color(0x70FFFFFF)
 )
 
 val DarkTongjiColors = TongjiColors(
     isDark = true,
     pageBg = Color(0xFF0A0E17),
     cardBg = Color(0xFF131B2B),
-    innerBg = Color(0xFF1A2538),
+    glassCardBg = Color(0xCC141C2B),
+    glassThinBg = Color(0xB3142034),
+    glassPillBg = Color(0x52101A2E),
+    glassBorderTop = Color(0x5560A5FA),
+    glassBorderSide = Color(0x333B5580),
+    innerBg = Color(0xCC1A2538),
     border = Color(0xFF26354D),
     textPrimary = Color(0xFFF1F5F9),
     textSecondary = Color(0xFF94A3B8),
     accent = Color(0xFF60A5FA),
-    accentSoft = Color(0x2860A5FA),
+    accentSolid = Color(0xFF2563EB),
+    accentSoft = Color(0x2E60A5FA),
     danger = Color(0xFFFB7185),
-    dangerSoft = Color(0x26FB7185),
+    dangerSoft = Color(0x28FB7185),
     success = Color(0xFF4ADE80),
-    successSoft = Color(0x244ADE80),
+    successSoft = Color(0x264ADE80),
     warning = Color(0xFFFBBF24),
-    warningSoft = Color(0x24FBBF24),
-    pillBg = Color(0xF0131B2B)
+    warningSoft = Color(0x26FBBF24),
+    pillBg = Color(0x52101A2E)
 )
 
 val LocalTongjiColors = staticCompositionLocalOf { LightTongjiColors }

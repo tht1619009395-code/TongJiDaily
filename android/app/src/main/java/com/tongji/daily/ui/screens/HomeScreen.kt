@@ -68,9 +68,13 @@ import com.tongji.daily.core.periodTimeRange
 import com.tongji.daily.core.resolveTongjiCalendarWeek
 import com.tongji.daily.data.AppStateViewModel
 import com.tongji.daily.ui.components.EmptyMascotView
-import com.tongji.daily.ui.components.NavActionButton
+import com.tongji.daily.ui.components.GlassActionPill
+import com.tongji.daily.ui.components.GlassVariant
+import com.tongji.daily.ui.components.LiquidGlassCard
 import com.tongji.daily.ui.components.SectionHeader
+import com.tongji.daily.ui.components.SheetHeaderBar
 import com.tongji.daily.ui.components.TongjiCard
+import com.tongji.daily.ui.components.UserAvatarImage
 import com.tongji.daily.ui.components.mainTabContentPadding
 import com.tongji.daily.ui.theme.LocalTongjiColors
 import java.util.Calendar
@@ -156,23 +160,28 @@ fun HomeScreen(
         contentPadding = mainTabContentPadding(top = 14.dp, horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 顶部问候 + 校历周次 + 作息表 / 卡片开关按钮
+        // 顶部头像 + 问候 + 校历周次 + 作息 / 卡片胶囊按钮（1:1 对齐鸿蒙 V2.0.4）
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                UserAvatarImage(
+                    avatarUri = settings.avatarUri,
+                    size = 44.dp
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "${greetingPrefix()}，${settings.nickname.ifBlank { "同济人" }}",
-                        fontSize = 23.sp,
-                        lineHeight = 28.sp,
+                        fontSize = 21.sp,
+                        lineHeight = 26.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(5.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -197,18 +206,17 @@ fun HomeScreen(
                         )
                     }
                 }
-                Spacer(Modifier.width(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NavActionButton(
-                        icon = Icons.Rounded.AccessTime,
-                        contentDescription = "作息表",
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    GlassActionPill(
+                        label = "作息",
                         tint = colors.accent,
+                        height = 34.dp,
                         onClick = { showBellSheet = true }
                     )
-                    NavActionButton(
-                        icon = Icons.Rounded.Tune,
-                        contentDescription = "首页卡片设置",
+                    GlassActionPill(
+                        label = "卡片",
                         tint = colors.textPrimary,
+                        height = 34.dp,
                         onClick = { showCardsSheet = true }
                     )
                 }
@@ -527,7 +535,7 @@ fun HomeScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 6.dp)
             ) {
-                Text("同济大学 11 节次作息时间表", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                SheetHeaderBar(title = "同济大学 11 节次作息时间表", onClose = { showBellSheet = false })
                 Text(
                     calStatus.detailLabel,
                     fontSize = 12.sp,
@@ -599,7 +607,7 @@ fun HomeScreen(
                     .padding(horizontal = 20.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("首页显示卡片", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+                SheetHeaderBar(title = "首页显示卡片", onClose = { showCardsSheet = false })
                 Text("自由定制首页展示的校园信息卡片", fontSize = 12.sp, color = colors.textSecondary, modifier = Modifier.padding(bottom = 6.dp))
                 CardToggleRow("Canvas 课堂签到卡片", settings.showCanvasCard) { v -> vm.updateSettings { it.copy(showCanvasCard = v) } }
                 CardToggleRow("今明两日课程", settings.showScheduleCard) { v -> vm.updateSettings { it.copy(showScheduleCard = v) } }
@@ -619,33 +627,36 @@ private fun QuickHubChip(
     onClick: () -> Unit
 ) {
     val colors = LocalTongjiColors.current
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.cardBg)
-            .border(0.8.dp, colors.border, RoundedCornerShape(16.dp))
-            .clickable { onClick() }
-            .padding(vertical = 11.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+    LiquidGlassCard(
+        modifier = modifier,
+        radius = 18.dp,
+        contentPadding = PaddingValues(vertical = 11.dp, horizontal = 4.dp),
+        variant = GlassVariant.THIN,
+        onClick = onClick
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(colors.accentSoft),
-            contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(icon, contentDescription = label, tint = colors.accent, modifier = Modifier.size(18.dp))
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (colors.isDark) Color(0xFF20324E) else Color(0xB8E8F1FC)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = label, tint = colors.accent, modifier = Modifier.size(19.dp))
+            }
+            Text(
+                text = label,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
-        Text(
-            text = label,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 

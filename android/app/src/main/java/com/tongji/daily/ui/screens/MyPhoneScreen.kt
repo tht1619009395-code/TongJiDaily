@@ -32,6 +32,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,30 +50,61 @@ import androidx.compose.ui.unit.sp
 import com.tongji.daily.core.AndroidDeviceInspector
 import com.tongji.daily.core.formatBytesToGb
 import com.tongji.daily.core.formatRamBytesToGib
+import com.tongji.daily.data.AppStateViewModel
+import com.tongji.daily.ui.components.GlassActionPill
+import com.tongji.daily.ui.components.ImmersiveAtmosphere
 import com.tongji.daily.ui.components.NavActionButton
 import com.tongji.daily.ui.components.SectionHeader
 import com.tongji.daily.ui.components.TongjiCard
 import com.tongji.daily.ui.components.TopNavBar
 import com.tongji.daily.ui.theme.LocalTongjiColors
+import kotlinx.coroutines.delay
+import java.util.Locale
+import kotlin.math.abs
 
 @Composable
-fun MyPhoneScreen(onBack: () -> Unit) {
+fun MyPhoneScreen(vm: AppStateViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val colors = LocalTongjiColors.current
+    val settings by vm.settings.collectAsState()
     var info by remember { mutableStateOf(AndroidDeviceInspector.collect(context)) }
+    var liveMonitor by remember { mutableStateOf(true) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.pageBg)
-            .navigationBarsPadding()
-    ) {
-        TopNavBar(title = "我的手机", subtitle = "实时硬件与系统状态", onBack = onBack) {
-            NavActionButton(Icons.Rounded.Refresh, "刷新", colors.textPrimary) {
-                info = AndroidDeviceInspector.collect(context)
-                Toast.makeText(context, "已刷新实时硬件状态", Toast.LENGTH_SHORT).show()
-            }
-            NavActionButton(Icons.Rounded.ContentCopy, "复制参数", colors.accent) {
+    LaunchedEffect(liveMonitor) {
+        while (liveMonitor) {
+            delay(2000L)
+            info = AndroidDeviceInspector.collect(context)
+        }
+    }
+
+    val powerWatts = remember(info.batteryVoltageV, info.batteryCurrentMa) {
+        val v = info.batteryVoltageV.toDoubleOrNull() ?: 0.0
+        if (v > 0.0 && info.batteryCurrentMa != 0) {
+            abs(v * info.batteryCurrentMa / 1000.0)
+        } else 0.0
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        ImmersiveAtmosphere(
+            immersionLevel = settings.immersionLevel,
+            particlesEnabled = settings.particleEnabled
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
+        ) {
+            TopNavBar(title = "我的手机", subtitle = if (liveMonitor) "2 秒极客实时遥测中" else "实时硬件与系统状态", onBack = onBack) {
+                GlassActionPill(
+                    label = if (liveMonitor) "监控中" else "已暂停",
+                    tint = if (liveMonitor) colors.success else colors.textSecondary,
+                    bgColor = if (liveMonitor) colors.successSoft else colors.innerBg,
+                    height = 34.dp
+                ) {
+                    liveMonitor = !liveMonitor
+                }
+                NavActionButton(Icons.Rounded.ContentCopy, "复制参数", colors.accent) {
                 val summary = buildString {
                     appendLine("设备型号：${info.brand} ${info.model} (${info.deviceCode})")
                     appendLine("处理器：${info.chipName} (${info.cpuCores} 核 · 最高 ${info.cpuMaxFreqGhz})")
@@ -228,7 +261,11 @@ fun MyPhoneScreen(onBack: () -> Unit) {
                     KeyValueRow("实时温度 / 电压", "${info.batteryTempC} °C · ${info.batteryVoltageV} V")
                     if (info.batteryCurrentMa != 0) {
                         HorizontalDivider(color = colors.border)
-                        KeyValueRow("实时电流", "${info.batteryCurrentMa} mA")
+                        KeyValueRow(
+                            "实时电流 / 估算功率",
+                            "${info.batteryCurrentMa} mA · ${String.format(Locale.US, "%.2f", powerWatts)} W",
+                            highlight = true
+                        )
                     }
                     HorizontalDivider(color = colors.border)
                     KeyValueRow("电芯类型", info.batteryTechnology)
@@ -250,6 +287,7 @@ fun MyPhoneScreen(onBack: () -> Unit) {
                     KeyValueRow("Linux 内核版本", info.kernelVersion)
                 }
             }
+        }
         }
     }
 }

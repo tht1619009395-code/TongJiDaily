@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ContentValues
 import android.provider.CalendarContract
 import androidx.lifecycle.AndroidViewModel
+import com.tongji.daily.BuildConfig
 import com.tongji.daily.core.CanvasAccount
 import com.tongji.daily.core.CanvasHistoryRecord
 import com.tongji.daily.core.CourseItem
@@ -12,15 +13,20 @@ import com.tongji.daily.core.GpaCourseEntry
 import com.tongji.daily.core.TONGJI_BELL_SCHEDULE
 import com.tongji.daily.core.TodoItem
 import com.tongji.daily.core.TongjiCalendarStatus
+import com.tongji.daily.core.TongjiGradeLevel
 import com.tongji.daily.core.clampPeriodIndex
 import com.tongji.daily.core.parseBatchTjImportText
+import com.tongji.daily.core.parseExamRangeMillis
 import com.tongji.daily.core.resolveTongjiCalendarWeek
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.InputStream
 import java.io.OutputStream
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import java.util.TimeZone
 
 class AppStateViewModel(application: Application) : AndroidViewModel(application) {
@@ -52,6 +58,31 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
 
     private val _calendarStatus = MutableStateFlow(resolveTongjiCalendarWeek())
     val calendarStatus: StateFlow<TongjiCalendarStatus> = _calendarStatus.asStateFlow()
+
+    private fun todayDateKey(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    private val _focusStats = MutableStateFlow(store.loadFocusStats(todayDateKey()))
+    val focusStats: StateFlow<FocusStats> = _focusStats.asStateFlow()
+
+    fun hasUnseenUpdate(): Boolean = _settings.value.lastSeenVersion != BuildConfig.VERSION_NAME
+
+    fun markCurrentVersionSeen() {
+        updateSettings { it.copy(lastSeenVersion = BuildConfig.VERSION_NAME) }
+    }
+
+    fun recordFocusSession(minutes: Int) {
+        val key = todayDateKey()
+        val cur = store.loadFocusStats(key)
+        val next = cur.copy(
+            dateKey = key,
+            todayMinutes = cur.todayMinutes + minutes,
+            todaySessions = cur.todaySessions + 1,
+            totalMinutes = cur.totalMinutes + minutes,
+            totalSessions = cur.totalSessions + 1
+        )
+        _focusStats.value = next
+        store.saveFocusStats(next)
+    }
 
     fun refreshCalendarStatus() {
         _calendarStatus.value = resolveTongjiCalendarWeek()
@@ -108,6 +139,16 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
         val next = _exams.value.filterNot { it.id == id }
         _exams.value = next
         store.saveExams(next)
+    }
+
+    fun replaceExams(list: List<ExamItem>) {
+        _exams.value = list
+        store.saveExams(list)
+    }
+
+    fun clearExams() {
+        _exams.value = emptyList()
+        store.saveExams(emptyList())
     }
 
     // === 待办 CRUD ===
@@ -228,6 +269,25 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
         store.saveGpaCourses(next)
     }
 
+    fun importGpaFromLocalSchedule(): Int {
+        val coursesList = _courses.value
+        if (coursesList.isEmpty()) return 0
+        val existing = _gpaCourses.value.map { it.name }.toMutableSet()
+        val added = mutableListOf<GpaCourseEntry>()
+        for (c in coursesList) {
+            if (existing.add(c.name)) {
+                val cr = c.credits.toDoubleOrNull()?.takeIf { it > 0 } ?: 2.0
+                added.add(GpaCourseEntry(name = c.name, credits = cr, grade = TongjiGradeLevel.EXCELLENT))
+            }
+        }
+        if (added.isNotEmpty()) {
+            val next = _gpaCourses.value + added
+            _gpaCourses.value = next
+            store.saveGpaCourses(next)
+        }
+        return added.size
+    }
+
     // === ZIP 备份与恢复 ===
     fun exportZip(out: OutputStream) = store.exportZipBackup(out)
 
@@ -286,6 +346,31 @@ class AppStateViewModel(application: Application) : AndroidViewModel(application
                     cr.insert(CalendarContract.Events.CONTENT_URI, values)
                     inserted++
                 }
+            }
+        }
+        return inserted
+    }
+
+    fun syncExamsToSystemCalendar(): Int {
+        val ctx = getApplication<Application>()
+        val cr = ctx.contentResolver
+        val calId = findPrimaryCalendarId() ?: return -1
+        val tz = TimeZone.getDefault().id
+        var inserted = 0
+        for (ex in _exams.value) {
+            val (startMs, endMs) = parseExamRangeMillis(ex.startTimeText) ?: continue
+            val values = ContentValues().apply {
+                put(CalendarContract.Events.CALENDAR_ID, calId)
+                put(CalendarContract.Events.TITLE, "[同济绳网] ${ex.subject}（${ex.type}）")
+                put(CalendarContract.Events.EVENT_LOCATION, ex.location)
+                put(CalendarContract.Events.DESCRIPTION, "同济绳网考试提醒 · ${ex.startTimeText}")
+                put(CalendarContract.Events.DTSTART, startMs)
+                put(CalendarContract.Events.DTEND, endMs)
+                put(CalendarContract.Events.EVENT_TIMEZONE, tz)
+            }
+            runCatching {
+                cr.insert(CalendarContract.Events.CONTENT_URI, values)
+                inserted++
             }
         }
         return inserted
