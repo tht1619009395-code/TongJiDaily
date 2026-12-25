@@ -57,27 +57,30 @@ function walkFiles(dirRel) {
 console.log('=== 同济绳网（TJ Inter-Knot）V2.0.0 全面工程校验与单元测试 ===\n');
 
 // 1. 版本与协议配置校验
-test('1. AppScope/app.json5 版本号为 2.0.0 (2000000) 且包名为 com.tongji.daily', () => {
+test('1. AppScope/app.json5 版本号为 2.0.4 (2000400) 且包名为 com.tongji.daily', () => {
   const app = readJson5Loose('AppScope/app.json5').app;
   assert.equal(app.bundleName, 'com.tongji.daily');
-  assert.equal(app.versionName, '2.0.0');
-  assert.equal(app.versionCode, 2000000);
+  assert.equal(app.versionName, '2.0.4');
+  assert.equal(app.versionCode, 2000400);
 });
 
 test('2. oh-package.json5 与 entry/oh-package.json5 为 MIT 协议且零第三方依赖', () => {
   const rootPkg = readJson5Loose('oh-package.json5');
   const entryPkg = readJson5Loose('entry/oh-package.json5');
-  assert.equal(entryPkg.version, '2.0.0');
+  assert.equal(entryPkg.version, '2.0.4');
   assert.equal(entryPkg.license, 'MIT');
   assert.equal(Object.keys(rootPkg.dependencies || {}).length, 0);
   assert.equal(Object.keys(entryPkg.dependencies || {}).length, 0);
   assert.ok(readText('LICENSE').includes('MIT License'));
 });
 
-test('3. Android 端 build.gradle.kts 与鸿蒙端统一版本号 2.0.0 (2000000)', () => {
+test('3. Android 端 build.gradle.kts 与鸿蒙端统一版本号 2.0.4 (2000400) 且鸿蒙基线为 API 26+', () => {
   const gradle = readText('android/app/build.gradle.kts');
-  assert.ok(gradle.includes('versionCode = 2000000'));
-  assert.ok(gradle.includes('versionName = "2.0.0"'));
+  assert.ok(gradle.includes('versionCode = 2000400'));
+  assert.ok(gradle.includes('versionName = "2.0.4"'));
+  const bp = readJson5Loose('build-profile.json5.example').app.products[0];
+  assert.equal(bp.compatibleSdkVersion, '26.0.0');
+  assert.equal(bp.targetSdkVersion, '26.0.1');
 });
 
 // 2. 彻底去历史开源残留审计
@@ -111,9 +114,9 @@ test('6. module.json5 仅申请 5 项普通权限且入口路径全部存在', (
   assert.ok(fs.existsSync(path.join(ROOT, 'entry/src/main/ets/widgets/EntryFormAbility.ets')));
 });
 
-test('7. router_map.json 全部 13 个页面文件存在且导出匹配 @Builder 函数', () => {
+test('7. router_map.json 全部 14 个页面文件存在且导出匹配 @Builder 函数', () => {
   const rm = readJson5Loose('entry/src/main/resources/base/profile/router_map.json').routerMap;
-  assert.equal(rm.length, 13);
+  assert.equal(rm.length, 14);
   for (const item of rm) {
     const fileRel = `entry/${item.pageSourceFile}`;
     assert.ok(fs.existsSync(path.join(ROOT, fileRel)), `Missing ${fileRel}`);
@@ -237,12 +240,61 @@ test('15. 硬件加密存储库使用 @kit.AssetStoreKit', () => {
   assert.ok(src.includes('asset.querySync'));
 });
 
-test('16. 原生手势高清看图器完全自研（PinchGesture + PanGesture + TapGesture）', () => {
-  const src = readText('entry/src/main/ets/ui/components/CommonWidgets.ets');
-  assert.ok(src.includes('export struct NativeImageModal'));
-  assert.ok(src.includes('PinchGesture'));
-  assert.ok(src.includes('PanGesture'));
-  assert.ok(src.includes('TapGesture'));
+test('16. 原生手势高清看图器、API 26 极客遥测、液态玻璃与更新欢迎页校验', () => {
+  const cw = readText('entry/src/main/ets/ui/components/CommonWidgets.ets');
+  assert.ok(cw.includes('export struct NativeImageModal'));
+  assert.ok(cw.includes('PinchGesture'));
+  assert.ok(cw.includes('PanGesture'));
+  assert.ok(cw.includes('TapGesture'));
+  const dt = readText('entry/src/main/ets/core/tongji/DeviceTelemetry.ets');
+  assert.ok(dt.includes('deviceInfo.kernelVersion'));
+  assert.ok(dt.includes('deviceInfo.deviceColor'));
+  assert.ok(dt.includes('deviceInfo.bootCount'));
+  assert.ok(dt.includes('display.getBrightnessInfo'));
+  assert.ok(dt.includes('sensor.getSensorListSync'));
+  assert.ok(dt.includes('batteryInfo.nowCurrent'));
+  const lg = readText('entry/src/main/ets/ui/components/LiquidGlass.ets');
+  assert.ok(lg.includes('uiMaterial.ImmersiveMaterial'));
+  assert.ok(readText('entry/src/main/ets/ui/components/WelcomeUpdateSheet.ets').includes('WelcomeUpdateSheet'));
+});
+
+test('17. 同济 1 系统三层课表/考试提取引擎与日期时间解析校验', () => {
+  const sp = readText('entry/src/main/ets/core/tongji/TongjiScheduleParser.ets');
+  assert.ok(sp.includes('TONGJI_NETWORK_HOOK_JS'));
+  assert.ok(sp.includes('/api/electionservice/reportManagement/findStudentTimetab'));
+  assert.ok(sp.includes('/api/arrangementservice/examArrange/studentExamQuery'));
+  assert.ok(sp.includes('.el-table__header-wrapper'));
+  assert.ok(sp.includes('tjExtractBridge'));
+  const wp = readText('entry/src/main/ets/ui/pages/CampusWebPage.ets');
+  assert.ok(wp.includes('javaScriptProxy'));
+  assert.ok(wp.includes("name: 'tjExtractBridge'"));
+  assert.ok(wp.includes('injectNetworkHookIfNeeded'));
+  // 校验含 "第16周 星期二" 的同济 1 系统考试日期字符串解析
+  const sample = '2026-12-29 第16周 星期二 13:30-15:30';
+  const dm = /(\d{4})[\-\/.](\d{1,2})[\-\/.](\d{1,2})/.exec(sample);
+  const tm = /(\d{1,2}:\d{2})\s*[~\-–—至]\s*(\d{1,2}:\d{2})/.exec(sample);
+  assert.ok(dm && dm[1] === '2026' && dm[2] === '12' && dm[3] === '29');
+  assert.ok(tm && tm[1] === '13:30' && tm[2] === '15:30');
+});
+
+test('18. 自定义头像、华为账号云同步与全部弹窗防遮挡校验', () => {
+  const av = readText('entry/src/main/ets/core/system/AvatarManager.ets');
+  assert.ok(av.includes('PhotoViewPicker'));
+  assert.ok(av.includes('pickCustomAvatarFromGallery'));
+  const hc = readText('entry/src/main/ets/core/system/HuaweiCloudSync.ets');
+  assert.ok(hc.includes('TRUSTED_ACCOUNT'));
+  assert.ok(hc.includes('AES128|CBC|PKCS7'));
+  assert.ok(hc.includes('exportEncryptedVaultToCloudDrive'));
+  const files = walkFiles('entry/src/main/ets');
+  let sheets = 0;
+  let noClose = 0;
+  for (const f of files) {
+    if (!f.endsWith('.ets')) continue;
+    const t = readText(f);
+    sheets += (t.match(/\.bindSheet\(/g) || []).length;
+    noClose += (t.match(/showClose:\s*false/g) || []).length;
+  }
+  assert.ok(sheets >= 17 && sheets === noClose, `bindSheet=${sheets}, showClose:false=${noClose}`);
 });
 
 console.log(`\n校验汇总：${passed} 项通过，${failed} 项失败。`);

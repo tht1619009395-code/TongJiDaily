@@ -64,6 +64,11 @@
       "name": "About",
       "pageSourceFile": "src/main/ets/ui/pages/AboutPage.ets",
       "buildFunction": "AboutPageBuilder"
+    },
+    {
+      "name": "HuaweiCloud",
+      "pageSourceFile": "src/main/ets/ui/pages/HuaweiCloudPage.ets",
+      "buildFunction": "HuaweiCloudPageBuilder"
     }
   ]
 }

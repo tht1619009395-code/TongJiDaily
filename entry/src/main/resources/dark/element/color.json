@@ -1,17 +1,17 @@
 {
   "color": [
-    { "name": "page_bg", "value": "#0B111E" },
-    { "name": "card_bg", "value": "#131B2B" },
+    { "name": "page_bg", "value": "#0A0E17" },
+    { "name": "card_bg", "value": "#141C2B" },
     { "name": "inner_bg", "value": "#1A2438" },
-    { "name": "card_border", "value": "#24324A" },
+    { "name": "card_border", "value": "#26344C" },
     { "name": "text_primary", "value": "#F1F5F9" },
     { "name": "text_secondary", "value": "#94A3B8" },
-    { "name": "accent", "value": "#4DA3FF" },
-    { "name": "accent_soft", "value": "#182E4C" },
+    { "name": "accent", "value": "#60A5FA" },
+    { "name": "accent_soft", "value": "#1E3254" },
     { "name": "success", "value": "#4ADE80" },
     { "name": "success_soft", "value": "#133322" },
-    { "name": "danger", "value": "#F87171" },
-    { "name": "danger_soft", "value": "#3A181C" },
+    { "name": "danger", "value": "#FB7185" },
+    { "name": "danger_soft", "value": "#3A1822" },
     { "name": "warning", "value": "#FBBF24" },
     { "name": "warning_soft", "value": "#3A2B12" }
   ]

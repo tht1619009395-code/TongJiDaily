@@ -1,5 +1,7 @@
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
+import { display, window } from '@kit.ArkUI';
 import {
+  APP_VERSION_CODE,
   AppSettings,
   CanvasAccountFull,
   CanvasAccountMeta,
@@ -7,6 +9,7 @@ import {
   CourseRecord,
   createDefaultSettings,
   ExamRecord,
+  FocusStats,
   GpaRecord,
   ImmersionLevelValue,
   SemesterConfig,
@@ -36,8 +39,18 @@ export class AppStateStore {
   @Trace studentId: string = '';
   @Trace isDark: boolean = false;
   @Trace tickStamp: number = Date.now();
+  @Trace topInsetVp: number = 44;
+  @Trace bottomInsetVp: number = 28;
+  @Trace focusStats: FocusStats = {
+    todayKey: '',
+    todaySessions: 0,
+    todayMinutes: 0,
+    totalSessions: 0,
+    totalMinutes: 0
+  };
 
   private uiContext: common.UIAbilityContext | null = null;
+  private mainWindow: window.Window | null = null;
 
   init(context: common.UIAbilityContext): void {
     this.uiContext = context;
@@ -56,6 +69,62 @@ export class AppStateStore {
     return this.uiContext;
   }
 
+  bindWindow(win: window.Window): void {
+    this.mainWindow = win;
+    try {
+      win.setWindowLayoutFullScreen(true).then(() => {
+        this.refreshAvoidAreas(win);
+      }).catch(() => {});
+      this.refreshAvoidAreas(win);
+      win.on('avoidAreaChange', () => {
+        this.refreshAvoidAreas(win);
+      });
+      this.syncSystemBarColors();
+    } catch (_e) { /* ignore */ }
+  }
+
+  refreshInsetsNow(): void {
+    if (this.mainWindow !== null) {
+      this.refreshAvoidAreas(this.mainWindow);
+    }
+  }
+
+  private refreshAvoidAreas(win: window.Window): void {
+    try {
+      let density = 3.0;
+      try {
+        const d = display.getDefaultDisplaySync();
+        if (d.densityPixels > 0) {
+          density = d.densityPixels;
+        }
+      } catch (_ed) { /* ignore */ }
+      const sysArea = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
+      const navArea = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      const topPx = sysArea.topRect.height;
+      const botPx = navArea.bottomRect.height;
+      if (topPx > 0) {
+        this.topInsetVp = Math.max(36, Math.ceil(topPx / density));
+      }
+      if (botPx > 0) {
+        this.bottomInsetVp = Math.max(16, Math.ceil(botPx / density));
+      }
+    } catch (_e) { /* ignore */ }
+  }
+
+  syncSystemBarColors(): void {
+    if (this.mainWindow === null) {
+      return;
+    }
+    try {
+      this.mainWindow.setWindowSystemBarProperties({
+        statusBarColor: '#00000000',
+        navigationBarColor: '#00000000',
+        statusBarContentColor: this.isDark ? '#F1F5F9' : '#111827',
+        navigationBarContentColor: this.isDark ? '#F1F5F9' : '#111827'
+      }).catch(() => {});
+    } catch (_e) { /* ignore */ }
+  }
+
   reloadAll(): void {
     const sched = LocalStore.loadSchedule();
     this.semester = sched.semester;
@@ -66,6 +135,7 @@ export class AppStateStore {
     this.canvasAccounts = LocalStore.loadCanvasAccountsMeta();
     this.canvasHistory = LocalStore.loadCanvasHistory();
     this.settings = LocalStore.loadSettings();
+    this.focusStats = LocalStore.loadFocusStats();
     this.studentId = SecureVault.getUnifiedStudentId();
     this.calendar = resolveTongjiCalendarWeek(Date.now());
     this.tickStamp = Date.now();
@@ -85,6 +155,7 @@ export class AppStateStore {
       const mode = colorMode ?? this.uiContext?.config.colorMode;
       this.isDark = mode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
     }
+    this.syncSystemBarColors();
   }
 
   applyColorMode(mode: ThemeModeValue): void {
@@ -103,6 +174,7 @@ export class AppStateStore {
         appCtx.setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
         this.syncSystemDarkMode();
       }
+      this.syncSystemBarColors();
     } catch (_e) {
       // ignore
     }
@@ -118,7 +190,12 @@ export class AppStateStore {
       showScheduleCard: patch.showScheduleCard ?? this.settings.showScheduleCard,
       showExamCard: patch.showExamCard ?? this.settings.showExamCard,
       showTodoCard: patch.showTodoCard ?? this.settings.showTodoCard,
-      webBackPressHome: patch.webBackPressHome ?? this.settings.webBackPressHome
+      webBackPressHome: patch.webBackPressHome ?? this.settings.webBackPressHome,
+      lastSeenVersionCode: patch.lastSeenVersionCode ?? this.settings.lastSeenVersionCode,
+      avatarUri: patch.avatarUri ?? this.settings.avatarUri,
+      cloudSyncEnabled: patch.cloudSyncEnabled ?? this.settings.cloudSyncEnabled,
+      cloudLastSyncAt: patch.cloudLastSyncAt ?? this.settings.cloudLastSyncAt,
+      cloudLastSyncMode: patch.cloudLastSyncMode ?? this.settings.cloudLastSyncMode
     };
     this.settings = next;
     LocalStore.saveSettings(next);
@@ -129,6 +206,16 @@ export class AppStateStore {
 
   setImmersion(level: ImmersionLevelValue, particles: boolean): void {
     this.updateSettings({ immersionLevel: level, particlesEnabled: particles });
+  }
+
+  hasUnseenUpdate(): boolean {
+    return this.settings.lastSeenVersionCode !== APP_VERSION_CODE;
+  }
+
+  markCurrentVersionSeen(): void {
+    if (this.settings.lastSeenVersionCode !== APP_VERSION_CODE) {
+      this.updateSettings({ lastSeenVersionCode: APP_VERSION_CODE });
+    }
   }
 
   // === 统一认证凭据 ===
@@ -157,16 +244,25 @@ export class AppStateStore {
     }
     this.courses = next;
     LocalStore.saveSchedule({ semester: this.semester, courses: next });
+    pushWidgetsUpdate(FORM_NAME_SCHEDULE).catch(() => {});
   }
 
   replaceCourses(list: CourseRecord[]): void {
     this.courses = list.slice();
     LocalStore.saveSchedule({ semester: this.semester, courses: this.courses });
+    pushWidgetsUpdate(FORM_NAME_SCHEDULE).catch(() => {});
   }
 
   deleteCourse(id: string): void {
     this.courses = this.courses.filter((c: CourseRecord) => c.id !== id);
     LocalStore.saveSchedule({ semester: this.semester, courses: this.courses });
+    pushWidgetsUpdate(FORM_NAME_SCHEDULE).catch(() => {});
+  }
+
+  updateSemesterConfig(semester: SemesterConfig): void {
+    this.semester = semester;
+    LocalStore.saveSchedule({ semester: this.semester, courses: this.courses });
+    pushWidgetsUpdate(FORM_NAME_SCHEDULE).catch(() => {});
   }
 
   // === 考试 CRUD ===
@@ -181,11 +277,51 @@ export class AppStateStore {
     next.sort((a: ExamRecord, b: ExamRecord) => a.startStampMs - b.startStampMs);
     this.exams = next;
     LocalStore.saveExams(next);
+    pushWidgetsUpdate(FORM_NAME_EXAM).catch(() => {});
+  }
+
+  mergeExams(incoming: ExamRecord[]): number {
+    const keys: Set<string> = new Set();
+    for (let i = 0; i < this.exams.length; i++) {
+      keys.add(`${this.exams[i].subject}|${this.exams[i].timeText}`);
+    }
+    const next = this.exams.slice();
+    let added = 0;
+    for (let i = 0; i < incoming.length; i++) {
+      const k = `${incoming[i].subject}|${incoming[i].timeText}`;
+      if (!keys.has(k)) {
+        keys.add(k);
+        next.push(incoming[i]);
+        added++;
+      }
+    }
+    if (added > 0) {
+      next.sort((a: ExamRecord, b: ExamRecord) => a.startStampMs - b.startStampMs);
+      this.exams = next;
+      LocalStore.saveExams(next);
+      pushWidgetsUpdate(FORM_NAME_EXAM).catch(() => {});
+    }
+    return added;
+  }
+
+  replaceImportedExams(incoming: ExamRecord[]): void {
+    const next = incoming.slice();
+    next.sort((a: ExamRecord, b: ExamRecord) => a.startStampMs - b.startStampMs);
+    this.exams = next;
+    LocalStore.saveExams(next);
+    pushWidgetsUpdate(FORM_NAME_EXAM).catch(() => {});
+  }
+
+  clearExams(): void {
+    this.exams = [];
+    LocalStore.saveExams([]);
+    pushWidgetsUpdate(FORM_NAME_EXAM).catch(() => {});
   }
 
   deleteExam(id: string): void {
     this.exams = this.exams.filter((e: ExamRecord) => e.id !== id);
     LocalStore.saveExams(this.exams);
+    pushWidgetsUpdate(FORM_NAME_EXAM).catch(() => {});
   }
 
   // === 待办 CRUD ===
@@ -224,6 +360,26 @@ export class AppStateStore {
   deleteTodo(id: string): void {
     this.todos = this.todos.filter((t: TodoRecord) => t.id !== id);
     LocalStore.saveTodos(this.todos);
+  }
+
+  clearCompletedTodos(): number {
+    const before = this.todos.length;
+    this.todos = this.todos.filter((t: TodoRecord) => !t.completed);
+    LocalStore.saveTodos(this.todos);
+    return before - this.todos.length;
+  }
+
+  recordFocusSession(minutes: number): void {
+    const cur = LocalStore.loadFocusStats();
+    const next: FocusStats = {
+      todayKey: cur.todayKey,
+      todaySessions: cur.todaySessions + 1,
+      todayMinutes: cur.todayMinutes + minutes,
+      totalSessions: cur.totalSessions + 1,
+      totalMinutes: cur.totalMinutes + minutes
+    };
+    this.focusStats = next;
+    LocalStore.saveFocusStats(next);
   }
 
   // === GPA CRUD ===

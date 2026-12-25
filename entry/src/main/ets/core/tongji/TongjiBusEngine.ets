@@ -24,6 +24,7 @@ export interface BusDepartureItem {
   minutesLeft: number;
   endedToday: boolean;
   followingTimes: string[];
+  allTimes: string[];
 }
 
 export const JIADING_BUS_LINES: BusLineSpec[] = [
@@ -79,6 +80,54 @@ export const JIADING_BUS_LINES: BusLineSpec[] = [
       '07:20', '08:05', '08:50', '09:35', '10:20', '11:05', '11:50', '12:35',
       '13:20', '14:05', '14:50', '15:35', '16:20', '17:05', '17:50', '18:35',
       '19:20', '20:05', '20:50'
+    ]
+  },
+  {
+    id: 'jiading_132',
+    name: '嘉定 132 路',
+    metroLine: '11号线',
+    fare: '2元',
+    stopFromCampus: '同济大学嘉定校区（曹安公路）',
+    stopToCampus: '昌吉东路地铁站（11号线）',
+    weekdayFromCampus: [
+      '06:45', '07:15', '07:45', '08:15', '08:50', '09:30', '10:15', '11:00',
+      '11:45', '12:30', '13:15', '14:00', '14:45', '15:30', '16:15', '17:00',
+      '17:40', '18:20', '19:00', '19:45', '20:30'
+    ],
+    weekdayToCampus: [
+      '07:05', '07:35', '08:05', '08:35', '09:10', '09:50', '10:35', '11:20',
+      '12:05', '12:50', '13:35', '14:20', '15:05', '15:50', '16:35', '17:20',
+      '18:00', '18:40', '19:20', '20:05', '20:50'
+    ],
+    weekendFromCampus: [
+      '07:30', '08:30', '09:30', '10:30', '11:30', '12:30', '13:30',
+      '14:30', '15:30', '16:30', '17:30', '18:30', '19:30', '20:30'
+    ],
+    weekendToCampus: [
+      '07:50', '08:50', '09:50', '10:50', '11:50', '12:50', '13:50',
+      '14:50', '15:50', '16:50', '17:50', '18:50', '19:50', '20:50'
+    ]
+  },
+  {
+    id: 'dz1_express',
+    name: '定制 DZ1 专线',
+    metroLine: '11号线',
+    fare: '2元',
+    stopFromCampus: '嘉定校区南门（高峰直达）',
+    stopToCampus: '上海汽车城站 3 号口',
+    weekdayFromCampus: [
+      '07:20', '07:40', '08:00', '08:30', '11:45', '12:15',
+      '16:40', '17:10', '17:35', '18:05', '18:35', '19:10', '20:15'
+    ],
+    weekdayToCampus: [
+      '07:35', '07:55', '08:20', '08:50', '12:05', '12:35',
+      '17:00', '17:30', '17:55', '18:25', '18:55', '19:30', '20:35'
+    ],
+    weekendFromCampus: [
+      '08:30', '10:00', '12:00', '14:30', '17:00', '18:30', '20:00'
+    ],
+    weekendToCampus: [
+      '08:50', '10:20', '12:20', '14:50', '17:20', '18:50', '20:20'
     ]
   },
   {
@@ -147,7 +196,8 @@ export function queryUpcomingBuses(
         nextTime: '今日已结束',
         minutesLeft: -1,
         endedToday: true,
-        followingTimes: []
+        followingTimes: [],
+        allTimes: schedule
       });
     } else {
       const nextT = upcoming[0];
@@ -160,7 +210,8 @@ export function queryUpcomingBuses(
         nextTime: nextT,
         minutesLeft: Math.max(0, hhmmToMin(nextT) - nowMinutes),
         endedToday: false,
-        followingTimes: upcoming.slice(1, 4)
+        followingTimes: upcoming.slice(1, 4),
+        allTimes: schedule
       });
     }
   }

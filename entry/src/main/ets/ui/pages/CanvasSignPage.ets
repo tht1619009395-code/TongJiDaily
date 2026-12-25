@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { BusinessError } from '@kit.BasicServicesKit';
+import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { scanBarcode, scanCore } from '@kit.ScanKit';
 import {
   CanvasAccountFull,
@@ -9,7 +9,9 @@ import {
 } from '../../core/models/AppModels';
 import AppState from '../../core/store/AppState';
 import { signBatchAccounts, validateCanvasQrUrl } from '../../core/canvas/CanvasClient';
-import { MascotEmptyView, SectionTitleBar } from '../components/CommonWidgets';
+import { AtmosphereBackdrop } from '../components/AtmosphereBackdrop';
+import { GlassIconButton, ImmersiveTopBar, MascotEmptyView, SectionTitleBar } from '../components/CommonWidgets';
+import { LiquidGlassCard } from '../components/LiquidGlass';
 
 @Builder
 export function CanvasSignPageBuilder() {
@@ -25,7 +27,9 @@ export struct CanvasSignPage {
   @Local lastQrUrl: string = '';
 
   private toast(msg: string): void {
-    this.getUIContext().getPromptAction().showToast({ message: msg, duration: 2400 });
+    try {
+      this.getUIContext().getPromptAction().showToast({ message: msg, duration: 2400 });
+    } catch (_e) { /* ignore */ }
   }
 
   private async startScan(): Promise<void> {
@@ -118,126 +122,212 @@ export struct CanvasSignPage {
     return this.results.filter((r: CanvasSignItemResult) => r.positive).length;
   }
 
-  private hasFailed(): boolean {
-    return this.results.some((r: CanvasSignItemResult) => !r.positive);
+  private failedCount(): number {
+    return this.results.length - this.positiveCount();
+  }
+
+  private async copyReport(): Promise<void> {
+    if (this.results.length === 0) {
+      return;
+    }
+    const lines: string[] = [
+      `【同济绳网 Canvas 批量签到汇总】(${this.positiveCount()}/${this.results.length} 成功)`
+    ];
+    for (let i = 0; i < this.results.length; i++) {
+      const r = this.results[i];
+      lines.push(`• ${r.displayName}：${r.label} (${r.detail})`);
+    }
+    try {
+      const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, lines.join('\n'));
+      await pasteboard.getSystemPasteboard().setData(data);
+      this.toast('已复制签到结果汇总');
+    } catch (_e) { /* ignore */ }
   }
 
   build() {
     NavDestination() {
-      Scroll() {
-        Column({ space: 14 }) {
-          // 扫码与手动输入区
-          Column({ space: 10 }) {
-            SectionTitleBar({
-              title: '发起并发签到',
-              badge: `已选 ${AppState.canvasAccounts.filter(a => a.selected).length} 账号`
-            })
+      Stack({ alignContent: Alignment.Top }) {
+        AtmosphereBackdrop()
 
-            Button(this.isRunning ? '正在并发签到...' : '调用鸿蒙原生扫码')
-              .width('100%')
-              .height(46)
-              .fontSize(15)
-              .fontWeight(FontWeight.Bold)
-              .fontColor(Color.White)
-              .backgroundColor($r('app.color.accent'))
-              .enabled(!this.isRunning)
-              .onClick(() => { this.startScan(); })
+        Column() {
+          ImmersiveTopBar({
+            title: '课堂扫码签到',
+            onBack: () => { this.pathStack.pop(); }
+          })
 
-            Row({ space: 8 }) {
-              TextInput({ text: this.qrUrlInput, placeholder: '或手动粘贴 Canvas 签到链接' })
-                .layoutWeight(1)
-                .onChange((v: string) => { this.qrUrlInput = v; })
-              Button('执行')
-                .height(40)
-                .fontColor($r('app.color.accent'))
-                .backgroundColor($r('app.color.accent_soft'))
-                .enabled(!this.isRunning)
-                .onClick(() => { this.executeBatchSign(this.qrUrlInput, false); })
-            }
-            .width('100%')
-
-            if (this.isRunning) {
-              Progress({ value: 50, total: 100, type: ProgressType.Linear })
-                .width('100%')
-                .color($r('app.color.accent'))
-            }
-          }
-          .width('100%')
-          .padding(16)
-          .borderRadius(20)
-          .backgroundColor($r('app.color.card_bg'))
-          .border({ width: 0.7, color: $r('app.color.card_border') })
-
-          // 签到结果列表
-          Column({ space: 8 }) {
-            Row() {
-              SectionTitleBar({
-                title: '执行结果',
-                badge: this.results.length > 0 ? `${this.positiveCount()}/${this.results.length} 成功` : ''
-              })
-            }
-            .width('100%')
-
-            if (this.results.length === 0) {
-              MascotEmptyView({ message: '点击上方扫码按钮，即可对所有已选账号无状态并发签到~' })
-            } else {
-              if (this.hasFailed()) {
-                Button('仅重试失败账号')
-                  .width('100%')
-                  .height(38)
-                  .fontSize(13)
-                  .fontColor($r('app.color.warning'))
-                  .backgroundColor($r('app.color.warning_soft'))
-                  .enabled(!this.isRunning)
-                  .onClick(() => {
-                    this.executeBatchSign(this.lastQrUrl || this.qrUrlInput, true);
-                  })
-              }
-
-              ForEach(this.results, (item: CanvasSignItemResult) => {
+          Scroll() {
+          Column({ space: 14 }) {
+            // 扫码与手动输入液态玻璃卡
+            LiquidGlassCard({ cardRadius: 22, cardPadding: 16, variant: 'hero' }) {
+              Column({ space: 11 }) {
                 Row({ space: 10 }) {
+                  Column() {
+                    SymbolGlyph($r('sys.symbol.qrcode')).fontSize(24).fontColor([$r('app.color.accent')])
+                  }
+                  .width(42)
+                  .height(42)
+                  .borderRadius(13)
+                  .backgroundColor($r('app.color.card_bg'))
+                  .justifyContent(FlexAlign.Center)
+
                   Column({ space: 2 }) {
-                    Text(item.displayName)
-                      .fontSize(14.5)
+                    Text(`并发无状态签到（已选 ${AppState.canvasAccounts.filter(a => a.selected).length} 账号）`)
+                      .fontSize(15)
                       .fontWeight(FontWeight.Bold)
-                      .fontColor($r('app.color.text_primary'))
-                    Text(item.detail)
-                      .fontSize(12)
-                      .fontColor($r('app.color.text_secondary'))
+                      .fontColor(Color.White)
+                    Text('支持相机实时扫码、相册选图识码或粘贴签到链接')
+                      .fontSize(11.5)
+                      .fontColor('#E6FFFFFF')
                   }
                   .layoutWeight(1)
                   .alignItems(HorizontalAlign.Start)
-
-                  Text(item.label)
-                    .fontSize(11.5)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(item.positive ? $r('app.color.success') : $r('app.color.danger'))
-                    .backgroundColor(item.positive ? $r('app.color.success_soft') : $r('app.color.danger_soft'))
-                    .padding({ left: 9, right: 9, top: 4, bottom: 4 })
-                    .borderRadius(999)
                 }
                 .width('100%')
-                .padding(12)
-                .borderRadius(13)
-                .backgroundColor($r('app.color.inner_bg'))
-              }, (item: CanvasSignItemResult) => `res_${item.accountId}_${item.status}_${item.httpCode}`)
+
+                Button() {
+                  Row({ space: 8 }) {
+                    SymbolGlyph($r('sys.symbol.line_viewfinder'))
+                      .fontSize(18)
+                      .fontColor([AppState.isDark ? Color.White : $r('app.color.accent')])
+                    Text(this.isRunning ? '正在并发签到...' : '调用鸿蒙原生扫码（支持相册）')
+                      .fontSize(14.5)
+                      .fontWeight(FontWeight.Bold)
+                      .fontColor(AppState.isDark ? Color.White : $r('app.color.accent'))
+                  }
+                }
+                .width('100%')
+                .height(46)
+                .backgroundColor(AppState.isDark ? '#2563EB' : '#F5FFFFFF')
+                .borderRadius(14)
+                .enabled(!this.isRunning)
+                .onClick(() => { this.startScan(); })
+
+                Row({ space: 8 }) {
+                  TextInput({ text: this.qrUrlInput, placeholder: '或手动粘贴 Canvas 签到链接' })
+                    .placeholderColor('#CCFFFFFF')
+                    .fontColor(Color.White)
+                    .backgroundColor('#2BFFFFFF')
+                    .layoutWeight(1)
+                    .onChange((v: string) => { this.qrUrlInput = v; })
+                  Button('执行')
+                    .height(40)
+                    .fontColor(Color.White)
+                    .backgroundColor('#40FFFFFF')
+                    .enabled(!this.isRunning)
+                    .onClick(() => { this.executeBatchSign(this.qrUrlInput, false); })
+                }
+                .width('100%')
+
+                if (this.isRunning) {
+                  Progress({ value: 50, total: 100, type: ProgressType.Linear })
+                    .width('100%')
+                    .color(Color.White)
+                }
+              }
+              .width('100%')
+            }
+
+            // 签到结果列表
+            LiquidGlassCard({ cardRadius: 22, cardPadding: 16 }) {
+              Column({ space: 10 }) {
+                SectionTitleBar({
+                  title: '并发执行结果',
+                  badge: this.results.length > 0 ? `${this.positiveCount()}/${this.results.length} 成功` : '',
+                  symbol: $r('sys.symbol.checkmark')
+                })
+
+                if (this.results.length === 0) {
+                  MascotEmptyView({ message: '点击上方扫码按钮，即可对所有已选账号无状态并发签到~' })
+                } else {
+                  // 绿/红堆叠进度条
+                  Row() {
+                    if (this.positiveCount() > 0) {
+                      Column()
+                        .height(8)
+                        .layoutWeight(this.positiveCount())
+                        .backgroundColor($r('app.color.success'))
+                    }
+                    if (this.failedCount() > 0) {
+                      Column()
+                        .height(8)
+                        .layoutWeight(this.failedCount())
+                        .backgroundColor($r('app.color.danger'))
+                    }
+                  }
+                  .width('100%')
+                  .borderRadius(999)
+                  .clip(true)
+
+                  Row({ space: 8 }) {
+                    if (this.failedCount() > 0) {
+                      GlassIconButton({
+                        symbol: $r('sys.symbol.arrow_clockwise'),
+                        label: `仅重试失败 (${this.failedCount()})`,
+                        tint: $r('app.color.warning'),
+                        bgColor: $r('app.color.warning_soft'),
+                        btnHeight: 34,
+                        onTap: () => {
+                          this.executeBatchSign(this.lastQrUrl || this.qrUrlInput, true);
+                        }
+                      })
+                    }
+                    GlassIconButton({
+                      symbol: $r('sys.symbol.doc'),
+                      label: '复制汇总',
+                      btnHeight: 34,
+                      onTap: () => { this.copyReport(); }
+                    })
+                  }
+                  .width('100%')
+
+                  ForEach(this.results, (item: CanvasSignItemResult) => {
+                    Row({ space: 10 }) {
+                      Column({ space: 2 }) {
+                        Text(item.displayName)
+                          .fontSize(14.5)
+                          .fontWeight(FontWeight.Bold)
+                          .fontColor($r('app.color.text_primary'))
+                        Text(item.detail)
+                          .fontSize(12)
+                          .fontColor($r('app.color.text_secondary'))
+                      }
+                      .layoutWeight(1)
+                      .alignItems(HorizontalAlign.Start)
+
+                      Text(item.label)
+                        .fontSize(11.5)
+                        .fontWeight(FontWeight.Bold)
+                        .fontColor(item.positive ? $r('app.color.success') : $r('app.color.danger'))
+                        .backgroundColor(item.positive ? $r('app.color.success_soft') : $r('app.color.danger_soft'))
+                        .padding({ left: 9, right: 9, top: 4, bottom: 4 })
+                        .borderRadius(999)
+                    }
+                    .width('100%')
+                    .padding(12)
+                    .borderRadius(13)
+                    .backgroundColor(AppState.isDark ? '#2B1A263C' : '#94FFFFFF')
+                  }, (item: CanvasSignItemResult) => `res_${item.accountId}_${item.status}_${item.httpCode}`)
+                }
+              }
+              .width('100%')
             }
           }
           .width('100%')
-          .padding(16)
-          .borderRadius(20)
-          .backgroundColor($r('app.color.card_bg'))
-          .border({ width: 0.7, color: $r('app.color.card_border') })
+          .padding({ left: 16, right: 16, top: 8, bottom: AppState.bottomInsetVp + 28 })
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: 12, bottom: 28 })
+        .layoutWeight(1)
+        .align(Alignment.Top)
+        .scrollBar(BarState.Off)
+        }
+        .width('100%')
+        .height('100%')
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.page_bg'))
-      .scrollBar(BarState.Off)
     }
-    .title('课堂扫码签到')
+    .hideTitleBar(true)
+    .backgroundColor(Color.Transparent)
     .onReady((ctx: NavDestinationContext) => {
       this.pathStack = ctx.pathStack;
       const param = ctx.pathInfo.param as CanvasSignNavParam | undefined;

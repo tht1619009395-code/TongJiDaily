@@ -36,11 +36,16 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
+    try {
+      AppState.bindWindow(windowStage.getMainWindowSync());
+    } catch (_e) { /* ignore */ }
     windowStage.loadContent('ui/pages/MainPage', (err) => {
       if (err && err.code) {
         console.error(`EntryAbility: loadContent failed: ${JSON.stringify(err)}`);
         return;
       }
+      AppState.refreshInsetsNow();
+      AppState.syncSystemBarColors();
       if (this.pendingRoute !== '') {
         const target = this.pendingRoute;
         this.pendingRoute = '';

@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "com.tongji.daily",
     "vendor": "tht1619009395-code",
-    "versionCode": 2000000,
-    "versionName": "2.0.0",
+    "versionCode": 2000400,
+    "versionName": "2.0.4",
     "icon": "$media:layered_image",
     "label": "$string:app_name"
   }

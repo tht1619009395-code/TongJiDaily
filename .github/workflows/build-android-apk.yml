@@ -56,22 +56,23 @@ jobs:
           body: |
             ## 同济绳网（TJ Inter-Knot）${{ github.ref_name }} 双端统一发布
 
-            面向**同济大学**师生的 **HarmonyOS NEXT（API 18–23）** 与 **Android（8.0+ / Jetpack Compose）** 双端原生开源校园客户端，完全本地运行、无自建后端、遵循 GNU GPLv3 开源协议，双端共享统一视觉体系与版本号（`${{ github.ref_name }}`）。
+            面向**同济大学**师生的 **HarmonyOS NEXT（API 26+ · ArkUI V2 全栈自研）** 与 **Android（8.0+ · Jetpack Compose）** 双端原生开源校园客户端，完全本地运行、无自建后端、遵循 **MIT License** 开源，双端共享统一视觉体系与版本号（`${{ github.ref_name }}`）。
 
             ### 安装包说明（下方 Assets）
             - **Android 手机**：直接下载 `TJInterKnot_Android_${{ github.ref_name }}.apk` 即可一键安装使用。
-            - **HarmonyOS NEXT 手机**：下载 `TJInterKnot_HarmonyOS_${{ github.ref_name }}-unsigned.hap`（无受限 ACL 权限，可直接在手机上通过**小白调试助手**等重签名工具一键签名安装，或拉取 `main` 根目录源码用 DevEco Studio 5.1.0+ 自动签名安装）。
+            - **HarmonyOS NEXT 手机（API 26+）**：下载 `TJInterKnot_HarmonyOS_${{ github.ref_name }}-unsigned.hap`（仅申请 5 项普通权限，无受限 ACL，可直接在手机上通过**小白调试助手**等重签名工具一键签名安装，或拉取 `main` 根目录源码用 DevEco Studio 自动签名安装）。
 
-            ### 双端核心特性
-            - **同济 11 节次本地课表 & 官方校历自动识周**：严格适配现行 `08:00–20:55` 作息，内置 2024–2028 多学年校历自动识别教学周与考试周，支持深浅模式高对比度课表、「课表总览」周数区间压缩与系统日历提醒同步。
-            - **Canvas 课堂批量扫码签到**：原生融合 `TongJi_Canvas` 协议，支持多账号与分组、BatchTJ JSON 剪贴板一键导入导出、相机/相册扫码、无状态并发防串号签到及仅对失败账号一键补签。
-            - **考试倒计时 & Canvas 作业待办**：支持考试倒计时、待办任务管理与 Canvas 作业同步。
-            - **同济工作台工具箱**：同济 5.0 绩点计算器（含目标 GPA 反推）、嘉定校区班车实时倒计时与高清时刻表、专注自习番茄钟及常用校园服务直达（内置网页默认开启自动深色模式与统一认证自动填充）。
-            - **「我的手机」硬件与实时遥测**：直观查看手机型号、处理器识别（鸿蒙版支持 API 21+ `chipType` + 华为麒麟机型库；安卓版实测 SoC/核心频率）、实时内存与存储占用、电池容量及温度/电压/电流。
-            - **隐私安全 & 个性化定制**：系统级加密存储（HarmonyOS AssetStoreKit / Android Keystore）、ZIP 本地备份与换机恢复、三层深浅色板、三档沉浸光感与星光微粒特效、米哈游角色 Q 版深度定制图标与看板娘，并彻底修复离线隐私政策与 GPLv3 许可点击闪退问题。
+            ### V2.0.4 核心更新亮点
+            - **适配 2026-12 同济 Canvas 课堂签到升级（双端同步）**：
+              - 全面适配新版三段式 `rollCallToken`（`<signHistoryId>_NORMAL_<token>`）与 `canvas.tongji.edu.cn` 探测抓包，校验有效可直接解析签到人员与学号/工号；
+              - 内置 Canvas 服务端偶发空 `HTTP 404 {}` 阶梯自动重试（最多 5 次）并补全移动端标准请求头；
+              - 剥离 `<script>`/`<style>` 后再匹配响应，优先判定 `iam.tongji.edu.cn` / 统一身份认证为「凭证失效」，彻底杜绝把 Cookie 过期误报为「二维码过期」。
+            - **通透液态玻璃与曜石深色模式**：重构透明悬浮液态玻璃底栏与高光折射、还原高对比度曜石深色模式，修复全部二级页与弹窗遮挡。
+            - **自定义头像 & 华为账号云同步回归**：支持相册自由裁剪头像与多角色预设切换；回归华为账号 AssetStoreKit 云凭据同步与 `.tjvault` AES 加密云盘备份。
+            - **同济 1 系统三层课表 / 考试导入引擎**：被动捕获 + 同源接口 + 分离表头 DOM 兜底三层提取，彻底修复课表与考试倒计时导入。
+            - **API 26+ 极客级「我的手机」硬件遥测**：实时监控充放电功率/电流/电压、温控等级、内核版本、摄像头模组与全量传感器信息。
 
-            ### 交流与致谢
+            ### 交流与反馈
             - 开发者 GitHub：[@tht1619009395-code](https://github.com/tht1619009395-code)
             - 交流反馈 QQ：`1619009395`
-            - 致谢上游开源项目：[Your-USTC/DailyNic_HMOS](https://github.com/Your-USTC/DailyNic_HMOS)（GPLv3）与 [mmmlllnnn/TongJi_Canvas](https://github.com/mmmlllnnn/TongJi_Canvas)
           files: release_assets/*.apk

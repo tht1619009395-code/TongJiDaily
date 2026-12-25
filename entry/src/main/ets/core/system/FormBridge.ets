@@ -1,4 +1,3 @@
-import { deviceInfo } from '@kit.BasicServicesKit';
 import { formBindingData, formInfo, formProvider } from '@kit.FormKit';
 import { i18n } from '@kit.LocalizationKit';
 import { CourseRecord, ExamRecord, FormRegistryItem, TodoRecord } from '../models/AppModels';
@@ -350,22 +349,20 @@ export async function pushWidgetsUpdate(targetFormName?: string): Promise<void> 
     targets.set(saved[i].formId, saved[i]);
   }
   try {
-    if (deviceInfo.sdkApiVersion >= 20) {
-      const running = await formProvider.getPublishedRunningFormInfos();
-      for (let i = 0; i < running.length; i++) {
-        const info = running[i];
-        const prev = targets.get(info.formId);
-        targets.set(info.formId, {
-          formId: info.formId,
-          formName: info.formName,
-          dimension: info.dimension > 0 ? info.dimension : (prev?.dimension ?? formInfo.FormDimension.Dimension_2_4),
-          location: info.formLocation ?? (prev?.location ?? 0),
-          activeTab: prev?.activeTab ?? 0
-        });
-      }
+    const running = await formProvider.getPublishedRunningFormInfos();
+    for (let i = 0; i < running.length; i++) {
+      const info = running[i];
+      const prev = targets.get(info.formId);
+      targets.set(info.formId, {
+        formId: info.formId,
+        formName: info.formName,
+        dimension: info.dimension > 0 ? info.dimension : (prev?.dimension ?? formInfo.FormDimension.Dimension_2_4),
+        location: info.formLocation ?? (prev?.location ?? 0),
+        activeTab: prev?.activeTab ?? 0
+      });
     }
   } catch (_e) {
-    // fallback to local forms.json on API 18-19
+    // fallback to local forms.json if FormManager unavailable
   }
 
   targets.forEach((rec: FormRegistryItem, formId: string) => {

@@ -6,6 +6,7 @@ import {
   CourseRecord,
   createDefaultSettings,
   ExamRecord,
+  FocusStats,
   FormRegistryItem,
   GpaRecord,
   SemesterConfig,
@@ -208,7 +209,12 @@ class LocalStore {
       showScheduleCard: raw.showScheduleCard ?? defaults.showScheduleCard,
       showExamCard: raw.showExamCard ?? defaults.showExamCard,
       showTodoCard: raw.showTodoCard ?? defaults.showTodoCard,
-      webBackPressHome: raw.webBackPressHome ?? defaults.webBackPressHome
+      webBackPressHome: raw.webBackPressHome ?? defaults.webBackPressHome,
+      lastSeenVersionCode: raw.lastSeenVersionCode ?? defaults.lastSeenVersionCode,
+      avatarUri: raw.avatarUri ?? defaults.avatarUri,
+      cloudSyncEnabled: raw.cloudSyncEnabled ?? defaults.cloudSyncEnabled,
+      cloudLastSyncAt: raw.cloudLastSyncAt ?? defaults.cloudLastSyncAt,
+      cloudLastSyncMode: raw.cloudLastSyncMode ?? defaults.cloudLastSyncMode
     };
   }
 
@@ -223,6 +229,33 @@ class LocalStore {
 
   saveForms(list: FormRegistryItem[]): void {
     this.writeJson('forms.json', list);
+  }
+
+  loadFocusStats(): FocusStats {
+    const d = new Date();
+    const key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    const fallback: FocusStats = {
+      todayKey: key,
+      todaySessions: 0,
+      todayMinutes: 0,
+      totalSessions: 0,
+      totalMinutes: 0
+    };
+    const loaded = this.readJson<FocusStats>('focus_stats.json', fallback);
+    if (loaded.todayKey !== key) {
+      return {
+        todayKey: key,
+        todaySessions: 0,
+        todayMinutes: 0,
+        totalSessions: loaded.totalSessions || 0,
+        totalMinutes: loaded.totalMinutes || 0
+      };
+    }
+    return loaded;
+  }
+
+  saveFocusStats(stats: FocusStats): void {
+    this.writeJson('focus_stats.json', stats);
   }
 
   exportSnapshot(): BackupSnapshot {

@@ -3,17 +3,17 @@
  */
 
 export const APP_BUNDLE_NAME: string = 'com.tongji.daily';
-export const APP_VERSION_NAME: string = '2.0.0';
-export const APP_VERSION_TAG: string = 'V2.0.0';
-export const APP_VERSION_CODE: number = 2000000;
+export const APP_VERSION_NAME: string = '2.0.4';
+export const APP_VERSION_TAG: string = 'V2.0.4';
+export const APP_VERSION_CODE: number = 2000400;
 export const AUTHOR_GITHUB_USER: string = 'tht1619009395-code';
 export const AUTHOR_GITHUB_URL: string = 'https://github.com/tht1619009395-code';
 export const PROJECT_REPO_URL: string = 'https://github.com/tht1619009395-code/TongJiDaily';
 export const CONTACT_QQ: string = '1619009395';
 
 export const COURSE_COLOR_PALETTE: string[] = [
-  '#93C5FD', '#86EFAC', '#FDE68A', '#F9A8D4', '#C4B5FD',
-  '#67E8F9', '#FDBA74', '#FCA5A5', '#A5B4FC', '#5EEAD4'
+  '#60A5FA', '#34D399', '#FBBF24', '#C084FC', '#F472B6',
+  '#2DD4BF', '#FB923C', '#818CF8', '#38BDF8', '#A3E635'
 ];
 
 export interface CourseRecord {
@@ -115,6 +115,11 @@ export interface AppSettings {
   showExamCard: boolean;
   showTodoCard: boolean;
   webBackPressHome: boolean;
+  lastSeenVersionCode: number;
+  avatarUri: string;
+  cloudSyncEnabled: boolean;
+  cloudLastSyncAt: number;
+  cloudLastSyncMode: string;
 }
 
 export interface FormRegistryItem {
@@ -125,11 +130,19 @@ export interface FormRegistryItem {
   activeTab: number;
 }
 
+export interface FocusStats {
+  todayKey: string;
+  todaySessions: number;
+  todayMinutes: number;
+  totalSessions: number;
+  totalMinutes: number;
+}
+
 export interface WebPageParam {
   title: string;
   url: string;
   rawfile?: string;
-  extractMode?: 'none' | 'schedule' | 'exam';
+  extractMode?: 'none' | 'schedule' | 'exam' | 'canvas_cookie';
 }
 
 export interface CanvasSignNavParam {
@@ -146,7 +159,12 @@ export function createDefaultSettings(): AppSettings {
     showScheduleCard: true,
     showExamCard: true,
     showTodoCard: true,
-    webBackPressHome: true
+    webBackPressHome: true,
+    lastSeenVersionCode: 0,
+    avatarUri: '',
+    cloudSyncEnabled: false,
+    cloudLastSyncAt: 0,
+    cloudLastSyncMode: ''
   };
 }
 

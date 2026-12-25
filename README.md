@@ -4,8 +4,8 @@
   <p><strong>面向同济大学师生的 HarmonyOS NEXT（ArkUI V2 全栈自研）& Android 双端原生校园助手</strong></p>
 
   <p>
-    <img src="https://img.shields.io/badge/Version-V2.0.0-0B4EA2?style=flat-square" alt="Version V2.0.0" />
-    <img src="https://img.shields.io/badge/HarmonyOS-NEXT%20ArkUI%20V2-0A59F7?style=flat-square" alt="HarmonyOS NEXT" />
+    <img src="https://img.shields.io/badge/Version-V2.0.4-0B4EA2?style=flat-square" alt="Version V2.0.4" />
+    <img src="https://img.shields.io/badge/HarmonyOS-API%2026%2B%20ArkUI%20V2-0A59F7?style=flat-square" alt="HarmonyOS API 26+" />
     <img src="https://img.shields.io/badge/Android-8.0%2B%20Compose-3DDC84?style=flat-square" alt="Android Compose" />
     <img src="https://img.shields.io/badge/License-MIT-16A34A?style=flat-square" alt="MIT License" />
   </p>
@@ -24,7 +24,7 @@
 
 ## 简介
 
-**同济绳网（TJ Inter-Knot）** 是一款专为**同济大学**师生打造的 **HarmonyOS NEXT（ArkTS / ArkUI V2）+ Android（Kotlin / Jetpack Compose）** 双端原生开源校园助手，双端统一托管在 `main` 分支并共享同一版本号（当前 **`V2.0.0`**），遵循 **MIT License** 开源。
+**同济绳网（TJ Inter-Knot）** 是一款专为**同济大学**师生打造的 **HarmonyOS NEXT（ArkTS / ArkUI V2）+ Android（Kotlin / Jetpack Compose）** 双端原生开源校园助手，双端统一托管在 `main` 分支并共享同一版本号（当前 **`V2.0.4`**），遵循 **MIT License** 开源。
 
 项目坚持**100% 自主研发、零第三方源码依赖、零自建后台、无广告无追踪**的原则，将同济 11 节次本地课表、桌面与负一屏今明课程服务卡片、Canvas 课堂无状态并发批量签到、考试倒计时、待办作业、同济 5.0 绩点、嘉定班车与硬件遥测融合于一体。
 
@@ -49,8 +49,8 @@
 
 | 平台 | 文件名 | 安装说明 |
 | :--- | :--- | :--- |
-| **Android（8.0+）** | `TJInterKnot_Android_V2.0.0.apk` | 由 GitHub Actions 云端自动测试并编译，下载后即可直接安装。 |
-| **HarmonyOS NEXT（API 18–23）** | `TJInterKnot_HarmonyOS_V2.0.0-unsigned.hap` | 仅申请 5 项普通权限（无受限 ACL），下载后可直接通过**小白调试助手**等重签名工具一键签名安装，或拉取源码使用 DevEco Studio 构建安装。 |
+| **Android（8.0+）** | `TJInterKnot_Android_V2.0.4.apk` | 由 GitHub Actions 云端自动测试并编译，下载后即可直接安装。 |
+| **HarmonyOS（API 26+）** | `TJInterKnot_HarmonyOS_V2.0.4-unsigned.hap` | 基于 HarmonyOS API 26+ 原生特性构建，仅申请 5 项普通权限（无受限 ACL），下载后可直接通过**小白调试助手**等重签名工具一键签名安装，或拉取源码使用 DevEco Studio 构建安装。 |
 
 ---
 
@@ -76,7 +76,7 @@
 ## 源码构建指南
 
 ### HarmonyOS NEXT（仓库根目录）
-- 环境：DevEco Studio 5.1.0+（HarmonyOS SDK API 18–23）、Node.js 18+
+- 环境：DevEco Studio 5.1.0+（HarmonyOS SDK API 26+）、Node.js 18+
 ```powershell
 copy build-profile.json5.example build-profile.json5
 # 在 DevEco Studio 打开本目录配置自动签名后：

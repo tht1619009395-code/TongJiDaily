@@ -42,11 +42,19 @@ class TongjiCoreTest {
         val raw = "Cookie: _canvas_middle_session=abc%252Bdef%252Fghi%253D; other=1"
         assertEquals("_canvas_middle_session=abc%2Bdef%2Fghi%3D", normalizeCanvasCookie(raw))
 
+        assertTrue(validateCanvasQrUrl("https://canvas.tongji.edu.cn/lms/mobile/forscan?courseCode=115674&rollCallToken=ba645e5a769344d8b82e3bb2b15f1972_NORMAL_5ab8ed42d2a31da0edc4b9fe87f3f942"))
         assertTrue(validateCanvasQrUrl("https://courses.tongji.edu.cn/forscan/rollcall?id=123"))
         assertFalse(validateCanvasQrUrl("https://evil.example.com/forscan/rollcall"))
 
         val (st, _) = parseSignInResponse(200, null, "<html>签到成功</html>")
         assertEquals(CanvasSignStatus.SUCCESS, st)
+
+        val (iamSt, _) = parseSignInResponse(200, null, "<html><title>同济大学统一身份认证</title><script>var msg='会话已失效';</script></html>")
+        assertEquals(CanvasSignStatus.CREDENTIAL_EXPIRED, iamSt)
+
+        val (empty404St, empty404Detail) = parseSignInResponse(404, null, "{}")
+        assertEquals(CanvasSignStatus.FAILED, empty404St)
+        assertTrue(empty404Detail.contains("404"))
 
         val imported = parseBatchTjImportText(
             """{"users":[{"displayName":"测试同学","accessToken":"_canvas_middle_session=xyz123"}]}"""
